@@ -251,6 +251,16 @@ A video player app supporting:
     auto-scrolls the active line to the vertical center and highlights it
     (primary, bold) as playback advances. Session-only (`_showLyrics`, reset
     per open). Pinned in `test/remote_audio_metadata_test.dart`.
+  - **Online lyrics fallback via LRCLIB (2026-11-28, user question "does
+    Mpv-infinity fetch from the internet or just embedded" - answer: both,
+    embedded first then LRCLIB)**: when the probe finds no embedded lyrics,
+    `LrclibClient` (`lib/services/lrclib_client.dart`, keyless
+    `lrclib.net/api/get` + `/api/search`) queries with the embedded tags or
+    the `Artist - Title` file name; results (incl. negatives) are cached per
+    track in `dreamplayer.onlineLyrics`. The lyrics button shows whenever ANY
+    lyrics exist (`_hasLyrics` = synced LRC or plain text); plain lyrics
+    render in `_LyricsView` without a highlight. Pinned in
+    `test/lrclib_client_test.dart`.
 - **Phase 3 #8 app lock REMOVED (2026-11-21)**: the app/folder lock was built
   (local_auth gate, per-folder locks) and then removed the same day per user
   decision - not needed. All Cast/lock code, the `local_auth` dependency,

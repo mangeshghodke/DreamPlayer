@@ -16,7 +16,7 @@ that copying a block for App Store Connect can never pick up a stray note:
 
 | Version | Build | Characters (limit 4000) |
 |---|---|---|
-| 0.5.9 | 2 | 2680 |
+| 0.5.9 | 2 | 2874 |
 | 0.5.9 | 1 | 1346 |
 | 0.5.8 | 15 | 732 |
 | 0.5.8 | 14 | 1672 |
@@ -51,6 +51,7 @@ Fixed:
 • Music files in FLAC, WAV and MP3 format now show their embedded song title, artist, album and cover art on iPhone/iPad too (previously only MP4/M4A showed tags there), including files on network shares.
 • Songs with embedded synced lyrics now show them while playing: the current line is highlighted under the song title and follows the playback position. The info panel lists whether lyrics are synced.
 • A lyrics button in the top bar swaps the cover art for the full lyric sheet in the middle of the screen; the line being sung is centered and highlighted as the song plays.
+• If a song has no lyrics embedded in the file, the app now looks them up online automatically (free LRCLIB service, no account needed), and the lyrics button appears whenever lyrics are found.
 
 ---
 

@@ -89,6 +89,7 @@ import '../widgets/gesture_warning_pill.dart';
 import '../widgets/stats_hud.dart';
 import '../widgets/vinyl_disc.dart';
 import '../utils/audio_format_info.dart';
+import '../services/lrclib_client.dart';
 import '../utils/lrc_lyrics.dart';
 import '../utils/media_extensions.dart';
 import '../utils/playback_stats.dart';
@@ -506,6 +507,13 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// Parsed embedded lyrics (LRC) of the playing audio file, if any.
   List<LrcLine> _lyrics = const [];
 
+  /// True when [_lyrics] came from time-synced LRC (embedded or LRCLIB).
+  bool _lyricsSynced = false;
+
+  /// Unsynced (plain) lyrics lines - embedded or fetched online - shown in
+  /// the lyrics view without a highlight when there is no synced LRC.
+  List<String>? _lyricsPlain;
+
   /// Probes [video]'s audio format via the native MediaExtractor
   /// (`dreamplayer/mediaProbe`). Best-effort - a failure leaves
   /// [_audioProbe] null and the metadata line simply omits.
@@ -534,12 +542,28 @@ class _PlayerScreenState extends State<PlayerScreen>
       }
       if (mounted && r != null) {
         final probe = r;
+        final raw = probe.audioLyrics;
         setState(() {
           _audioProbe = probe;
-          // Embedded (LRC) lyrics - shown synced under the song title on the
-          // audio overlay (user request 2026-11-28).
-          _lyrics = parseLrcLines(probe.audioLyrics);
+          // Embedded (LRC) lyrics - shown in the in-place lyrics view
+          // (user request 2026-11-28).
+          _lyrics = parseLrcLines(raw);
+          _lyricsSynced = isSyncedLrc(raw);
+          _lyricsPlain = (!_lyricsSynced && (raw ?? '').trim().isNotEmpty)
+              ? raw!
+                  .split('\n')
+                  .map((e) => e.trimRight())
+                  .where((e) => e.isNotEmpty)
+                  .toList()
+              : null;
         });
+        // No embedded lyrics: fall back to an online LRCLIB lookup keyed on
+        // the embedded tags (else the file name), cached per track - same
+        // order as Mpv-infinity's LyricsRepository (embedded first, then
+        // online), user request 2026-11-28.
+        if ((raw ?? '').trim().isEmpty) {
+          unawaited(_maybeFetchOnlineLyrics(video, probe));
+        }
       }
     } catch (_) {
       // probe is best-effort
@@ -1052,6 +1076,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     _audioArt = null;
     _audioProbe = null;
     _lyrics = const [];
+    _lyricsSynced = false;
+    _lyricsPlain = null;
     _showLyrics = false;
     if (!_hasVideoTrack) {
       // Embedded cover art for the disc face + a one-shot format probe for
@@ -6558,8 +6584,8 @@ if (mounted) setState(_applySwipeValue);
           (label: 'Artist', value: a),
         if (_audioProbe?.audioAlbum case final al? when al.isNotEmpty)
           (label: 'Album', value: al),
-        if (_audioProbe?.audioLyrics case final l? when l.isNotEmpty)
-          (label: 'Lyrics', value: isSyncedLrc(l) ? 'Synced (LRC)' : 'Embedded'),
+        if (_hasLyrics)
+          (label: 'Lyrics', value: _hasSyncedLyrics ? 'Synced (LRC)' : 'Plain text'),
         if (_audioProbe != null) ...[
           (
             label: 'Format / codec',
@@ -8688,12 +8714,66 @@ if (mounted) setState(_applySwipeValue);
   /// active line is centered and highlighted as the song plays. Session-only.
   bool _showLyrics = false;
 
-  bool get _hasSyncedLyrics =>
-      _lyrics.length >= 2 && isSyncedLrc(_audioProbe?.audioLyrics);
+  bool get _hasSyncedLyrics => _lyrics.length >= 2 && _lyricsSynced;
+
+  /// Any lyrics at all (synced LRC or plain text, embedded or online).
+  bool get _hasLyrics => _hasSyncedLyrics || (_lyricsPlain?.isNotEmpty ?? false);
 
   void _toggleLyricsView() {
-    if (!_hasSyncedLyrics) return;
+    if (!_hasLyrics) return;
     setState(() => _showLyrics = !_showLyrics);
+  }
+
+  /// "Artist - Title" guess from the file name, used as the LRCLIB query
+  /// when the file has no embedded tags.
+  ({String? artist, String? title}) _nameGuess(VideoItem video) {
+    final name = video.path ?? video.uri ?? video.title;
+    final base = name.split('/').last;
+    final dot = base.lastIndexOf('.');
+    final stem = dot > 0 ? base.substring(0, dot) : base;
+    final dash = stem.indexOf(' - ');
+    if (dash > 0) {
+      return (artist: stem.substring(0, dash).trim(), title: stem.substring(dash + 3).trim());
+    }
+    return (artist: null, title: stem.trim());
+  }
+
+  /// Online lyrics fallback via LRCLIB (keyless, free). Best-effort; the
+  /// result is cached per track so SMB/offline playback reuses it.
+  Future<void> _maybeFetchOnlineLyrics(VideoItem video, MediaProbeResult probe) async {
+    final guess = _nameGuess(video);
+    final track = (probe.audioTitle?.trim().isNotEmpty ?? false)
+        ? probe.audioTitle!.trim()
+        : guess.title;
+    if (track == null || track.isEmpty) return;
+    final artist = (probe.audioArtist?.trim().isNotEmpty ?? false)
+        ? probe.audioArtist!.trim()
+        : guess.artist;
+    final album = (probe.audioAlbum?.trim().isNotEmpty ?? false)
+        ? probe.audioAlbum!.trim()
+        : null;
+    final dur = _duration.inSeconds > 0 ? _duration.inSeconds : null;
+    final res = await LrclibClient.instance.fetchFor(
+      track: track,
+      artist: artist,
+      album: album,
+      durationSeconds: dur,
+      cacheKey: video.resumeKey ?? video.path ?? video.uri,
+    );
+    if (!mounted || res == null) return;
+    setState(() {
+      if (res.synced != null && isSyncedLrc(res.synced)) {
+        _lyrics = parseLrcLines(res.synced);
+        _lyricsSynced = true;
+        _lyricsPlain = null;
+      } else if (res.plain != null) {
+        _lyricsPlain = res.plain!
+            .split('\n')
+            .map((e) => e.trimRight())
+            .where((e) => e.isNotEmpty)
+            .toList();
+      }
+    });
   }
 
   /// Manual track skip from the audio transport row (delta = -1 previous,
@@ -10374,7 +10454,7 @@ if (mounted) setState(_applySwipeValue);
                                // swaps the centre artwork for the synced
                                // lyric list. Only offered when the file
                                // actually has synced lyrics.
-                               if (_hasSyncedLyrics) ...[
+                               if (_hasLyrics) ...[
                                  SizedBox(width: 4),
                                  _TvControlButton(
                                    onPressed: _toggleLyricsView,
@@ -10553,10 +10633,15 @@ if (mounted) setState(_applySwipeValue);
                     // Mpv-infinity-style in-place lyrics (user request
                     // 2026-11-28): the lyrics view REPLACES the artwork in the
                     // middle of the screen when toggled from the top bar.
-                    final showLyrics = _showLyrics && _hasSyncedLyrics;
+                    final showLyrics = _showLyrics && _hasLyrics;
                     final Widget disc = showLyrics
                         ? _LyricsView(
-                            lines: _lyrics,
+                            lines: _hasSyncedLyrics
+                                ? _lyrics
+                                : (_lyricsPlain ?? const <String>[])
+                                    .map((t) => LrcLine(0, t))
+                                    .toList(),
+                            synced: _hasSyncedLyrics,
                             positionMs: _position.inMilliseconds,
                             height: discSize,
                             width: landscape ? mq.width / 2 - 32 : mq.width - 48,
@@ -11362,12 +11447,16 @@ class _LyricsView extends StatefulWidget {
     required this.positionMs,
     required this.height,
     this.width,
+    this.synced = true,
   });
 
   final List<LrcLine> lines;
   final int positionMs;
   final double height;
   final double? width;
+
+  /// False for plain (unsynced) lyrics: no highlight, no auto-scroll.
+  final bool synced;
 
   @override
   State<_LyricsView> createState() => _LyricsViewState();
@@ -11388,6 +11477,7 @@ class _LyricsViewState extends State<_LyricsView> {
   @override
   void didUpdateWidget(covariant _LyricsView old) {
     super.didUpdateWidget(old);
+    if (!widget.synced) return;
     final idx = lrcIndexAt(widget.lines, widget.positionMs);
     if (idx != _active) {
       _active = idx;
@@ -11413,7 +11503,7 @@ class _LyricsViewState extends State<_LyricsView> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final active = _active >= 0 ? _active : 0;
+    final active = widget.synced && _active >= 0 ? _active : -1;
     return SizedBox(
       height: widget.height,
       width: widget.width,
