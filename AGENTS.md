@@ -261,6 +261,16 @@ A video player app supporting:
     lyrics exist (`_hasLyrics` = synced LRC or plain text); plain lyrics
     render in `_LyricsView` without a highlight. Pinned in
     `test/lrclib_client_test.dart`.
+  - **Karaoke lyrics + tap-to-seek (2026-11-28, Mpv-infinity LyricsView/
+    LyricsUtils pattern - ideas only)**: `_LyricsView` renders the active
+    line word-by-word (`Wrap`, no ellipsis - long lines wrap) and highlights
+    each word as its timestamp passes; enhanced-LRC `<mm:ss.xx>` word tags
+    are parsed in `parseLrcLines`, and plain synced lines get estimated word
+    timings (`estimateWordTimings`, letter-weighted across the line span).
+    Tapping a line seeks to its timestamp (`onSeekToMs: _seekToLyricLine`,
+    absolute seek + resume-if-ended like `_onSeekEnd`). Active line is
+    centered via `Scrollable.ensureVisible(alignment: 0.5)` (variable line
+    heights). Pinned in `test/lrc_lyrics_test.dart`.
 - **Phase 3 #8 app lock REMOVED (2026-11-21)**: the app/folder lock was built
   (local_auth gate, per-folder locks) and then removed the same day per user
   decision - not needed. All Cast/lock code, the `local_auth` dependency,

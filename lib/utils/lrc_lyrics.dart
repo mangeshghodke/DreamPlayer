@@ -3,14 +3,28 @@
 /// by the native MediaProbe on both platforms (user request 2026-11-28).
 library;
 
-/// One timestamped lyric line.
+/// One timestamped lyric line. [words] carries per-word timings when the
+/// source is enhanced LRC (`<mm:ss.xx>word`) or when timings were estimated
+/// for a plain synced line - karaoke-style highlighting (Mpv-infinity's
+/// LyricsUtils does the same, user request 2026-11-28).
 class LrcLine {
-  const LrcLine(this.timeMs, this.text);
+  const LrcLine(this.timeMs, this.text, {this.words});
+  final int timeMs;
+  final String text;
+  final List<LrcWord>? words;
+}
+
+/// One word with its own timestamp (enhanced LRC / estimated).
+class LrcWord {
+  const LrcWord(this.timeMs, this.text);
   final int timeMs;
   final String text;
 }
 
 final RegExp _lrcTag = RegExp(r'\[(\d{1,2}):(\d{1,2})(?:[.:](\d{1,3}))?\]');
+
+/// Enhanced-LRC word tag: `<mm:ss.xx>` preceding the word it times.
+final RegExp _lrcWordTag = RegExp(r'<(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?>');
 
 /// True when [raw] carries at least one `[mm:ss.xx]` timestamp - i.e. it is
 /// time-synced and can be highlighted against the playhead. Metadata tags
@@ -56,6 +70,11 @@ List<LrcLine> parseLrcLines(String? raw) {
     }
     text = text.trim();
     if (text.isEmpty) continue;
+    // Enhanced LRC: word tags `<mm:ss.xx>` inside the line time each word.
+    final words = _parseWordTags(text);
+    final plainText = words != null
+        ? words.map((w) => w.text).join(' ').trim()
+        : text;
     for (final t in tags) {
       final min = int.parse(t.group(1)!);
       final sec = int.parse(t.group(2)!);
@@ -68,11 +87,20 @@ List<LrcLine> parseLrcLines(String? raw) {
               : frac.length == 2
                   ? int.parse(frac) * 10
                   : int.parse(frac) * 100);
-      out.add(LrcLine((min * 60 + sec) * 1000 + fracMs, text));
+      out.add(LrcLine((min * 60 + sec) * 1000 + fracMs, plainText, words: words));
     }
   }
   if (out.isNotEmpty) {
     out.sort((a, b) => a.timeMs.compareTo(b.timeMs));
+    // Karaoke fallback: lines without word tags get estimated word timings
+    // spread across the line's own duration (Mpv-infinity's estimateWordTimings).
+    for (var i = 0; i < out.length; i++) {
+      final line = out[i];
+      if (line.words != null || line.text.trim().isEmpty) continue;
+      final endMs = i + 1 < out.length ? out[i + 1].timeMs : line.timeMs + 2000;
+      out[i] = LrcLine(line.timeMs, line.text,
+          words: estimateWordTimings(line.text, line.timeMs, endMs));
+    }
     return out;
   }
   // Fully unsynced lyrics: keep as one block at 0 ms.
@@ -93,4 +121,86 @@ int lrcIndexAt(List<LrcLine> lines, int positionMs) {
     }
   }
   return idx;
+}
+
+/// Index of the word being sung at [positionMs] within [words]: the last word
+/// whose timestamp is at or before the position.
+int lrcWordIndexAt(List<LrcWord> words, int positionMs) {
+  var idx = -1;
+  for (var i = 0; i < words.length; i++) {
+    if (words[i].timeMs <= positionMs) {
+      idx = i;
+    } else {
+      break;
+    }
+  }
+  return idx;
+}
+
+int _tagToMs(int min, int sec, String? frac) {
+  final fracMs = frac == null
+      ? 0
+      : (frac.length == 3
+          ? int.parse(frac)
+          : frac.length == 2
+              ? int.parse(frac) * 10
+              : int.parse(frac) * 100);
+  return (min * 60 + sec) * 1000 + fracMs;
+}
+
+/// Parses enhanced-LRC word tags (`<mm:ss.xx>word <mm:ss.xx>word...`) out of
+/// a line body. Returns null when the line has no word tags.
+List<LrcWord>? _parseWordTags(String text) {
+  if (!text.contains('<')) return null;
+  final tags = _lrcWordTag.allMatches(text).toList();
+  if (tags.isEmpty) return null;
+  final words = <LrcWord>[];
+  for (var i = 0; i < tags.length; i++) {
+    final t = tags[i];
+    final start = t.end;
+    final end = i + 1 < tags.length ? tags[i + 1].start : text.length;
+    final wText = text.substring(start, end).trim();
+    if (wText.isEmpty) continue;
+    final sec = int.parse(t.group(2)!);
+    if (sec >= 60) continue;
+    words.add(LrcWord(
+        _tagToMs(int.parse(t.group(1)!), sec, t.group(3)), wText));
+  }
+  return words.isEmpty ? null : words;
+}
+
+/// Spreads [text]'s words evenly (weighted by letter count, like
+/// Mpv-infinity's estimateWordTimings) across [startMs, endMs]. Used for
+/// synced lines that carry no per-word tags, so karaoke highlighting still
+/// works. Returns null for a single-word/blank line.
+List<LrcWord>? estimateWordTimings(String text, int startMs, int endMs) {
+  final rawWords =
+      text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  if (rawWords.length < 2 || endMs <= startMs) return null;
+  final weights = rawWords
+      .map((w) => w.runes.where((r) => _isLetterOrDigit(r)).length.clamp(1, 99))
+      .toList();
+  final total = weights.fold<int>(0, (a, b) => a + b);
+  final span = endMs - startMs;
+  final out = <LrcWord>[];
+  var t = startMs;
+  for (var i = 0; i < rawWords.length; i++) {
+    out.add(LrcWord(t, rawWords[i]));
+    if (i < rawWords.length - 1) {
+      t += (span * weights[i] / total).round();
+    }
+  }
+  return out;
+}
+
+bool _isLetterOrDigit(int r) {
+  return (r >= 0x30 && r <= 0x39) ||
+      (r >= 0x41 && r <= 0x5A) ||
+      (r >= 0x61 && r <= 0x7A) ||
+      (r >= 0xC0 && r <= 0xFFFF && !r.isWhitespace);
+}
+
+extension on int {
+  bool get isWhitespace =>
+      this == 0x20 || this == 0x09 || this == 0x0A || this == 0x0D;
 }

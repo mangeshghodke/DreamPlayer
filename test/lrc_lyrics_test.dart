@@ -58,4 +58,36 @@ void main() {
       expect(lrcIndexAt(lines, 999999), 2);
     });
   });
+
+  group('enhanced LRC word tags (karaoke)', () {
+    test('parses <mm:ss.xx> word tags into per-word timings', () {
+      final lines = parseLrcLines(
+          '[00:10.00]<00:10.00>Hel<00:10.50>lo <00:11.00>world');
+      expect(lines.length, 1);
+      final words = lines[0].words!;
+      expect(words.length, 3);
+      expect(words[0].text, 'Hel');
+      expect(words[0].timeMs, 10000);
+      expect(words[1].timeMs, 10500);
+      expect(words[2].text, 'world');
+      expect(lines[0].text, 'Hel lo world');
+    });
+
+    test('plain synced lines get estimated word timings across the line span', () {
+      final lines = parseLrcLines('[00:01.00]one two three\n[00:05.00]next');
+      final words = lines[0].words!;
+      expect(words.length, 3);
+      expect(words.first.timeMs, 1000);
+      expect(words.last.timeMs, lessThan(5000)); // within this line's span
+      expect(words.map((w) => w.text), ['one', 'two', 'three']);
+    });
+
+    test('lrcWordIndexAt picks the word being sung', () {
+      final lines = parseLrcLines('[00:10.00]<00:10.00>aa <00:10.50>bb');
+      final words = lines[0].words!;
+      expect(lrcWordIndexAt(words, 9999), -1);
+      expect(lrcWordIndexAt(words, 10000), 0);
+      expect(lrcWordIndexAt(words, 10500), 1);
+    });
+  });
 }

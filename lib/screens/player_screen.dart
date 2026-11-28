@@ -8724,6 +8724,25 @@ if (mounted) setState(_applySwipeValue);
     setState(() => _showLyrics = !_showLyrics);
   }
 
+  /// Tap a lyric line in the in-place lyrics view: seek to that line's
+  /// timestamp (Mpv-infinity does absolute+exact seek on line tap, user
+  /// request 2026-11-28).
+  void _seekToLyricLine(int ms) {
+    if (_touchLocked) return;
+    final wasCompleted = _completed;
+    _seekBackend(Duration(milliseconds: ms));
+    if (wasCompleted) {
+      _completed = false;
+      final mpv = _mpvPlayer;
+      if (_mpvReady && mpv != null) {
+        unawaited(mpv.play());
+      } else {
+        _exo?.play();
+      }
+    }
+    _showControls();
+  }
+
   /// "Artist - Title" guess from the file name, used as the LRCLIB query
   /// when the file has no embedded tags.
   ({String? artist, String? title}) _nameGuess(VideoItem video) {
@@ -10645,6 +10664,7 @@ if (mounted) setState(_applySwipeValue);
                             positionMs: _position.inMilliseconds,
                             height: discSize,
                             width: landscape ? mq.width / 2 - 32 : mq.width - 48,
+                            onSeekToMs: _seekToLyricLine,
                           )
                         : showPlainArt
                             ? ClipRRect(
@@ -11439,8 +11459,12 @@ class _MpvPictureControls extends StatelessWidget {
 /// In-place synced lyrics view for audio-only playback (Mpv-infinity's
 /// LyricsView pattern, user request 2026-11-28): a scrollable list shown in
 /// the MIDDLE of the screen instead of the artwork when the top-bar lyrics
-/// button is on. The line active at [positionMs] is scrolled to the vertical
-/// center and highlighted (primary color, larger, bold) as the song plays.
+/// button is on. The active line is centered via [Scrollable.ensureVisible]
+/// and highlighted; when the line has per-word timings (enhanced LRC
+/// `<mm:ss.xx>word`, or estimated), each word highlights as it is sung
+/// (karaoke). Lines WRAP instead of ellipsizing (user report 2026-11-28:
+/// "at end of word it just shows ..."). Tapping a line seeks to its
+/// timestamp, like Mpv-infinity (`onSeekToMs`).
 class _LyricsView extends StatefulWidget {
   const _LyricsView({
     required this.lines,
@@ -11448,6 +11472,7 @@ class _LyricsView extends StatefulWidget {
     required this.height,
     this.width,
     this.synced = true,
+    this.onSeekToMs,
   });
 
   final List<LrcLine> lines;
@@ -11455,24 +11480,19 @@ class _LyricsView extends StatefulWidget {
   final double height;
   final double? width;
 
-  /// False for plain (unsynced) lyrics: no highlight, no auto-scroll.
+  /// False for plain (unsynced) lyrics: no highlight, no auto-scroll, no tap.
   final bool synced;
+
+  /// Tap-a-line-to-seek callback (Mpv-infinity seeks absolute+exact).
+  final void Function(int ms)? onSeekToMs;
 
   @override
   State<_LyricsView> createState() => _LyricsViewState();
 }
 
 class _LyricsViewState extends State<_LyricsView> {
-  static const double _lineExtent = 44;
-  late final ScrollController _scroll = ScrollController(
-    initialScrollOffset: _centeredOffset(lrcIndexAt(widget.lines, widget.positionMs)),
-  );
+  final Map<int, GlobalKey> _lineKeys = {};
   int _active = -1;
-
-  double _centeredOffset(int idx) {
-    if (idx < 0) return 0;
-    return (idx * _lineExtent) - (widget.height / 2) + (_lineExtent / 2);
-  }
 
   @override
   void didUpdateWidget(covariant _LyricsView old) {
@@ -11482,22 +11502,19 @@ class _LyricsViewState extends State<_LyricsView> {
     if (idx != _active) {
       _active = idx;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!_scroll.hasClients || _active < 0) return;
-        final max = _scroll.position.maxScrollExtent;
-        final target = _centeredOffset(_active).clamp(0.0, max);
-        _scroll.animateTo(
-          target,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
+        final ctx = _lineKeys[_active]?.currentContext;
+        if (ctx != null && mounted) {
+          // alignment 0.5 centers the active line in the viewport; works with
+          // variable (wrapping) line heights, unlike a fixed itemExtent.
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+            alignment: 0.5,
+          );
+        }
       });
     }
-  }
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
   }
 
   @override
@@ -11508,29 +11525,60 @@ class _LyricsViewState extends State<_LyricsView> {
       height: widget.height,
       width: widget.width,
       child: ListView.builder(
-        controller: _scroll,
-        padding: EdgeInsets.symmetric(
-            vertical: widget.height / 2 - _lineExtent / 2),
-        itemExtent: _lineExtent,
+        padding: EdgeInsets.symmetric(vertical: widget.height / 2 - 24),
         itemCount: widget.lines.length,
         itemBuilder: (context, i) {
+          final line = widget.lines[i];
           final isActive = i == active;
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                widget.lines[i].text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isActive
-                      ? cs.primary
-                      : cs.onSurfaceVariant.withValues(alpha: 0.7),
-                  fontSize: isActive ? 17 : 14,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
-                ),
-              ),
+          final key = _lineKeys.putIfAbsent(i, () => GlobalKey());
+          final words = isActive ? line.words : null;
+          final wordIdx = words != null
+              ? lrcWordIndexAt(words, widget.positionMs)
+              : -1;
+          return GestureDetector(
+            key: key,
+            onTap: widget.synced && widget.onSeekToMs != null
+                ? () => widget.onSeekToMs!(line.timeMs)
+                : null,
+            child: Container(
+              padding:
+                  const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+              child: words != null
+                  // Karaoke: word-by-word spans, each highlighted once its
+                  // timestamp passes. Wrap (not ellipsis) so long lines fit.
+                  ? Wrap(
+                      alignment: WrapAlignment.center,
+                      runSpacing: 4,
+                      children: [
+                        for (var w = 0; w < words.length; w++)
+                          Text(
+                            '${words[w].text} ',
+                            softWrap: false,
+                            style: TextStyle(
+                              color: w <= wordIdx
+                                  ? cs.primary
+                                  : cs.onSurface.withValues(alpha: 0.85),
+                              fontSize: w <= wordIdx ? 17 : 15,
+                              fontWeight: w <= wordIdx
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                      ],
+                    )
+                  : Text(
+                      line.text,
+                      textAlign: TextAlign.center,
+                      softWrap: true, // long lines wrap, never "..."
+                      style: TextStyle(
+                        color: isActive
+                            ? cs.primary
+                            : cs.onSurfaceVariant.withValues(alpha: 0.7),
+                        fontSize: isActive ? 17 : 14,
+                        fontWeight:
+                            isActive ? FontWeight.w700 : FontWeight.w400,
+                      ),
+                    ),
             ),
           );
         },

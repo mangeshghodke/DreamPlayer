@@ -166,7 +166,14 @@ void main() {
       expect(player.contains('class _LyricsView extends StatefulWidget'), isTrue);
       expect(player.contains('_showLyrics && _hasLyrics'), isTrue);
       expect(player.contains('lrcIndexAt(widget.lines, widget.positionMs)'), isTrue);
-      expect(player.contains('animateTo('), isTrue);
+      expect(player.contains('Scrollable.ensureVisible('), isTrue);
+      // karaoke word-level highlight + tap-line-to-seek (Mpv-infinity)
+      expect(player.contains('lrcWordIndexAt(words, widget.positionMs)'), isTrue);
+      expect(player.contains('onSeekToMs: _seekToLyricLine'), isTrue);
+      expect(player.contains('softWrap: true'), isTrue);
+      final lrc = File('lib/utils/lrc_lyrics.dart').readAsStringSync();
+      expect(lrc.contains('_lrcWordTag'), isTrue);
+      expect(lrc.contains('estimateWordTimings'), isTrue);
       expect(player.contains("label: 'Lyrics'"), isTrue);
     });
 
