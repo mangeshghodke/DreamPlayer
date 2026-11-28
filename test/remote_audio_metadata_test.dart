@@ -157,9 +157,17 @@ void main() {
       expect(model.contains("m['audioLyrics'] as String?"), isTrue);
       final player = File('lib/screens/player_screen.dart').readAsStringSync();
       expect(player.contains('parseLrcLines(probe.audioLyrics)'), isTrue);
-      expect(player.contains('_audioLyricsBlock(colorScheme)'), isTrue);
+      // Mpv-infinity in-place lyrics (2026-11-28): a top-bar lyrics button
+      // swaps the centre artwork for the synced list, which auto-centers and
+      // highlights the active line as the song plays.
+      expect(player.contains('if (_hasSyncedLyrics) ...['), isTrue);
+      expect(player.contains('onPressed: _toggleLyricsView'), isTrue);
+      expect(player.contains('Icons.lyrics'), isTrue);
+      expect(player.contains('class _LyricsView extends StatefulWidget'), isTrue);
+      expect(player.contains('_showLyrics && _hasSyncedLyrics'), isTrue);
+      expect(player.contains('lrcIndexAt(widget.lines, widget.positionMs)'), isTrue);
+      expect(player.contains('animateTo('), isTrue);
       expect(player.contains("label: 'Lyrics'"), isTrue);
-      expect(player.contains('lrcIndexAt(_lyrics, _position.inMilliseconds)'), isTrue);
     });
 
     test('engine label is platform-aware: AetherEngine on iOS, never Media3 there', () {

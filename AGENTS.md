@@ -244,6 +244,13 @@ A video player app supporting:
     exists; `FileBrowser.embeddedArtwork` falls back to the parser when
     AVAsset yields nothing). Pinned in `test/lrc_lyrics_test.dart` +
     `test/remote_audio_metadata_test.dart`.
+  - **In-place lyrics view (2026-11-28, user request, Mpv-infinity's
+    LyricsView pattern - ideas only, PolyForm)**: a top-bar lyrics button
+    (only when the song has synced LRC lyrics) swaps the centre artwork for
+    `_LyricsView`, a scrollable list in the middle of the screen that
+    auto-scrolls the active line to the vertical center and highlights it
+    (primary, bold) as playback advances. Session-only (`_showLyrics`, reset
+    per open). Pinned in `test/remote_audio_metadata_test.dart`.
 - **Phase 3 #8 app lock REMOVED (2026-11-21)**: the app/folder lock was built
   (local_auth gate, per-folder locks) and then removed the same day per user
   decision - not needed. All Cast/lock code, the `local_auth` dependency,

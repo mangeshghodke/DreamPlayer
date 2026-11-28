@@ -52,6 +52,7 @@ Fixed:
 • The info panel while playing music no longer says "Media3" as the engine on iPhone/iPad - it now correctly names the built-in player engine used on this device.
 • Music files in FLAC, WAV and MP3 format now show their embedded song title, artist, album and cover art on iPhone/iPad too (previously only MP4/M4A showed tags there), including files on network shares.
 • Songs with embedded synced lyrics now show them while playing: the current line is highlighted under the song title and follows the playback position. The info panel lists whether lyrics are synced.
+• A lyrics button in the top bar swaps the cover art for the full lyric sheet in the middle of the screen; the line being sung is centered and highlighted as the song plays.
 
 ---
 

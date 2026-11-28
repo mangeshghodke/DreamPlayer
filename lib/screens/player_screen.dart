@@ -1052,6 +1052,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     _audioArt = null;
     _audioProbe = null;
     _lyrics = const [];
+    _showLyrics = false;
     if (!_hasVideoTrack) {
       // Embedded cover art for the disc face + a one-shot format probe for
       // the metadata line under it (codec / sample rate / bit depth / ch /
@@ -8681,6 +8682,20 @@ if (mounted) setState(_applySwipeValue);
     unawaited(AudioArtStyleStore.instance.setPlainArt(_audioPlainArt));
   }
 
+  /// Mpv-infinity-style "in-place lyrics" (user request 2026-11-28): when the
+  /// playing song has synced LRC lyrics, a top-bar lyrics button swaps the
+  /// centre artwork (vinyl / plain card) for a scrollable lyric list whose
+  /// active line is centered and highlighted as the song plays. Session-only.
+  bool _showLyrics = false;
+
+  bool get _hasSyncedLyrics =>
+      _lyrics.length >= 2 && isSyncedLrc(_audioProbe?.audioLyrics);
+
+  void _toggleLyricsView() {
+    if (!_hasSyncedLyrics) return;
+    setState(() => _showLyrics = !_showLyrics);
+  }
+
   /// Manual track skip from the audio transport row (delta = -1 previous,
   /// +1 next). No-op when the folder holds a single file.
   Future<void> _skipTrack(int delta) async {
@@ -8737,45 +8752,6 @@ if (mounted) setState(_applySwipeValue);
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
-      ),
-    );
-  }
-
-  /// Time-synced embedded lyrics (LRC) for audio-only playback, shown under
-  /// the song title: previous / current / next line, the current one
-  /// highlighted. Rebuilds on every position tick, so the highlight follows
-  /// the playhead. Hidden when the file has no synced lyrics (user request
-  /// 2026-11-28).
-  Widget _audioLyricsBlock(ColorScheme colorScheme) {
-    final raw = _audioProbe?.audioLyrics;
-    if (raw == null || _lyrics.length < 2 || !isSyncedLrc(raw)) {
-      return const SizedBox.shrink();
-    }
-    final idx = lrcIndexAt(_lyrics, _position.inMilliseconds);
-    final cur = idx < 0 ? 0 : (idx >= _lyrics.length ? _lyrics.length - 1 : idx);
-    final from = cur > 0 ? cur - 1 : 0;
-    final to = cur < _lyrics.length - 1 ? cur + 1 : _lyrics.length - 1;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 68),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = from; i <= to; i++)
-            Text(
-              _lyrics[i].text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: i == cur
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
-                fontSize: i == cur ? 15 : 12.5,
-                fontWeight: i == cur ? FontWeight.w700 : FontWeight.w400,
-                height: 1.35,
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -9779,8 +9755,6 @@ if (mounted) setState(_applySwipeValue);
                                   titleText,
                                   const SizedBox(height: 4),
                                   subText,
-                                  const SizedBox(height: 6),
-                                  _audioLyricsBlock(colorScheme),
                                 ],
                               ),
                             ),
@@ -9808,8 +9782,6 @@ if (mounted) setState(_applySwipeValue);
                                 const SizedBox(height: 4),
                                 subText,
                               ],
-                              const SizedBox(height: 6),
-                              _audioLyricsBlock(colorScheme),
                             ],
                           ),
                         ),
@@ -10397,6 +10369,22 @@ if (mounted) setState(_applySwipeValue);
                                  color: Colors.white,
                                  onFocusChange: (_) => _showControls(),
                                ),
+                               // Lyrics button (Mpv-infinity's in-place
+                               // lyrics toggle, user request 2026-11-28):
+                               // swaps the centre artwork for the synced
+                               // lyric list. Only offered when the file
+                               // actually has synced lyrics.
+                               if (_hasSyncedLyrics) ...[
+                                 SizedBox(width: 4),
+                                 _TvControlButton(
+                                   onPressed: _toggleLyricsView,
+                                   icon: Icon(Icons.lyrics),
+                                   color: _showLyrics
+                                       ? Theme.of(context).colorScheme.primary
+                                       : Colors.white,
+                                   onFocusChange: (_) => _showControls(),
+                                 ),
+                               ],
                              ],
                                                           // The tune (picture settings) button is hidden for audio-only
                              // playback - it is video-only (user request 2026-11-27).
@@ -10562,27 +10550,38 @@ if (mounted) setState(_applySwipeValue);
                     // look). The disc is NOT interactive - the DJ scratch
                     // gestures were removed 2026-11-27 (see the field docs).
                     final showPlainArt = _audioPlainArt && _audioArt != null;
-                    final Widget disc = showPlainArt
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(24),
-                            child: Image.memory(
-                              _audioArt!,
-                              width: discSize,
-                              height: discSize,
-                              fit: BoxFit.cover,
-                              gaplessPlayback: true,
-                              errorBuilder: (_, _, _) => VinylDisc(
-                                spinning: _playing && !_buffering,
-                                artBytes: null,
-                                size: discSize,
-                              ),
-                            ),
+                    // Mpv-infinity-style in-place lyrics (user request
+                    // 2026-11-28): the lyrics view REPLACES the artwork in the
+                    // middle of the screen when toggled from the top bar.
+                    final showLyrics = _showLyrics && _hasSyncedLyrics;
+                    final Widget disc = showLyrics
+                        ? _LyricsView(
+                            lines: _lyrics,
+                            positionMs: _position.inMilliseconds,
+                            height: discSize,
+                            width: landscape ? mq.width / 2 - 32 : mq.width - 48,
                           )
-                        : VinylDisc(
-                            spinning: _playing && !_buffering,
-                            artBytes: _audioArt,
-                            size: discSize,
-                          );
+                        : showPlainArt
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(24),
+                                child: Image.memory(
+                                  _audioArt!,
+                                  width: discSize,
+                                  height: discSize,
+                                  fit: BoxFit.cover,
+                                  gaplessPlayback: true,
+                                  errorBuilder: (_, _, _) => VinylDisc(
+                                    spinning: _playing && !_buffering,
+                                    artBytes: null,
+                                    size: discSize,
+                                  ),
+                                ),
+                              )
+                            : VinylDisc(
+                                spinning: _playing && !_buffering,
+                                artBytes: _audioArt,
+                                size: discSize,
+                              );
                     if (landscape) {
                       return Stack(
                         children: [
@@ -11348,6 +11347,104 @@ class _MpvPictureControls extends StatelessWidget {
           onChanged: (next) => onChanged(property, next),
         ),
       ],
+    );
+  }
+}
+
+/// In-place synced lyrics view for audio-only playback (Mpv-infinity's
+/// LyricsView pattern, user request 2026-11-28): a scrollable list shown in
+/// the MIDDLE of the screen instead of the artwork when the top-bar lyrics
+/// button is on. The line active at [positionMs] is scrolled to the vertical
+/// center and highlighted (primary color, larger, bold) as the song plays.
+class _LyricsView extends StatefulWidget {
+  const _LyricsView({
+    required this.lines,
+    required this.positionMs,
+    required this.height,
+    this.width,
+  });
+
+  final List<LrcLine> lines;
+  final int positionMs;
+  final double height;
+  final double? width;
+
+  @override
+  State<_LyricsView> createState() => _LyricsViewState();
+}
+
+class _LyricsViewState extends State<_LyricsView> {
+  static const double _lineExtent = 44;
+  late final ScrollController _scroll = ScrollController(
+    initialScrollOffset: _centeredOffset(lrcIndexAt(widget.lines, widget.positionMs)),
+  );
+  int _active = -1;
+
+  double _centeredOffset(int idx) {
+    if (idx < 0) return 0;
+    return (idx * _lineExtent) - (widget.height / 2) + (_lineExtent / 2);
+  }
+
+  @override
+  void didUpdateWidget(covariant _LyricsView old) {
+    super.didUpdateWidget(old);
+    final idx = lrcIndexAt(widget.lines, widget.positionMs);
+    if (idx != _active) {
+      _active = idx;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_scroll.hasClients || _active < 0) return;
+        final max = _scroll.position.maxScrollExtent;
+        final target = _centeredOffset(_active).clamp(0.0, max);
+        _scroll.animateTo(
+          target,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final active = _active >= 0 ? _active : 0;
+    return SizedBox(
+      height: widget.height,
+      width: widget.width,
+      child: ListView.builder(
+        controller: _scroll,
+        padding: EdgeInsets.symmetric(
+            vertical: widget.height / 2 - _lineExtent / 2),
+        itemExtent: _lineExtent,
+        itemCount: widget.lines.length,
+        itemBuilder: (context, i) {
+          final isActive = i == active;
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                widget.lines[i].text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: isActive
+                      ? cs.primary
+                      : cs.onSurfaceVariant.withValues(alpha: 0.7),
+                  fontSize: isActive ? 17 : 14,
+                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
