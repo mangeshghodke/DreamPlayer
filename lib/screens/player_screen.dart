@@ -494,6 +494,26 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// by the first real video-size event. Drives the vinyl disc overlay.
   bool _hasVideoTrack = true;
 
+  /// True when the file's extension says audio-only at open. mpv exposes an
+  /// m4a's embedded cover art as an attached-picture "video" track, which
+  /// would otherwise flip [_hasVideoTrack] back to true and hide the whole
+  /// audio UI (vinyl/lyrics/transport) - the seed wins (2026-11-29).
+  bool _audioSeeded = false;
+
+  /// True when the file's extension says VIDEO at open - a video container
+  /// always wins over transient track states during demux startup (Mpv-infinity
+  ///'s isAudioOnly rule: "a real video track or a known video container always
+  /// wins"). 2026-11-29.
+  bool _videoSeeded = false;
+
+  /// A real mpv video track = a video track that is NOT album art (an m4a's
+  /// embedded cover art shows up as an attached-picture video track).
+  bool get _mpvHasRealVideoTrack {
+    if (_videoSeeded) return true;
+    return _mpvTracks.video.any(
+        (t) => t.id != 'no' && t.id != 'auto' && t.albumart != true);
+  }
+
   /// True when the current file is audio-only and the backend is up.
   bool get _isAudioOnly => _backendReady && !_hasVideoTrack;
 
@@ -1081,7 +1101,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     // the extension - an audio-only file never emits a video size, so the
     // first size event flips this to false for real videos.
     final name = _current.path ?? _current.uri ?? '';
-    _hasVideoTrack = !isAudioFile(name);
+    _audioSeeded = isAudioFile(name);
+    _videoSeeded = isVideoFile(name);
+    _hasVideoTrack = !_audioSeeded;
     _audioArt = null;
     _audioProbe = null;
     _lyrics = const [];
@@ -2955,7 +2977,14 @@ Future<void> _offerVc1Mpv() async {
     if (!mounted) return;
     if (params.w != null && params.h != null &&
         params.w! > 0 && params.h! > 0) {
-      _hasVideoTrack = true; // a real video track exists - not audio-only
+      // A real video track exists - not audio-only. BUT an audio file's
+      // embedded cover art arrives here as an attached-picture "video" track,
+      // so only flip when the video track is real (not album art) and the
+      // extension didn't seed audio-only (2026-11-29: switching audio to mpv
+      // made m4a cover art flip the file to "video" and the vinyl/lyrics UI
+      // disappeared - Mpv-infinity's isAudioOnly excludes albumart tracks the
+      // same way).
+      if (!_audioSeeded && _mpvHasRealVideoTrack) _hasVideoTrack = true;
     }
     setState(() {
       _mpvVideoParams = params;
@@ -3987,6 +4016,20 @@ Future<void> _offerVc1Mpv() async {
       if (!mounted) return;
       _mpvTracks = t;
       _syncMpvTrackMeta();
+      // Unknown-extension files: a real (non-album-art) video track means
+      // video; otherwise, if audio tracks exist, it is audio-only
+      // (Mpv-infinity's isAudioOnly fallback, 2026-11-29).
+      if (!_videoSeeded && !_audioSeeded) {
+        final hasRealVideo = t.video.any(
+            (tr) => tr.id != 'no' && tr.id != 'auto' && tr.albumart != true);
+        final hasAudio =
+            t.audio.any((tr) => tr.id != 'no' && tr.id != 'auto');
+        if (hasRealVideo) {
+          _hasVideoTrack = true;
+        } else if (hasAudio) {
+          _hasVideoTrack = false;
+        }
+      }
       final real = t.audio
           .where((tr) => tr.id != 'auto' && tr.id != 'no')
           .toList();

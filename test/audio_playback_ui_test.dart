@@ -263,9 +263,14 @@ void main() {
           'the SDR/AAC top-bar pills must not render under the audio badge row');
     });
 
-    test('audio-only detection: extension seed + video-size event flips it', () {
-      expect(player.contains('_hasVideoTrack = !isAudioFile(name)'), isTrue);
-      expect(player.contains('_hasVideoTrack = true'), isTrue);
+    test('audio-only detection: extension seeds + album-art video track does NOT flip it (mpv)', () {
+      expect(player.contains('_audioSeeded = isAudioFile(name);'), isTrue);
+      expect(player.contains('_videoSeeded = isVideoFile(name);'), isTrue);
+      expect(player.contains('_hasVideoTrack = !_audioSeeded;'), isTrue);
+      // m4a cover art arrives as an mpv attached-picture video track; only a
+      // REAL (non-albumart) video track flips detection (Mpv-infinity rule)
+      expect(player.contains('t.albumart != true'), isTrue);
+      expect(player.contains('if (!_audioSeeded && _mpvHasRealVideoTrack) _hasVideoTrack = true;'), isTrue);
       expect(player.contains('bool get _isAudioOnly => _backendReady && !_hasVideoTrack'),
           isTrue);
     });

@@ -207,8 +207,19 @@ A video player app supporting:
     no media session / lock-screen artwork for audio (mpv has none).
     `stateMap` still emits `seekable` and `_seekBackend` reopens at the target
     when unseekable (helps unseekable VIDEO too). Pinned in
-    `test/audio_playback_ui_test.dart`.
-  - **Info sheet reworked for audio (2026-11-27, user screenshots of Mpv∞'s
+    Pinned in `test/audio_playback_ui_test.dart`.
+  - **Audio-only detection on mpv - album-art trap (2026-11-29, user report
+    "switching engine to mpv made it detect as video, vinyl/lyrics gone")**:
+    an m4a's embedded cover art arrives in mpv as an attached-picture VIDEO
+    track, so `_onMpvVideoParams` flipped `_hasVideoTrack = true` and the
+    whole audio UI vanished. Now (Mpv-infinity's `isAudioOnly` rule, ideas
+    only - `hasRealVideo = tracks.any { it.isVideo && !it.isAlbumArtwork }`):
+    extension seeds win (`_audioSeeded`/`_videoSeeded` at open), and the
+    video-params flip only fires for a REAL non-album-art video track
+    (`_mpvHasRealVideoTrack`, media_kit exposes `Track.albumart`); unknown
+    extensions resolve from the track list. The audio UI (vinyl, blurred
+    art backdrop, lyrics, transport row, pill) is engine-agnostic and stays
+    as-is. Pinned in `test/audio_playback_ui_test.dart`.o sheet reworked for audio (2026-11-27, user screenshots of Mpv∞'s
     AudioPropertiesSheet.kt)**: audio-only playback opens an "Audio info"
     sheet (new `playerAudioInfo` l10n key, all 5 locales) titled with an
     `ENGINE · <engine>` pill; every row is a rounded theme card
