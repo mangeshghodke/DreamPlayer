@@ -222,14 +222,12 @@ void main() {
       final player = File('lib/screens/player_screen.dart').readAsStringSync();
       expect(player.contains("String get _engineDisplayName"), isTrue);
       expect(player.contains("Platform.isIOS ? 'AetherEngine' : 'Media3'"), isTrue);
-      // both the info-sheet Engine row and the audio sheet ENGINE pill use it
-      expect(player.contains("(label: 'Engine', value: _engineDisplayName)"), isTrue);
+      // the ENGINE pill in the sheet header uses it (shown for audio AND
+      // video); the body "Engine" row was removed as redundant (user request
+      // 2026-11-29: "remove engine section from i button")
       expect(player.contains("'ENGINE · \${_engineDisplayName.toUpperCase()}'"), isTrue);
+      expect(player.contains("(label: 'Engine', value: _engineDisplayName)"), isFalse);
       expect(player.contains("_mpvReady ? 'MPV' : 'Media3'"), isFalse);
-      // Engine row is in the GENERAL info-sheet rows (before the audio-only
-      // block) so video playback shows it too (user request 2026-11-29)
-      expect(player.indexOf("(label: 'Engine', value: _engineDisplayName)") <
-          player.indexOf('if (_isAudioOnly) ...['), isTrue);
     });
 
     test('SMBBridge exposes the shared head+tail temp fetch', () {
