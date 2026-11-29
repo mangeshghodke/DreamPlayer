@@ -219,7 +219,8 @@ A video player app supporting:
     (`_mpvHasRealVideoTrack`, media_kit exposes `Track.albumart`); unknown
     extensions resolve from the track list. The audio UI (vinyl, blurred
     art backdrop, lyrics, transport row, pill) is engine-agnostic and stays
-    as-is. Pinned in `test/audio_playback_ui_test.dart`.o sheet reworked for audio (2026-11-27, user screenshots of Mpv∞'s
+    as-is. Pinned in `test/audio_playback_ui_test.dart`.
+  - **Info sheet reworked for audio (2026-11-27, user screenshots of Mpv∞'s
     AudioPropertiesSheet.kt)**: audio-only playback opens an "Audio info"
     sheet (new `playerAudioInfo` l10n key, all 5 locales) titled with an
     `ENGINE · <engine>` pill; every row is a rounded theme card
