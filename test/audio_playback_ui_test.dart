@@ -215,11 +215,28 @@ void main() {
       expect(whole, contains('audioArtist'));
     });
 
-    test('info sheet keeps the probed audio detail rows', () {
-      expect(player.contains("label: 'Sample rate'"), isTrue);
-      expect(player.contains("label: 'Bit depth'"), isTrue);
-      expect(player.contains("label: 'Bitrate'"), isTrue);
+    test('audio info sheet omits redundant rows, keeps format/quality', () {
+      // user request 2026-11-29: bitrate/channels/sample rate/bit depth are
+      // redundant with the codec pill + Quality badge
+      expect(player.contains("label: 'Sample rate'"), isFalse);
+      expect(player.contains("label: 'Bit depth'"), isFalse);
+      expect(player.contains("label: 'Bitrate'"), isFalse);
+      expect(player.contains("label: 'Channels'"), isFalse);
+      expect(player.contains("label: 'Format / codec'"), isTrue);
       expect(player.contains('audioQualityBadges('), isTrue);
+    });
+
+    test('unseekable Media3 items (fragmented m4a) reopen at the seek target', () {
+      // user report 2026-11-29: eac3 m4a seekbar restarted the song because
+      // isCurrentMediaItemSeekable=false makes seekTo snap to 0
+      expect(player.contains('bool _seekable = true;'), isTrue);
+      expect(player.contains('_seekable = e.seekable;'), isTrue);
+      expect(player.contains('if (!_seekable)'), isTrue);
+      expect(player.contains('unawaited(_reopenAt(t, _duration));'), isTrue);
+      final exo = File('lib/services/exo_player.dart').readAsStringSync();
+      expect(exo.contains("seekable: m['seekable'] != false"), isTrue);
+      final kt = File('android/app/src/main/kotlin/com/dreamplayer/app/ExoPlayerView.kt').readAsStringSync();
+      expect(kt.contains('map["seekable"] = player.isCurrentMediaItemSeekable'), isTrue);
     });
 
     test('native probes expose embedded tag text (title/artist/album)', () {
@@ -274,7 +291,9 @@ void main() {
       expect(player.contains('fontSize: 11'), isTrue);
       expect(player.contains("label: 'Format / codec'"), isTrue);
       expect(player.contains("label: 'File location'"), isTrue);
-      expect(player.contains('channelsDisplay('), isTrue);
+      // channelsDisplay is no longer wired into the player (Channels row
+      // removed from the audio sheet 2026-11-29); it stays unit-tested above.
+      expect(player.contains('channelsDisplay('), isFalse);
     });
 
     test('info sheet: audio-only shows Audio info title, themed cards, no video rows', () {

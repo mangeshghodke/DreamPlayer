@@ -382,6 +382,12 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   /// True while the video plays on a Cast receiver instead of on the phone.
   Duration _duration = Duration.zero;
+
+  /// False when the current Media3 item is unseekable (fragmented MP4 without
+  /// sidx, some live streams) - seeks then reopen at the target position
+  /// instead of `seekTo`, which snaps to 0 on those (user report 2026-11-29:
+  /// eac3 m4a seekbar restarted the song).
+  bool _seekable = true;
   Duration _buffered = Duration.zero;
   bool _playing = false;
   bool _buffering = false;
@@ -4426,11 +4432,19 @@ Future<void> _offerVc1Mpv() async {
 
   /// Routes a user-initiated seek to whichever engine owns the video slot.
   void _seekBackend(Duration target) {
+    final t = _clampDuration(target);
     if (_mpvReady) {
-      unawaited(_mpvPlayer!.seek(_clampDuration(target)));
-    } else {
-      _exo?.seekTo(target);
+      unawaited(_mpvPlayer!.seek(t));
+      return;
     }
+    if (!_seekable) {
+      // Unseekable item (e.g. fragmented m4a): seekTo would snap to 0, so
+      // reopen at the target position instead - cheap for local audio.
+      if (mounted) setState(() => _position = t);
+      unawaited(_reopenAt(t, _duration));
+      return;
+    }
+    _exo?.seekTo(t);
   }
 
   Duration _clampDuration(Duration d) {
@@ -4590,6 +4604,7 @@ Future<void> _offerVc1Mpv() async {
     _playing = e.playing;
     _position = e.position;
     _duration = e.duration;
+    _seekable = e.seekable;
     _buffered = e.buffered;
     _buffering = e.buffering;
     _completed = e.ended;
@@ -6603,25 +6618,9 @@ if (mounted) setState(_applySwipeValue);
                       : '$ext ($codec)';
             }(),
           ),
-          if (_audioProbe!.audioSampleRate != null && _audioProbe!.audioSampleRate! > 0)
-            (
-              label: 'Sample rate',
-              value: '${(_audioProbe!.audioSampleRate! / 1000).toStringAsFixed(1)} kHz',
-            ),
-          if (_audioProbe!.audioBits != null && _audioProbe!.audioBits! > 0)
-            (label: 'Bit depth', value: '${_audioProbe!.audioBits}-bit'),
-          if ((_audioProbe!.audioBitrate ?? _audioProbe!.bitrate) != null &&
-              (_audioProbe!.audioBitrate ?? _audioProbe!.bitrate)! > 0)
-            (
-              label: 'Bitrate',
-              value:
-                  '${((_audioProbe!.audioBitrate ?? _audioProbe!.bitrate)! / 1000).round()} kbps',
-            ),
-          if (channelsDisplay(_audioProbe!.audioChannels).isNotEmpty)
-            (
-              label: 'Channels',
-              value: channelsDisplay(_audioProbe!.audioChannels),
-            ),
+          // Sample rate / bit depth / bitrate / channels are deliberately NOT
+          // listed here - redundant with the codec pill + Quality badge
+          // (user request 2026-11-29).
           ...audioQualityBadges(
             mimeOrCodec: _audioProbe!.audioMime,
             sampleRate: _audioProbe!.audioSampleRate,
@@ -8389,7 +8388,7 @@ if (mounted) setState(_applySwipeValue);
     if (_mpvReady) {
       unawaited(_mpvSeek(_position + delta));
     } else {
-      _exo?.seekTo(_position + delta);
+      _seekBackend(_position + delta);
     }
     _showControls();
   }

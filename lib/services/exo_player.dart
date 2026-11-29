@@ -311,6 +311,7 @@ class ExoPlayerEvent {
     this.isHwAudioDecoder,
     this.inPip = false,
     this.sourceScheme = '',
+    this.seekable = true,
   });
 
   final int state;
@@ -429,6 +430,11 @@ class ExoPlayerEvent {
   /// "Jellyfin", "SMB", …).
   final String sourceScheme;
 
+  /// False when the current item is unseekable (fragmented MP4 without sidx,
+  /// some live streams) - the player then reopens at the target position
+  /// instead of `seekTo`, which snaps to 0 on those (user report 2026-11-29).
+  final bool seekable;
+
   Duration get position => Duration(milliseconds: positionMs);
   Duration get duration => Duration(milliseconds: durationMs);
   Duration get buffered => Duration(milliseconds: bufferedMs);
@@ -492,6 +498,7 @@ class ExoPlayerEvent {
       isHwAudioDecoder: m['isHwAudioDecoder'] as bool?,
       inPip: m['inPip'] == true,
       sourceScheme: m['sourceScheme'] as String? ?? '',
+      seekable: m['seekable'] != false,
     );
   }
 }

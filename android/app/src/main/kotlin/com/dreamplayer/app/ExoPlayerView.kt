@@ -2567,6 +2567,9 @@ class ExoPlayerView(
         map["playing"] = player.isPlaying
         map["positionMs"] = player.currentPosition
         map["durationMs"] = if (player.duration == C.TIME_UNSET) 0L else player.duration
+        // Fragmented MP4 (no sidx) and some live streams report unseekable;
+        // Dart then falls back to reopen-at-position instead of seekTo.
+        map["seekable"] = player.isCurrentMediaItemSeekable
         map["bufferedMs"] = player.bufferedPosition
         map["buffering"] = state == Player.STATE_BUFFERING
         map["ended"] = state == Player.STATE_ENDED
