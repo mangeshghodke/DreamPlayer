@@ -7,15 +7,15 @@ import 'package:flutter/material.dart';
 /// 2026-11-24). If the file has embedded cover art ([artBytes]) it fills the
 /// disc face (like Mpv-infinity's circular cover card); otherwise a painted
 /// vinyl (grooves + label + spindle hole) is drawn. The disc spins only while
-/// [spinning] is true (i.e. playback is running) - 33⅓ rpm ≈ 1.8 s per rev,
-/// slowed to [spinSecondsPerRev] for a calm look.
+/// [spinning] is true (i.e. playback is running) - slowed to
+/// [spinSecondsPerRev] (6 s per rev) for a calm look (user request 2026-11-29).
 class VinylDisc extends StatefulWidget {
   const VinylDisc({
     super.key,
     required this.spinning,
     this.artBytes,
     this.size = 240,
-    this.spinSecondsPerRev = 4.0,
+    this.spinSecondsPerRev = 6.0,
   });
 
   final bool spinning;

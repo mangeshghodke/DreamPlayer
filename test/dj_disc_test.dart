@@ -56,3 +56,8 @@ void main() {
     });
   });
 }
+
+    test('vinyl spins slower (6 s per rev, user request 2026-11-29)', () {
+      final vinyl = File('lib/widgets/vinyl_disc.dart').readAsStringSync();
+      expect(vinyl.contains('this.spinSecondsPerRev = 6.0'), isTrue);
+    });
