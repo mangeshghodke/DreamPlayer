@@ -43,7 +43,7 @@ void main() {
 
     test('title is anchored BELOW the disc, not behind it', () {
       expect(
-        player.contains('constraints.maxHeight * 0.38 + discSize / 2 + 12'),
+        player.contains('constraints.maxHeight * 0.44 + discSize / 2 + 20'),
         isTrue,
       );
       // clamped so short screens cannot push it off the bottom

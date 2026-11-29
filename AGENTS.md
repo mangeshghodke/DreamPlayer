@@ -310,6 +310,14 @@ A video player app supporting:
     there through the shared Dart view + LRCLIB client; embedded tags come
     from `AudioFileTags` (FLAC/ID3/WAV) or AVAsset `commonKeyLyrics` (MP4) -
     `ios_native_check.py` PASS, on-device check rides the next TestFlight.
+  - **Overlap fixes (2026-11-29, user report)**: the spinning-disc overlay
+    block was moved BEFORE the top bar in the player Stack, so the top bar
+    (i / art / lyrics buttons) renders IN FRONT of the vinyl/album art in
+    landscape; landscape disc capped at 0.7*h; portrait title anchored lower
+    (0.44*h + discSize/2 + 20) so it no longer overlaps the bigger disc; the
+    bottom bar order is now codec pill, then time row, then seekbar ("codec
+    pill then time"). Pinned in `test/remote_audio_metadata_test.dart` +
+    `test/audio_playback_ui_test.dart` + `test/dj_disc_test.dart`.
 - **Phase 3 #8 app lock REMOVED (2026-11-21)**: the app/folder lock was built
   (local_auth gate, per-folder locks) and then removed the same day per user
   decision - not needed. All Cast/lock code, the `local_auth` dependency,

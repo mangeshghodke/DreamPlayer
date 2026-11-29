@@ -193,16 +193,17 @@ void main() {
     final probeSwift = File('ios/Runner/MediaProbe.swift').readAsStringSync();
     final probeDart = File('lib/services/media_probe.dart').readAsStringSync();
 
-    test('codec pill is in the BOTTOM BAR just above the seekbar, not in the overlay', () {
+    test('codec pill is in the BOTTOM BAR above the time row (pill, then time, then seekbar)', () {
       final overlayAt = player.indexOf('if (_isAudioOnly && _error == null)');
       expect(overlayAt, greaterThan(-1));
       // The overlay no longer renders the pill (moved 2026-11-28).
       final overlay = player.substring(overlayAt, overlayAt + 9000);
       expect(overlay, isNot(contains('_audioCodecPill()')));
-      // The pill sits between the time row and the seekbar in the bottom bar.
+      // The pill sits above the time row, which is above the seekbar
+      // ("codec pill then time", user request 2026-11-29).
       final seekAt = player.indexOf('_BufferedSeekBar(');
       expect(seekAt, greaterThan(-1));
-      final bottomBar = player.substring(seekAt - 800, seekAt);
+      final bottomBar = player.substring(seekAt - 1600, seekAt);
       expect(bottomBar, contains('if (_isAudioOnly && !_inPip)'));
       expect(bottomBar, contains('Center(child: _audioCodecPill())'));
       // Song title + artist/album from the probe (Mpv-infinity pattern) -

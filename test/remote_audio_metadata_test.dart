@@ -182,6 +182,15 @@ void main() {
       expect(player.contains('AnimatedScale'), isTrue);
       expect(player.contains('if (!_lyricsViewOn)'), isTrue);
       expect(player.contains('bool get _lyricsViewOn => _showLyrics && _hasLyrics;'), isTrue);
+      // 2026-11-29 overlap fixes: disc overlay moved BEFORE the top bar in the
+      // stack (top bar in front of vinyl/art), title anchored lower, codec
+      // pill above the time row in the bottom bar.
+      expect(player.indexOf('// Spinning vinyl disc (audio-only)') <
+          player.indexOf('offset: _controlsVisible ? Offset.zero : const Offset(0, -1)'), isTrue);
+      expect(player.contains('constraints.maxHeight * 0.44 + discSize / 2 + 20'), isTrue);
+      final pillAt = player.indexOf('Center(child: _audioCodecPill())');
+      final seekAt = player.indexOf('_BufferedSeekBar(');
+      expect(pillAt > -1 && pillAt < seekAt, isTrue);
       expect(player.contains('AnimatedDefaultTextStyle'), isTrue);
       expect(player.contains('mq.height * 0.58'), isTrue);
       // 2026-11-29 landscape swap: lyrics LEFT half, disc/art RIGHT half
