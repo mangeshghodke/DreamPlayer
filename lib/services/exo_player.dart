@@ -545,6 +545,11 @@ abstract class PlaybackController {
 
   Future<void> seekTo(Duration position);
 
+  /// Tells the native side whether the current playback is audio-only, so PiP
+  /// is refused for it (a pip window has no video surface) - user request
+  /// 2026-11-29.
+  Future<void> setAudioOnlyPip(bool audioOnly);
+
   Future<void> setVolume(double volume);
 
   Future<void> setMuted(bool muted);
@@ -786,6 +791,10 @@ class ExoPlayerController implements PlaybackController {
   @override
   Future<void> seekTo(Duration position) =>
       _send('seekTo', {'positionMs': position.inMilliseconds});
+
+  @override
+  Future<void> setAudioOnlyPip(bool audioOnly) =>
+      _send('setAudioOnlyPip', {'audioOnly': audioOnly});
 
   @override
   Future<void> setVolume(double volume) =>

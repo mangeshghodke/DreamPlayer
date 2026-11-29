@@ -228,6 +228,11 @@ A video player app supporting:
     `seeded=false/false`). Audio extras (art/probe/lyrics/sibling count) moved
     to `_loadAudioExtras()`, called at open when seeded audio AND when the mpv
     track list later flips an unknown-extension file to audio-only.
+  - **PiP is video-only (2026-11-29, user request "audio swiped to home
+    should not go to pip")**: Dart pushes `setAudioOnlyPip(!_hasVideoTrack)`
+    on the exo channel and `audioOnly` in `setMpvState`; native
+    `ExoPlayerView.enterPipInternal` and `PipManager.enterPip*` refuse pip
+    when the flag is set (auto AND the manual ⋮ row).
   - **Info sheet reworked for audio (2026-11-27, user screenshots of Mpv∞'s
     AudioPropertiesSheet.kt)**: audio-only playback opens an "Audio info"
     sheet (new `playerAudioInfo` l10n key, all 5 locales) titled with an

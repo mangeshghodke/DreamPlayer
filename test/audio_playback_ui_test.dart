@@ -270,6 +270,17 @@ void main() {
       // seeded in initState too (first frame is already audio - no video flash)
       expect(player.contains("final seedName ="), isTrue);
       expect(player.contains("_loadAudioExtras();"), isTrue);
+      // PiP is video-only: audio-only playback must never auto-enter pip
+      // (user request 2026-11-29)
+      expect(player.contains("unawaited(_exo?.setAudioOnlyPip(!_hasVideoTrack));"), isTrue);
+      expect(player.contains('audioOnly: !_hasVideoTrack,'), isTrue);
+      final exo = File('lib/services/exo_player.dart').readAsStringSync();
+      expect(exo.contains("_send('setAudioOnlyPip'"), isTrue);
+      final kt = File('android/app/src/main/kotlin/com/dreamplayer/app/ExoPlayerView.kt').readAsStringSync();
+      expect(kt.contains('if (audioOnlyPip) return // audio-only playback never goes to pip'), isTrue);
+      final pip = File('android/app/src/main/kotlin/com/dreamplayer/app/PipManager.kt').readAsStringSync();
+      expect(pip.contains('if (!mpvActive || !mpvPlaying || mpvAudioOnly) return false'), isTrue);
+      expect(pip.contains('if (!mpvActive || mpvAudioOnly) return false'), isTrue);
       expect(player.contains("_audioExtrasLoaded = false;"), isTrue);
       // query strings stripped before the extension check
       expect(player.contains(".split('?').first.split('#').first;"), isTrue);

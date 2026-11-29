@@ -71,6 +71,12 @@ class PipManager(private val activity: Activity) {
     @Volatile
     private var mpvPlaying = false
 
+    /// True while the current mpv playback is audio-only (Dart-pushed) - pip
+    /// is refused then: the pip window has no video surface (user request
+    /// 2026-11-29).
+    @Volatile
+    private var mpvAudioOnly = false
+
     /// Video aspect (width / height) reported by the fallback engine, or 0 when
     /// unknown - then 16:9 is assumed.
     @Volatile
@@ -104,6 +110,7 @@ class PipManager(private val activity: Activity) {
                     mpvActive = call.argument<Boolean>("active") ?: false
                     mpvPlaying = call.argument<Boolean>("playing") ?: false
                     mpvAspect = (call.argument<Double>("aspect") ?: 0.0).toFloat()
+                    mpvAudioOnly = call.argument<Boolean>("audioOnly") == true
                     if (!mpvActive) pipSeen = false
                     // The pip window's play/pause button has to flip with the
                     // real state, which means re-publishing the actions.
@@ -124,7 +131,7 @@ class PipManager(private val activity: Activity) {
     /// Called from `MainActivity.onUserLeaveHint`. Returns true when pip was
     /// requested, so the Activity knows the fallback path handled it.
     fun enterPipIfPlaying(): Boolean {
-        if (!mpvActive || !mpvPlaying) return false
+        if (!mpvActive || !mpvPlaying || mpvAudioOnly) return false
         return enterPip(auto = true)
     }
 
@@ -135,7 +142,7 @@ class PipManager(private val activity: Activity) {
     private fun enterPip(auto: Boolean): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         if (MainActivity.isTvBox(activity)) return false
-        if (!mpvActive) return false
+        if (!mpvActive || mpvAudioOnly) return false
         if (auto) {
             if (!mpvPlaying) return false
             if (!pipSettingEnabled()) return false

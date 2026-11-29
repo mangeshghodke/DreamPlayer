@@ -1152,6 +1152,16 @@ class _PlayerScreenState extends State<PlayerScreen>
     _showLyrics = false;
     _audioExtrasLoaded = false;
     if (!_hasVideoTrack) _loadAudioExtras();
+    // PiP is video-only: tell the native side so HOME-swipe auto-pip is
+    // refused for audio (user request 2026-11-29).
+    unawaited(_exo?.setAudioOnlyPip(!_hasVideoTrack));
+    if (_mpvActive || _engine == PlayEngine.mpv) {
+      unawaited(MpvPipService.instance.setState(
+        active: _mpvActive,
+        playing: _playing,
+        audioOnly: !_hasVideoTrack,
+      ));
+    }
     // TMDB title for the top bar - cache hit when the home screen
     // pre-fetched this file; a miss resolves fire-and-forget (intent-opened
     // files never hit the home prefetch).
@@ -4334,6 +4344,7 @@ Future<void> _offerVc1Mpv() async {
       active: _mpvActive,
       playing: _playing,
       aspect: (w > 0 && h > 0) ? w / h : 0,
+      audioOnly: !_hasVideoTrack, // audio-only playback never goes to pip
     ));
   }
 

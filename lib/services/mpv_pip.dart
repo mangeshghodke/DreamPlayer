@@ -79,6 +79,7 @@ class MpvPipService {
     required bool active,
     required bool playing,
     double aspect = 0,
+    bool audioOnly = false,
   }) async {
     if (!_supported) return;
     _ensureHandler();
@@ -86,6 +87,7 @@ class MpvPipService {
       await _channel.invokeMethod<void>('setMpvState', {
         'active': active,
         'playing': playing,
+        'audioOnly': audioOnly,
         'aspect': aspect,
       });
     } on PlatformException {

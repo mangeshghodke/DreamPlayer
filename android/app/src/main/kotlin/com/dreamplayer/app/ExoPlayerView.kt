@@ -1951,6 +1951,10 @@ class ExoPlayerView(
                     }
                     result.success(null)
                 }
+                "setAudioOnlyPip" -> {
+                    audioOnlyPip = call.argument<Boolean>("audioOnly") == true
+                    result.success(null)
+                }
                 "enterPip" -> {
                     enterPip()
                     result.success(null)
@@ -2930,6 +2934,7 @@ class ExoPlayerView(
     private fun enterPipInternal(auto: Boolean) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         if (MainActivity.isTvBox(activity)) return
+        if (audioOnlyPip) return // audio-only playback never goes to pip
         if (auto && !pipSettingEnabled()) return
         if (!player.isPlaying) return
         try {
@@ -3124,6 +3129,11 @@ class ExoPlayerView(
         /// picture-in-picture mode changes to it (auto-pip + dismissal pause).
         /// Set at construction, cleared in dispose().
         @Volatile internal var activeView: ExoPlayerView? = null
+
+        /// When the current playback is audio-only, Dart sets this - PiP is
+        /// then refused (auto AND manual): a pip window has no video surface
+        /// to show (user request 2026-11-29).
+        @Volatile var audioOnlyPip = false
     }
 }
 
