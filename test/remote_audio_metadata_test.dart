@@ -167,6 +167,13 @@ void main() {
       expect(player.contains('_showLyrics && _hasLyrics'), isTrue);
       expect(player.contains('lrcIndexAt(widget.lines, widget.positionMs)'), isTrue);
       expect(player.contains('Scrollable.ensureVisible('), isTrue);
+      // 2026-11-29: mount/resume jumps to the current line, shift upward,
+      // fade-in word highlight, taller lyrics area, blurred art backdrop
+      expect(player.contains('void initState()'), isTrue);
+      expect(player.contains('alignment: 0.45'), isTrue);
+      expect(player.contains('AnimatedDefaultTextStyle'), isTrue);
+      expect(player.contains('mq.height * 0.58'), isTrue);
+      expect(player.contains('ImageFilter.blur(sigmaX: 28, sigmaY: 28)'), isTrue);
       // karaoke word-level highlight + tap-line-to-seek (Mpv-infinity)
       expect(player.contains('lrcWordIndexAt(words, widget.positionMs)'), isTrue);
       expect(player.contains('onSeekToMs: _seekToLyricLine'), isTrue);
