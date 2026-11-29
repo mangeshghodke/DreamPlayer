@@ -827,6 +827,15 @@ class _PlayerScreenState extends State<PlayerScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _syncOrientationFromPlatform();
     });
+    // Seed audio/video detection from the widget BEFORE the first frame, so
+    // an audio file never flashes the video UI then switches (user report
+    // 2026-11-29: "opens as video file and then audio ui - should be smooth").
+    final seedName =
+        (widget.video.path ?? widget.video.uri ?? widget.video.title)
+            .split('?').first.split('#').first;
+    _audioSeeded = isAudioFile(seedName);
+    _videoSeeded = isVideoFile(seedName);
+    _hasVideoTrack = !_audioSeeded;
     if (!_inTests) {
       _init();
       // Picture profiles are shared by the MPV and Media3 panels.
@@ -1054,6 +1063,33 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
   }
 
+  /// Loads the audio-only extras (embedded cover art, format/tag/lyrics
+  /// probe, sibling count for prev/next). Called at open when the extension
+  /// seeds audio-only AND again if the mpv track list later reveals the file
+  /// is audio-only (unknown extension), so art/lyrics still appear
+  /// (2026-11-29: on mpv they only loaded at open and never fired).
+  bool _audioExtrasLoaded = false;
+  void _loadAudioExtras() {
+    if (_audioExtrasLoaded || _hasVideoTrack) return;
+    _audioExtrasLoaded = true;
+    // Embedded cover art for the disc face + a one-shot format probe for
+    // the metadata line under it. Best-effort: a failed probe just leaves
+    // the line out.
+    unawaited(ThumbnailStore.artFor(_current).then((a) {
+      if (mounted) {
+        setState(() => _audioArt = a);
+        // The embedded art also feeds the notification / lock screen.
+        _pushNowPlayingMetadata();
+      }
+    }));
+    unawaited(_probeAudioFile(_current));
+    // Sibling count for the audio transport row's prev/next buttons.
+    _siblingCount = null;
+    unawaited(_orderedSiblings().then((s) {
+      if (mounted) setState(() => _siblingCount = s?.length);
+    }));
+  }
+
   Future<void> _openCurrent() async {
     final video = _current;
     // A chapter toast from the previous file must not linger into this one.
@@ -1100,7 +1136,11 @@ class _PlayerScreenState extends State<PlayerScreen>
     // Audio-only detection (vinyl disc, user request 2026-11-24): seed from
     // the extension - an audio-only file never emits a video size, so the
     // first size event flips this to false for real videos.
-    final name = _current.path ?? _current.uri ?? '';
+    // Strip query/fragment - stream URIs carry ?api_key=... and would defeat
+    // the extension check (2026-11-29: seeded=false for such a uri, so the
+    // audio UI never engaged).
+    final name = (_current.path ?? _current.uri ?? '')
+        .split('?').first.split('#').first;
     _audioSeeded = isAudioFile(name);
     _videoSeeded = isVideoFile(name);
     _hasVideoTrack = !_audioSeeded;
@@ -1110,24 +1150,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     _lyricsSynced = false;
     _lyricsPlain = null;
     _showLyrics = false;
-    if (!_hasVideoTrack) {
-      // Embedded cover art for the disc face + a one-shot format probe for
-      // the metadata line under it (codec / sample rate / bit depth / ch /
-      // bitrate). Best-effort: a failed probe just leaves the line out.
-      unawaited(ThumbnailStore.artFor(_current).then((a) {
-        if (mounted) {
-          setState(() => _audioArt = a);
-          // The embedded art also feeds the notification / lock screen.
-          _pushNowPlayingMetadata();
-        }
-      }));
-      unawaited(_probeAudioFile(_current));
-      // Sibling count for the audio transport row's prev/next buttons.
-      _siblingCount = null;
-      unawaited(_orderedSiblings().then((s) {
-        if (mounted) setState(() => _siblingCount = s?.length);
-      }));
-    }
+    _audioExtrasLoaded = false;
+    if (!_hasVideoTrack) _loadAudioExtras();
     // TMDB title for the top bar - cache hit when the home screen
     // pre-fetched this file; a miss resolves fire-and-forget (intent-opened
     // files never hit the home prefetch).
@@ -4028,6 +4052,9 @@ Future<void> _offerVc1Mpv() async {
           _hasVideoTrack = true;
         } else if (hasAudio) {
           _hasVideoTrack = false;
+          // Flipped to audio-only only now (unknown extension): load the
+          // audio extras (art/lyrics/probe) that the open-time seed skipped.
+          _loadAudioExtras();
         }
       }
       final real = t.audio

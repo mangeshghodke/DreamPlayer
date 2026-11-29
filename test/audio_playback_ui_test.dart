@@ -264,9 +264,15 @@ void main() {
     });
 
     test('audio-only detection: extension seeds + album-art video track does NOT flip it (mpv)', () {
-      expect(player.contains('_audioSeeded = isAudioFile(name);'), isTrue);
-      expect(player.contains('_videoSeeded = isVideoFile(name);'), isTrue);
-      expect(player.contains('_hasVideoTrack = !_audioSeeded;'), isTrue);
+      expect(player.contains("_audioSeeded = isAudioFile(name);"), isTrue);
+      expect(player.contains("_videoSeeded = isVideoFile(name);"), isTrue);
+      expect(player.contains("_hasVideoTrack = !_audioSeeded;"), isTrue);
+      // seeded in initState too (first frame is already audio - no video flash)
+      expect(player.contains("final seedName ="), isTrue);
+      expect(player.contains("_loadAudioExtras();"), isTrue);
+      expect(player.contains("_audioExtrasLoaded = false;"), isTrue);
+      // query strings stripped before the extension check
+      expect(player.contains(".split('?').first.split('#').first;"), isTrue);
       // m4a cover art arrives as an mpv attached-picture video track; only a
       // REAL (non-albumart) video track flips detection (Mpv-infinity rule)
       expect(player.contains('t.albumart != true'), isTrue);

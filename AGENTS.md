@@ -220,6 +220,14 @@ A video player app supporting:
     extensions resolve from the track list. The audio UI (vinyl, blurred
     art backdrop, lyrics, transport row, pill) is engine-agnostic and stays
     as-is. Pinned in `test/audio_playback_ui_test.dart`.
+  - **Audio-open smoothness + extras-on-flip (2026-11-29, user report "opens
+    as video then audio", "no album art / lyrics on mpv")**: detection is now
+    seeded in `initState` from `widget.video` (query strings stripped), so the
+    FIRST frame is already the audio UI - no video flash. The seed name also
+    strips `?...` (stream URIs defeated the extension check, logcat showed
+    `seeded=false/false`). Audio extras (art/probe/lyrics/sibling count) moved
+    to `_loadAudioExtras()`, called at open when seeded audio AND when the mpv
+    track list later flips an unknown-extension file to audio-only.
   - **Info sheet reworked for audio (2026-11-27, user screenshots of Mpv∞'s
     AudioPropertiesSheet.kt)**: audio-only playback opens an "Audio info"
     sheet (new `playerAudioInfo` l10n key, all 5 locales) titled with an
