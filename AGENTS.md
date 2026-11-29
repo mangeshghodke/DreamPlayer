@@ -298,6 +298,18 @@ A video player app supporting:
     sung lines fade out, upcoming lines fade in as they approach.
     `lrcIndexAt` keeps the FIRST of duplicate-timestamp lines so repeated
     chorus lines don't make the highlight jump randomly.
+  - **Audio overlay layout rework (2026-11-29, user report)**: landscape now
+    puts LYRICS on the LEFT half and the vinyl disc / album art on the RIGHT
+    half (was the reverse, leaving the left side empty); portrait disc/art is
+    bigger (0.56 x min-dimension, clamp 340) and shifted up
+    (`Alignment(0, -0.12)`, title anchored below it at 0.38*h). The blurred
+    full-screen album-art backdrop now shows in audio mode whether lyrics are
+    on OR off (`if (_audioArt != null)`). Long song title / artist lines
+    auto-scroll horizontally via a new `_MarqueeText` (Mpv-infinity's
+    basicMarquee pattern) instead of ellipsizing. iOS parity: lyrics work
+    there through the shared Dart view + LRCLIB client; embedded tags come
+    from `AudioFileTags` (FLAC/ID3/WAV) or AVAsset `commonKeyLyrics` (MP4) -
+    `ios_native_check.py` PASS, on-device check rides the next TestFlight.
 - **Phase 3 #8 app lock REMOVED (2026-11-21)**: the app/folder lock was built
   (local_auth gate, per-folder locks) and then removed the same day per user
   decision - not needed. All Cast/lock code, the `local_auth` dependency,

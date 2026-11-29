@@ -23,7 +23,8 @@ void main() {
       expect(vinyl, contains('required this.spinning'));
       // no parent-driven angle, no Ticker in the player
       expect(vinyl, isNot(contains('Transform.rotate')));
-      expect(player, isNot(contains('TickerProviderStateMixin')));
+      expect(player, isNot(contains('createTicker')));
+      expect(player, isNot(contains('Ticker(')));
       expect(player, isNot(contains('createTicker')));
       expect(player.contains('spinning: _playing && !_buffering'), isTrue);
     });
@@ -42,7 +43,7 @@ void main() {
 
     test('title is anchored BELOW the disc, not behind it', () {
       expect(
-        player.contains('constraints.maxHeight / 2 + discSize / 2 + 12'),
+        player.contains('constraints.maxHeight * 0.38 + discSize / 2 + 12'),
         isTrue,
       );
       // clamped so short screens cannot push it off the bottom

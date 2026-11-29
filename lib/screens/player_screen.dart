@@ -9790,11 +9790,12 @@ if (mounted) setState(_applySwipeValue);
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // Lyrics mode with embedded art: full-screen BLURRED album
-                    // art behind everything (buttons, lyrics, disc all render
-                    // on top of it) so the screen reads colorful, not bland
-                    // (user request 2026-11-28).
-                    if (_showLyrics && _hasLyrics && _audioArt != null) ...[
+                    // Audio mode with embedded art: full-screen BLURRED album
+                    // art behind everything - lyrics on OR off (user request
+                    // 2026-11-29: "blur like when lyrics are shown and not
+                    // shown, it will look colorful") - buttons, lyrics and
+                    // disc all render on top of it.
+                    if (_audioArt != null) ...[
                       Image.memory(_audioArt!, fit: BoxFit.cover),
                       BackdropFilter(
                         filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
@@ -9804,10 +9805,15 @@ if (mounted) setState(_applySwipeValue);
                     ],
                     LayoutBuilder(
                   builder: (context, constraints) {
-                    final discSize =
-                        (math.min(constraints.maxWidth, constraints.maxHeight) *
-                                0.46)
-                            .clamp(150.0, 300.0);
+                    // Match the (bigger, upward-shifted) disc from the main
+                    // stack so the title anchor stays just below it.
+                    final landscape =
+                        constraints.maxWidth > constraints.maxHeight;
+                    final discSize = landscape
+                        ? (constraints.maxHeight * 0.78).clamp(150.0, 340.0)
+                        : (math.min(constraints.maxWidth, constraints.maxHeight) *
+                                0.56)
+                            .clamp(160.0, 340.0);
                     final probe = _audioProbe;
                     // The single codec pill is NOT in this overlay anymore - it
                     // lives in the bottom bar just above the seekbar (user
@@ -9822,18 +9828,18 @@ if (mounted) setState(_applySwipeValue);
                       if (probe?.audioAlbum?.isNotEmpty == true)
                         probe!.audioAlbum!,
                     ].join(' · ');
+                    // Long titles/artist scroll horizontally instead of being
+                    // cut off (Mpv-infinity's basicMarquee, user request
+                    // 2026-11-29).
                     final titleText = Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Text(
+                      child: _MarqueeText(
                         songTitle,
                         style: TextStyle(
                           color: colorScheme.onSurface,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
                       ),
                     );
                     final subText = songSub.isEmpty
@@ -9841,15 +9847,12 @@ if (mounted) setState(_applySwipeValue);
                         : Padding(
                             padding:
                                 const EdgeInsets.symmetric(horizontal: 24),
-                            child: Text(
+                            child: _MarqueeText(
                               songSub,
                               style: TextStyle(
                                 color: colorScheme.onSurfaceVariant,
                                 fontSize: 14,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
                             ),
                           );
                     // Landscape (user request 2026-11-27): half-split screen -
@@ -9894,8 +9897,10 @@ if (mounted) setState(_applySwipeValue);
                           Positioned(
                             left: 0,
                             right: 0,
+                            // Disc is shifted up (align -0.12), so anchor the
+                            // title just below the shifted disc.
                             top: math.min(
-                              constraints.maxHeight / 2 + discSize / 2 + 12,
+                              constraints.maxHeight * 0.38 + discSize / 2 + 12,
                               constraints.maxHeight - 96,
                             ),
                             child: Column(
@@ -10666,73 +10671,88 @@ if (mounted) setState(_applySwipeValue);
                   builder: (context) {
                     final mq = MediaQuery.sizeOf(context);
                     final landscape = mq.width > mq.height;
+                    // Disc/art is BIGGER in portrait and shifted slightly up
+                    // (user request 2026-11-29).
                     final discSize = landscape
-                        ? (mq.height * 0.72).clamp(150.0, 320.0)
-                        : (math.min(mq.width, mq.height) * 0.46)
-                            .clamp(150.0, 300.0);
+                        ? (mq.height * 0.78).clamp(150.0, 340.0)
+                        : (math.min(mq.width, mq.height) * 0.56)
+                            .clamp(160.0, 340.0);
                     // Vinyl disc by default; when the user toggled "plain
                     // cover art" (top-bar button) and the file HAS embedded
                     // art, show a rounded art card instead (Mpv-infinity's
                     // look). The disc is NOT interactive - the DJ scratch
                     // gestures were removed 2026-11-27 (see the field docs).
                     final showPlainArt = _audioPlainArt && _audioArt != null;
-                    // Mpv-infinity-style in-place lyrics (user request
-                    // 2026-11-28): the lyrics view REPLACES the artwork in the
-                    // middle of the screen when toggled from the top bar.
                     final showLyrics = _lyricsViewOn;
                     // Lyrics get a TALL viewing area (user request 2026-11-29:
                     // "make lyrics take more space") - bigger than the disc.
                     final lyricsHeight = landscape
-                        ? mq.height * 0.82
+                        ? mq.height * 0.86
                         : mq.height * 0.58;
-                    final Widget disc = showLyrics
-                        ? _LyricsView(
-                            lines: _hasSyncedLyrics
-                                ? _lyrics
-                                : (_lyricsPlain ?? const <String>[])
-                                    .map((t) => LrcLine(0, t))
-                                    .toList(),
-                            synced: _hasSyncedLyrics,
-                            positionMs: _position.inMilliseconds,
-                            height: lyricsHeight,
-                            width: landscape ? mq.width / 2 - 32 : mq.width - 48,
-                            onSeekToMs: _seekToLyricLine,
-                          )
-                        : showPlainArt
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(24),
-                                child: Image.memory(
-                                  _audioArt!,
-                                  width: discSize,
-                                  height: discSize,
-                                  fit: BoxFit.cover,
-                                  gaplessPlayback: true,
-                                  errorBuilder: (_, _, _) => VinylDisc(
-                                    spinning: _playing && !_buffering,
-                                    artBytes: null,
-                                    size: discSize,
-                                  ),
-                                ),
-                              )
-                            : VinylDisc(
+                    final Widget lyricsView = _LyricsView(
+                      lines: _hasSyncedLyrics
+                          ? _lyrics
+                          : (_lyricsPlain ?? const <String>[])
+                              .map((t) => LrcLine(0, t))
+                              .toList(),
+                      synced: _hasSyncedLyrics,
+                      positionMs: _position.inMilliseconds,
+                      height: lyricsHeight,
+                      width: landscape ? mq.width / 2 - 32 : mq.width - 48,
+                      onSeekToMs: _seekToLyricLine,
+                    );
+                    final Widget art = showPlainArt
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(24),
+                            child: Image.memory(
+                              _audioArt!,
+                              width: discSize,
+                              height: discSize,
+                              fit: BoxFit.cover,
+                              gaplessPlayback: true,
+                              errorBuilder: (_, _, _) => VinylDisc(
                                 spinning: _playing && !_buffering,
-                                artBytes: _audioArt,
+                                artBytes: null,
                                 size: discSize,
-                              );
+                              ),
+                            ),
+                          )
+                        : VinylDisc(
+                            spinning: _playing && !_buffering,
+                            artBytes: _audioArt,
+                            size: discSize,
+                          );
                     if (landscape) {
+                      // Landscape (user request 2026-11-29): LYRICS on the
+                      // LEFT half, vinyl disc / album art stays on the RIGHT
+                      // half - not the other way round.
                       return Stack(
                         children: [
+                          if (showLyrics)
+                            Positioned(
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              width: mq.width / 2,
+                              child: Center(child: lyricsView),
+                            ),
                           Positioned(
                             right: 0,
                             top: 0,
                             bottom: 0,
                             width: mq.width / 2,
-                            child: Center(child: disc),
+                            child: Center(child: art),
                           ),
                         ],
                       );
                     }
-                    return Center(child: disc);
+                    // Portrait: lyrics centered when on; otherwise the
+                    // (bigger) art, shifted slightly upward.
+                    return showLyrics
+                        ? Center(child: lyricsView)
+                        : Align(
+                            alignment: const Alignment(0, -0.12),
+                            child: art);
                   },
                 ),
               ),
@@ -11484,6 +11504,78 @@ class _MpvPictureControls extends StatelessWidget {
           onChanged: (next) => onChanged(property, next),
         ),
       ],
+    );
+  }
+}
+
+/// Horizontally auto-scrolling single-line text (Mpv-infinity's
+/// `basicMarquee`, user request 2026-11-29: "when title is longer and doesnt
+/// fit it should auto move like scroll"). Ping-pong scroll, only when the
+/// text actually overflows its box; static otherwise.
+class _MarqueeText extends StatefulWidget {
+  const _MarqueeText(this.text, {required this.style});
+  final String text;
+  final TextStyle style;
+
+  @override
+  State<_MarqueeText> createState() => _MarqueeTextState();
+}
+
+class _MarqueeTextState extends State<_MarqueeText>
+    with SingleTickerProviderStateMixin {
+  final ScrollController _scroll = ScrollController();
+  late final AnimationController _anim = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  )..addListener(_tick);
+  bool _overflow = false;
+
+  void _tick() {
+    if (_scroll.hasClients && _overflow) {
+      _scroll.jumpTo(_scroll.position.maxScrollExtent * _anim.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final tp = TextPainter(
+          text: TextSpan(text: widget.text, style: widget.style),
+          maxLines: 1,
+          textDirection: TextDirection.ltr,
+        )..layout(maxWidth: double.infinity);
+        final overflow = tp.width > c.maxWidth;
+        if (overflow != _overflow) {
+          _overflow = overflow;
+          if (_overflow) {
+            _anim.repeat(reverse: true);
+          } else {
+            _anim.stop();
+            if (_scroll.hasClients) _scroll.jumpTo(0);
+          }
+        }
+        return ClipRect(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            controller: _scroll,
+            physics: const NeverScrollableScrollPhysics(),
+            child: Text(
+              widget.text,
+              style: widget.style,
+              maxLines: 1,
+              softWrap: false,
+            ),
+          ),
+        );
+      },
     );
   }
 }
