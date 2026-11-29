@@ -269,8 +269,15 @@ A video player app supporting:
     timings (`estimateWordTimings`, letter-weighted across the line span).
     Tapping a line seeks to its timestamp (`onSeekToMs: _seekToLyricLine`,
     absolute seek + resume-if-ended like `_onSeekEnd`). Active line is
-    centered via `Scrollable.ensureVisible(alignment: 0.5)` (variable line
-    heights). Pinned in `test/lrc_lyrics_test.dart`.
+    centered via `Scrollable.ensureVisible` (variable line heights).
+    2026-11-29 polish (user feedback): `initState` scrolls straight to the
+    current line on mount/resume (was stuck at top); lyrics area enlarged
+    (58% height portrait / 82% landscape) and centered at alignment 0.45
+    (slightly above middle); word/line highlight uses
+    `AnimatedDefaultTextStyle` (220 ms fade-in); when lyrics are on and the
+    file has art, a full-screen `ImageFilter.blur(sigma 28)` copy of the
+    cover art renders behind the whole overlay (colorful backdrop). Pinned
+    in `test/lrc_lyrics_test.dart` + `test/remote_audio_metadata_test.dart`.
 - **Phase 3 #8 app lock REMOVED (2026-11-21)**: the app/folder lock was built
   (local_auth gate, per-folder locks) and then removed the same day per user
   decision - not needed. All Cast/lock code, the `local_auth` dependency,
