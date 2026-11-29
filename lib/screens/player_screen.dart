@@ -2004,7 +2004,12 @@ Future<void> _offerVc1Mpv() async {
     final passthrough = await isAudioPassthroughEnabled();
     final ac3Transcode = await AudioTranscodeStore.load();
     final hdmi = await hasHdmiAudioOutput();
-    final transcode = Platform.isAndroid && ac3Transcode && hdmi;
+    // TV gate: phones can misreport TYPE_HDMI (USB-C alt mode), and without a
+    // real passthrough AO the lavcac3enc output has nowhere to go - mpv then
+    // stalls (video-sync=audio never advances, the old Avengers signature).
+    // The transcode toggle is TV-only in Settings, so the behavior is too:
+    // on a phone the carried-over pref must have no effect.
+    final transcode = Platform.isAndroid && ac3Transcode && hdmi && _isTv;
     return (
       transcode
           ? 'ac3'

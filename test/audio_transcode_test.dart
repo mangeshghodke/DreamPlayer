@@ -125,6 +125,10 @@ void main() {
       expect(ps, contains("? 'ac3'"));
       expect(ps, contains("'lavcac3enc=tospdif=yes:bitrate=640'"));
       expect(ps, contains('final hdmi = await hasHdmiAudioOutput();'));
+      // TV gate: phones can misreport TYPE_HDMI (USB-C alt mode); without a
+      // real passthrough AO lavcac3enc stalls (video-sync=audio). So transcode
+      // requires _isTv too - a carried-over pref on a phone has no effect.
+      expect(ps, contains('ac3Transcode && hdmi && _isTv'));
       // transcode off -> full bitstream list (never ac3-only), af cleared
       expect(ps, contains("passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : ''"));
       expect(ps, contains("await platform.setProperty('af', af);"));
