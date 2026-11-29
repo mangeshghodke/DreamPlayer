@@ -130,7 +130,14 @@ void main() {
       expect(src.contains('parseId3'), isTrue);
       expect(src.contains('parseWav'), isTrue);
       expect(src.contains('"LYRICS"'), isTrue);
-      expect(src.contains('case .commonKeyLyrics'), isTrue);
+      // AVMetadataKey.commonKeyLyrics was REMOVED in the iOS 27 SDK (CI build
+      // 46254665727 failed with "no member 'commonKeyLyrics'"), so MP4 `©lyr`
+      // is matched by raw value, not by a switch case on the missing member.
+      expect(src.contains('case .commonKeyLyrics'), isFalse);
+      expect(src.contains('rawKeys.contains("©lyr")'), isTrue);
+      // findNul returns Int? - the APIC dataStart arithmetic must unwrap it
+      // (same build failed with "optional Int? must be unwrapped").
+      expect(src.contains('findNul(b, descStart, fsize - (descStart - body), enc) ?? 0'), isTrue);
       expect(src.contains('AudioFileTags.isSupported(filePath)'), isTrue);
       final fb = File('ios/Runner/FileBrowser.swift').readAsStringSync();
       // artwork falls back to the FLAC PICTURE / ID3 APIC parser when AVAsset

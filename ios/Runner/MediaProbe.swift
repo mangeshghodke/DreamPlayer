@@ -526,15 +526,23 @@ final class MediaProbe: NSObject {
         // for audio-only files (user request 2026-11-24).
         if let items = try? await asset.load(.commonMetadata) {
             for item in items {
-                guard let key = item.commonKey else { continue }
                 let value = (try? await item.load(.stringValue)) ?? (item.value as? String)
                 guard let value, !value.isEmpty else { continue }
-                switch key {
-                case .commonKeyTitle: out["audioTitle"] = value
-                case .commonKeyArtist: out["audioArtist"] = value
-                case .commonKeyAlbumName: out["audioAlbum"] = value
-                case .commonKeyLyrics: out["audioLyrics"] = value // MP4 `©lyr`
-                default: break
+                if let key = item.commonKey {
+                    switch key {
+                    case .commonKeyTitle: out["audioTitle"] = value
+                    case .commonKeyArtist: out["audioArtist"] = value
+                    case .commonKeyAlbumName: out["audioAlbum"] = value
+                    default: break
+                    }
+                }
+                // Lyrics: AVMetadataKey.commonKeyLyrics was REMOVED in the iOS 27
+                // SDK (build 46254665727), so match the MP4 `©lyr` key by its raw
+                // value on any of the item's key representations instead of a
+                // pattern match on a member that no longer exists.
+                let rawKeys = [item.key?.rawValue, item.commonKey?.rawValue, item.identifier?.rawValue].compactMap { $0 }
+                if rawKeys.contains("©lyr") || rawKeys.contains("com.apple.quicktime.lyrics") {
+                    out["audioLyrics"] = value
                 }
             }
         }
@@ -749,7 +757,10 @@ enum AudioFileTags {
                 let enc = Int(b[body])
                 if let mimeEnd = findNul(b, body + 1, fsize - 1, 1) {
                     let descStart = body + 1 + mimeEnd + 1 + 1 // mime\0 + picture-type byte
-                    let descEnd = findNul(b, descStart, fsize - (descStart - body), enc)
+                    // findNul returns Int? - default to 0 so the arithmetic
+                    // below stays Int (build 46254665727: "optional Int? must
+                    // be unwrapped" on the dataStart line).
+                    let descEnd = findNul(b, descStart, fsize - (descStart - body), enc) ?? 0
                     let dataStart = descEnd > 0 ? body + descEnd + 1 : descStart
                     if dataStart < body + fsize {
                         p.artwork = Data(b[dataStart..<(body + fsize)])
