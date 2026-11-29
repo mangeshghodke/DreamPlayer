@@ -304,6 +304,17 @@ void main() {
       expect(player.contains('opacity: _gestureSafetyWarning != null ? 1.0 : 0.0'), isTrue);
       // gesture slider sized like a 16:9 letterbox in portrait audio mode
       expect(player.contains('videoContentH = math.min(sh, sw * 9 / 16);'), isTrue);
+      // 2026-11-29: notification shows the playing title (not just "DreamPlayer"),
+      // only one "DreamPlayer" label, and album art on the panel + lock screen
+      expect(pm.contains('setContentTitle(t?.takeIf { it.isNotEmpty() } ?: "DreamPlayer")'), isTrue);
+      expect(pm.contains('if (t != null && t.isNotEmpty()) "DreamPlayer" else ""'), isTrue);
+      expect(pm.contains('artworkBitmap?.let { builder.setLargeIcon(it) }'), isTrue);
+      // lock-screen media card gets title + art from session metadata in mpv mode
+      expect(pm.contains('METADATA_KEY_TITLE, title ?: "DreamPlayer"'), isTrue);
+      expect(pm.contains('METADATA_KEY_ALBUM_ART, it'), isTrue);
+      // title then art order: setTitle clears the previous poster, setArtworkData restores it
+      expect(player.contains('setNowPlayingTitle(_nowPlayingTitle)'), isTrue);
+      expect(player.contains('setNowPlayingArtworkData(_audioArt!'), isTrue);
       expect(pm.contains('mediaButton'), isTrue);
       expect(player.contains("_audioExtrasLoaded = false;"), isTrue);
       // query strings stripped before the extension check

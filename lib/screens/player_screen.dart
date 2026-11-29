@@ -533,6 +533,12 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// bitrate shown under the disc). Null until the probe lands.
   MediaProbeResult? _audioProbe;
 
+  /// Whether now-playing title/art has been pushed to the notification /
+  /// lock screen while mpv owns playback. Reset per open; set true whenever
+  /// title/art lands, and re-pushed once the mpv engine is live, so a probe
+  /// or art that arrived before the engine was ready is not lost.
+  bool _nowPlayingPending = false;
+
   /// Parsed embedded lyrics (LRC) of the playing audio file, if any.
   List<LrcLine> _lyrics = const [];
 
@@ -586,6 +592,9 @@ class _PlayerScreenState extends State<PlayerScreen>
                   .toList()
               : null;
         });
+        // The probe carries the embedded tag title (song title) - push it to
+        // the notification / lock screen even when there is no cover art.
+        _pushNowPlayingMetadata();
         // No embedded lyrics: fall back to an online LRCLIB lookup keyed on
         // the embedded tags (else the file name), cached per track - same
         // order as Mpv-infinity's LyricsRepository (embedded first, then
@@ -872,6 +881,9 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// poster when the title changes (a new video resolved), so the poster has
   /// to be pushed after it. Both commands are queued in order on the channel.
   void _pushNowPlayingMetadata() {
+    // Remember that title/art now needs to reach the notification / lock
+    // screen; re-push once the mpv engine is live if it isn't yet.
+    _nowPlayingPending = true;
     final exo = _exo;
     if (exo != null) {
       unawaited(exo.setNowPlayingTitle(_nowPlayingTitle));
@@ -889,6 +901,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     // mpv engine (audio on Android since 2026-11-29): no Media3 session, so
     // drive the notification / lock-screen card through the pip bridge -
     // otherwise audio has no notification panel or lock-screen controls.
+    // Title goes before artwork: [PlaybackManager.setTitle] drops the previous
+    // poster when the title changes, so the poster has to be pushed after it.
+    // Both commands are queued in order on the channel.
     if (_mpvReady) {
       unawaited(MpvPipService.instance.setNowPlayingTitle(_nowPlayingTitle));
       if (_isAudioOnly && _audioArt != null) {
@@ -1157,6 +1172,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     _hasVideoTrack = !_audioSeeded;
     _audioArt = null;
     _audioProbe = null;
+    _nowPlayingPending = false;
     _lyrics = const [];
     _lyricsSynced = false;
     _lyricsPlain = null;
@@ -1859,6 +1875,9 @@ Future<void> _offerVc1Mpv() async {
       _mpvActive = true;
       _mpvFailed = false;
       _mpvError = null;
+      // The engine is live: push any now-playing title/art that landed while
+      // mpv was starting (audio notification / lock screen).
+      if (_nowPlayingPending) _pushNowPlayingMetadata();
       _liveSpatial = '';
       _mpvVideoParams = null;
       _mpvAnime4kApplied = false;

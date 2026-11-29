@@ -538,10 +538,18 @@ object PlaybackManager {
         // post a normal silent notification with transport actions; the
         // MediaSession stays active for headset/Bluetooth keys and the action
         // PendingIntents still route through it into the player.
+        // Snapshot the mutable title so the builder can smart-cast it.
+        val t = title
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_play)
-            .setContentTitle(title ?: "DreamPlayer")
-            .setContentText("DreamPlayer")
+            // One "DreamPlayer" label at most: the real playing title on the
+            // top line, the app name only as the second line when there is a
+            // title (user report 2026-11-29: the panel showed "DreamPlayer"
+            // three times instead of the song title).
+            .setContentTitle(t?.takeIf { it.isNotEmpty() } ?: "DreamPlayer")
+            .setContentText(
+                if (t != null && t.isNotEmpty()) "DreamPlayer" else "",
+            )
             .setContentIntent(contentPi)
             .setOnlyAlertOnce(true)
             // The lock screen belongs to the system media card (which carries
