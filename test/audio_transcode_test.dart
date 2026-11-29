@@ -116,6 +116,15 @@ void main() {
       expect(src, contains('NEVER'));
     });
 
+    test('audio files route to Media3 when the AC3-transcode toggle is ON', () {
+      final ps = File('$root/lib/screens/player_screen.dart').readAsStringSync();
+      // _engine is non-final and overridden in _init before playback starts
+      expect(ps, contains('late PlayEngine _engine = isAudioFile('));
+      expect(ps, contains('_ac3Transcode = await AudioTranscodeStore.load();'));
+      expect(ps, contains('if (Platform.isAndroid && _ac3Transcode && isAudioFile('));
+      expect(ps, contains('_engine = PlayEngine.media3;'));
+    });
+
     test('AC3-transcode toggle does not narrow mpv audio-spdif (Media3-only)', () {
       // the transcode comment must state the list is never narrowed
       expect(src, contains('must never narrow this list'));

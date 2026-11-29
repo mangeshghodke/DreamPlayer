@@ -40,6 +40,7 @@ import '../services/sidecar_subtitle_service.dart';
 import '../services/spatial_audio_store.dart';
 import '../services/audio_art_style_store.dart';
 import '../services/audio_downmix_store.dart';
+import '../services/audio_transcode_store.dart';
 import '../services/ios_upscale_store.dart';
 import '../services/mpv_pip.dart';
 import '../services/mpv_surface_view.dart';
@@ -339,11 +340,17 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// (Media3 remains the audio engine on iOS, where it IS AetherEngine and
   /// there is no mpv; the 2026-11-27 "primary engine for audio" decision is
   /// superseded on Android by this one.) Video is unaffected.
-  late final PlayEngine _engine = isAudioFile(
+  // Non-final: _init() may override it to Media3 when the AC3-transcode
+  // toggle is on (audio files) - mpv has no AC3 encoder, so the transcode
+  // path only exists in Media3 (see _init).
+  late PlayEngine _engine = isAudioFile(
           widget.video.path ?? widget.video.uri ?? widget.video.title,
         )
         ? (Platform.isAndroid ? PlayEngine.mpv : PlayEngine.media3)
         : widget.initialEngine;
+
+  /// Settings -> Audio -> "Transcode audio to AC3", loaded in _init().
+  bool _ac3Transcode = false;
 
   bool _controlsVisible = true;
   bool _fullscreen = false;
@@ -1021,7 +1028,21 @@ class _PlayerScreenState extends State<PlayerScreen>
         _audioDownmix = await AudioDownmixStore.load();
         _subtitleDelayMs = (await SubtitleStyle.load()).delayMs;
         _decoderMode = await DecoderModeStore.load();
+        _ac3Transcode = await AudioTranscodeStore.load();
       } catch (_) {}
+
+      // AC3 transcode (Settings -> Audio -> "Transcode audio to AC3") is
+      // Media3-only: stock libmpv has no AC3 encoder, so mpv cannot re-encode
+      // PCM->AC3 (mpv-android and Mpv-infinity don't either - Kodi does it in
+      // its own audio engine, not mpv). When the toggle is ON, route AUDIO
+      // files through Media3 so Ac3TranscodeSink engages; it falls back to
+      // plain PCM when there is no HDMI, so this is safe on phones too.
+      // Video engine choice is untouched.
+      if (Platform.isAndroid && _ac3Transcode && isAudioFile(
+            widget.video.path ?? widget.video.uri ?? widget.video.title,
+          )) {
+        _engine = PlayEngine.media3;
+      }
 
       // The user chose the libmpv engine on the details screen ("Play with
       // MPV"): start it directly - no ExoPlayer platform view, and no auto
