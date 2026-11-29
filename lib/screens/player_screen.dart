@@ -11640,10 +11640,14 @@ class _LyricsViewState extends State<_LyricsView> {
 
   void _scrollActiveToCenter() {
     if (!mounted || !widget.synced || _active < 0 || !_scroll.hasClients) return;
-    // Fixed itemExtent makes this offset exact, so a single smooth animation
-    // centers the active line slightly above the middle (alignment ~0.45).
-    final target =
-        (_active * _lineExtent) - widget.height / 2 + _lineExtent / 2;
+    // Fixed itemExtent + symmetric padding (height/2 - lineExtent/2) make the
+    // offset exact: item i's center lands at viewport offset `i * _lineExtent`.
+    // Adding a small fraction of the viewport height puts the live line just
+    // ABOVE center - passed lines above it, upcoming lines below (user report
+    // 2026-11-29: "highlighted should be at center, upward = passed, below =
+    // upcoming"). The old formula subtracted height/2 twice and pushed the
+    // active line to the BOTTOM.
+    final target = (_active * _lineExtent) + widget.height * 0.04;
     final max = _scroll.position.maxScrollExtent;
     _scroll.animateTo(target.clamp(0.0, max),
         duration: const Duration(milliseconds: 350), curve: Curves.easeInOut);

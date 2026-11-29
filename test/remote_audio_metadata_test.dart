@@ -177,6 +177,7 @@ void main() {
       // hidden while lyrics are on.
       expect(player.contains('controller: _scroll'), isTrue);
       expect(player.contains('itemExtent: _lineExtent'), isTrue);
+      expect(player.contains('(_active * _lineExtent) + widget.height * 0.04'), isTrue);
       expect(player.contains('AnimatedOpacity'), isTrue); // distance-based fade
       expect(player.contains('dist == 1'), isTrue);
       expect(player.contains('AnimatedScale'), isTrue);

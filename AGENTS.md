@@ -298,6 +298,12 @@ A video player app supporting:
     sung lines fade out, upcoming lines fade in as they approach.
     `lrcIndexAt` keeps the FIRST of duplicate-timestamp lines so repeated
     chorus lines don't make the highlight jump randomly.
+  - **Active-line centering fix (2026-11-29, user report "highlighted is at
+    bottom")**: with the symmetric padding (height/2 - lineExtent/2), item
+    i's center sits at viewport offset exactly `i * _lineExtent`; the old
+    formula subtracted height/2 again and pushed the live line toward the
+    BOTTOM. Target is now `_active * _lineExtent + height*0.04` - live line
+    centered (a touch above middle), passed lines above, upcoming below.
   - **Audio overlay layout rework (2026-11-29, user report)**: landscape now
     puts LYRICS on the LEFT half and the vinyl disc / album art on the RIGHT
     half (was the reverse, leaving the left side empty); portrait disc/art is
