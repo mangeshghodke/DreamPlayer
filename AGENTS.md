@@ -193,6 +193,21 @@ A video player app supporting:
     artwork, bitstream passthrough, and PCM at the SOURCE sample rate so a
     USB DAC gets true high-res (24-bit/96 kHz+ FLAC via the FFmpeg renderer
     outputs at native rate through AudioTrack). MPV has no media session.
+  - **Audio moved to MPV as the ONE engine on Android (2026-11-29, user
+    decision - supersedes the 2026-11-27 "primary engine for audio" lock)**:
+    an E-AC3 `.m4a` (fragmented MP4, no sidx) reports
+    `isCurrentMediaItemSeekable=false` to Media3, so `seekTo` - including the
+    resume seek inside `open()` - snaps to 0 and the seekbar restarted the
+    song (logcat: `seekable=false`). MPV seeks by byte offset, so audio now
+    ALWAYS plays on mpv on Android (`_engine` + `_resolveEngine`/
+    `_resolveFolderEngine` return `PlayEngine.mpv` for `isAudioFile`;
+    iOS has no mpv and stays on AetherEngine). mpv's `ao=audiotrack` opens
+    the AudioTrack at the source sample rate/bit depth, so USB DACs still get
+    true hi-res - the DAC argument for Media3 is covered. Trade-off accepted:
+    no media session / lock-screen artwork for audio (mpv has none).
+    `stateMap` still emits `seekable` and `_seekBackend` reopens at the target
+    when unseekable (helps unseekable VIDEO too). Pinned in
+    `test/audio_playback_ui_test.dart`.
   - **Info sheet reworked for audio (2026-11-27, user screenshots of Mpv∞'s
     AudioPropertiesSheet.kt)**: audio-only playback opens an "Audio info"
     sheet (new `playerAudioInfo` l10n key, all 5 locales) titled with an

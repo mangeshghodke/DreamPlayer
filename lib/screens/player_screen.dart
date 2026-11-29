@@ -331,16 +331,18 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// "Play with MPV" = libmpv). Media3 is the default and is also used for
   /// every non-details entry point (intents, "Open with", play-next).
   ///
-  /// Audio-only files are ALWAYS on the primary engine (Media3 on Android /
-  /// AetherEngine on iOS), ignoring the picker (user decision 2026-11-27):
-  /// it has the best audio support (native + FFmpeg decode, bitstream
-  /// passthrough) and the best output path - the media session / lock-screen
-  /// artwork, and PCM at the source sample rate so a USB DAC gets true
-  /// high-res. MPV gets no media session at all.
+  /// Audio-only files are ALWAYS on MPV on Android (user decision 2026-11-29:
+  /// ONE engine for audio, no fallback). mpv seeks by byte offset, so the
+  /// seekbar works even on unseekable containers (fragmented m4a) that make
+  /// Media3 snap to 0 - and its `ao=audiotrack` opens the AudioTrack at the
+  /// source sample rate/bit depth, so a USB DAC still gets true hi-res.
+  /// (Media3 remains the audio engine on iOS, where it IS AetherEngine and
+  /// there is no mpv; the 2026-11-27 "primary engine for audio" decision is
+  /// superseded on Android by this one.) Video is unaffected.
   late final PlayEngine _engine = isAudioFile(
           widget.video.path ?? widget.video.uri ?? widget.video.title,
         )
-        ? PlayEngine.media3
+        ? (Platform.isAndroid ? PlayEngine.mpv : PlayEngine.media3)
         : widget.initialEngine;
 
   bool _controlsVisible = true;

@@ -1482,8 +1482,13 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
   /// continuous.
   PlayEngine _resolveEngine({PlayEngine? engine, bool fromBeginning = false}) {
     if (engine != null) return engine;
-    // Audio always plays on the primary engine (see _isAudioEntry).
-    if (_isAudioEntry) return PlayEngine.media3;
+    // Audio always plays on MPV on Android (one engine, no fallback - mpv
+    // seeks by byte offset so the seekbar works on unseekable m4a too, and
+    // its audiotrack AO gives USB DACs native-rate hi-res). iOS has no mpv
+    // and keeps AetherEngine. User decision 2026-11-29.
+    if (_isAudioEntry) {
+      return Platform.isAndroid ? PlayEngine.mpv : PlayEngine.media3;
+    }
     if (_defaultEngine == DefaultEngine.mpv) return PlayEngine.mpv;
     if (_defaultEngine == DefaultEngine.media3) return PlayEngine.media3;
     if (!fromBeginning && _lastEngine == 'mpv') return PlayEngine.mpv;
@@ -1492,7 +1497,9 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
 
   /// Same as [_resolveEngine] for the folder-mode standalone movie.
   PlayEngine _resolveFolderEngine({bool fromBeginning = false}) {
-    if (_isAudioEntry) return PlayEngine.media3;
+    if (_isAudioEntry) {
+      return Platform.isAndroid ? PlayEngine.mpv : PlayEngine.media3;
+    }
     if (_defaultEngine == DefaultEngine.mpv) return PlayEngine.mpv;
     if (_defaultEngine == DefaultEngine.media3) return PlayEngine.media3;
     if (!fromBeginning && _folderMovieLastEngine == 'mpv') {
@@ -1556,10 +1563,10 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
     await _refreshPositions();
   }
 
-  /// True when the entry is an audio-only file - audio always plays on the
-  /// primary engine (Media3 / AetherEngine): best audio support and output
-  /// (media session, lock-screen art, USB-DAC high-res PCM), and MPV has no
-  /// media session. User decision 2026-11-27.
+  /// True when the entry is an audio-only file - audio always plays on MPV on
+  /// Android (single engine for audio, byte-offset seeks, audiotrack-AO
+  /// hi-res to USB DACs; user decision 2026-11-29) and on AetherEngine on
+  /// iOS (no mpv there).
   bool get _isAudioEntry {
     final name = widget.video?.path ??
         widget.video?.uri ??
