@@ -77,6 +77,13 @@ class PipManager(private val activity: Activity) {
     @Volatile
     private var mpvAudioOnly = false
 
+    /// Last pushed playback position/duration (for the media session).
+    @Volatile
+    private var mpvPositionMs = 0L
+
+    @Volatile
+    private var mpvDurationMs = 0L
+
     /// Video aspect (width / height) reported by the fallback engine, or 0 when
     /// unknown - then 16:9 is assumed.
     @Volatile
@@ -111,6 +118,17 @@ class PipManager(private val activity: Activity) {
                     mpvPlaying = call.argument<Boolean>("playing") ?: false
                     mpvAspect = (call.argument<Double>("aspect") ?: 0.0).toFloat()
                     mpvAudioOnly = call.argument<Boolean>("audioOnly") == true
+                    mpvPositionMs = (call.argument<Number>("positionMs")?.toLong() ?: 0L)
+                    mpvDurationMs = (call.argument<Number>("durationMs")?.toLong() ?: 0L)
+                    // Audio on mpv has no Media3 media session - drive the
+                    // notification / lock-screen card through PlaybackManager
+                    // from here (user request 2026-11-29).
+                    if (mpvActive && mpvAudioOnly) {
+                        PlaybackManager.attachMpv(activity)
+                        PlaybackManager.syncMpv(activity, mpvPlaying, mpvPositionMs, mpvDurationMs)
+                    } else if (!mpvActive) {
+                        PlaybackManager.stop(activity)
+                    }
                     if (!mpvActive) pipSeen = false
                     // The pip window's play/pause button has to flip with the
                     // real state, which means re-publishing the actions.
@@ -123,6 +141,23 @@ class PipManager(private val activity: Activity) {
                 // toggle (which only gates automatic entry), like the main
                 // engine's `enterPip`.
                 "enterPip" -> result.success(enterPip(auto = false))
+                "setNowPlayingTitle" -> {
+                    PlaybackManager.setTitle(call.argument<String>("title"))
+                    if (mpvActive && mpvAudioOnly) {
+                        PlaybackManager.attachMpv(activity)
+                        PlaybackManager.syncMpv(activity, mpvPlaying, mpvPositionMs, mpvDurationMs)
+                    }
+                    result.success(null)
+                }
+                "setNowPlayingArtworkData" -> {
+                    val bytes = call.argument<ByteArray>("bytes")
+                    PlaybackManager.setArtworkData(activity, bytes)
+                    if (mpvActive && mpvAudioOnly) {
+                        PlaybackManager.attachMpv(activity)
+                        PlaybackManager.syncMpv(activity, mpvPlaying, mpvPositionMs, mpvDurationMs)
+                    }
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }
@@ -138,6 +173,11 @@ class PipManager(private val activity: Activity) {
     /// True when the fallback engine currently owns playback - the Activity
     /// uses this to route its lifecycle callbacks to the right engine.
     fun isMpvActive(): Boolean = mpvActive
+
+    /// Forwards a media-session command (notification / lock screen) to Dart.
+    fun mediaButton(method: String, args: Map<String, Any?>? = null) {
+        channel?.invokeMethod(method, args)
+    }
 
     private fun enterPip(auto: Boolean): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false

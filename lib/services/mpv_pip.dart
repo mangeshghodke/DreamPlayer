@@ -37,6 +37,11 @@ class MpvPipService {
   void Function()? onRewind;
   void Function()? onForward;
 
+  /// Media-session seek/stop from the notification / lock screen (mpv audio
+  /// mode, 2026-11-29) - same transport as the pip buttons.
+  void Function(int positionMs)? onSeek;
+  void Function()? onStop;
+
   bool _handlerInstalled = false;
 
   /// Only Android has picture-in-picture in this app (iOS pip is handled by
@@ -67,6 +72,14 @@ class MpvPipService {
         case 'pipForward':
           onForward?.call();
           return null;
+        case 'pipSeek':
+          final args = call.arguments;
+          final ms = args is Map ? (args['positionMs'] as num?)?.toInt() ?? 0 : 0;
+          onSeek?.call(ms);
+          return null;
+        case 'pipStop':
+          onStop?.call();
+          return null;
       }
       return null;
     });
@@ -80,6 +93,8 @@ class MpvPipService {
     required bool playing,
     double aspect = 0,
     bool audioOnly = false,
+    int positionMs = 0,
+    int durationMs = 0,
   }) async {
     if (!_supported) return;
     _ensureHandler();
@@ -89,6 +104,8 @@ class MpvPipService {
         'playing': playing,
         'audioOnly': audioOnly,
         'aspect': aspect,
+        'positionMs': positionMs,
+        'durationMs': durationMs,
       });
     } on PlatformException {
       // Channel missing (older build / non-Android): pip just stays off.
@@ -110,6 +127,36 @@ class MpvPipService {
     }
   }
 
+  /// Pushes the now-playing title to the notification / lock screen while mpv
+  /// owns playback (mpv has no Media3 session of its own, so the native
+  /// PlaybackManager session is driven through this channel).
+  Future<void> setNowPlayingTitle(String title) async {
+    if (!_supported) return;
+    _ensureHandler();
+    try {
+      await _channel.invokeMethod<void>('setNowPlayingTitle', {'title': title});
+    } on PlatformException {
+      // channel missing (non-Android): notification just stays off
+    } on MissingPluginException {
+      // same
+    }
+  }
+
+  /// Pushes embedded cover-art BYTES as the notification large icon + lock
+  /// screen artwork (audio files have no poster URL).
+  Future<void> setNowPlayingArtworkData(List<int> bytes) async {
+    if (!_supported) return;
+    _ensureHandler();
+    try {
+      await _channel.invokeMethod<void>(
+          'setNowPlayingArtworkData', {'bytes': bytes});
+    } on PlatformException {
+      // channel missing (non-Android): notification just stays off
+    } on MissingPluginException {
+      // same
+    }
+  }
+
   /// Drops the callbacks so a disposed player screen never receives events.
   void clear() {
     onPipChanged = null;
@@ -117,5 +164,7 @@ class MpvPipService {
     onPlayPause = null;
     onRewind = null;
     onForward = null;
+    onSeek = null;
+    onStop = null;
   }
 }

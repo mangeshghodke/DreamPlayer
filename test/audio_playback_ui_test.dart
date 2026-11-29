@@ -281,6 +281,19 @@ void main() {
       final pip = File('android/app/src/main/kotlin/com/dreamplayer/app/PipManager.kt').readAsStringSync();
       expect(pip.contains('if (!mpvActive || !mpvPlaying || mpvAudioOnly) return false'), isTrue);
       expect(pip.contains('if (!mpvActive || mpvAudioOnly) return false'), isTrue);
+      // 2026-11-29: mpv audio gets notification + lock-screen controls via the
+      // PlaybackManager session driven through the pip channel
+      final pipSvc = File('lib/services/mpv_pip.dart').readAsStringSync();
+      expect(pipSvc.contains("'setNowPlayingTitle'"), isTrue);
+      expect(pipSvc.contains("'setNowPlayingArtworkData'"), isTrue);
+      expect(pipSvc.contains("case 'pipSeek'"), isTrue);
+      expect(pipSvc.contains("'positionMs': positionMs"), isTrue);
+      expect(player.contains('MpvPipService.instance.setNowPlayingTitle'), isTrue);
+      expect(player.contains('..onSeek = _onPipSeek'), isTrue);
+      final pm = File('android/app/src/main/kotlin/com/dreamplayer/app/PlaybackManager.kt').readAsStringSync();
+      expect(pm.contains('fun attachMpv'), isTrue);
+      expect(pm.contains('fun syncMpv'), isTrue);
+      expect(pm.contains('PipManager.instance?.mediaButton("pipSeek"'), isTrue);
       expect(player.contains("_audioExtrasLoaded = false;"), isTrue);
       // query strings stripped before the extension check
       expect(player.contains(".split('?').first.split('#').first;"), isTrue);

@@ -56,6 +56,19 @@ object PlaybackManager {
 
     private var session: MediaSessionCompat? = null
     private var player: ExoPlayer? = null
+
+    /// True when the session serves the libmpv engine (audio-only playback -
+    /// mpv has no Media3 session of its own). Commands are forwarded to Dart
+    /// through PipManager's channel; state comes in via [syncMpv].
+    /// User request 2026-11-29: notification + lock-screen controls for audio.
+    @Volatile
+    private var mpvMode = false
+    @Volatile
+    private var mpvPlaying = false
+    @Volatile
+    private var mpvPositionMs = 0L
+    @Volatile
+    private var mpvDurationMs = 0L
     private var title: String? = null
 
     /// Current poster (empty = none) plus the decoded bitmap used by both the
@@ -100,38 +113,86 @@ object PlaybackManager {
     fun mediaSessionForMediaButtons(): MediaSessionCompat? = session
 
     fun attach(context: Context, exoPlayer: ExoPlayer) {
+        mpvMode = false
         player = exoPlayer
+        ensureSession(context)
+        session!!.isActive = true
+    }
+
+    /// Attaches the session for mpv playback (no ExoPlayer involved): media
+    /// commands are forwarded to Dart via PipManager's channel.
+    fun attachMpv(context: Context) {
+        mpvMode = true
+        player = null
+        ensureSession(context)
+        session!!.isActive = true
+    }
+
+    private fun ensureSession(context: Context) {
         if (session == null) {
             session = MediaSessionCompat(context.applicationContext, "DreamPlayer").apply {
                 setCallback(object : MediaSessionCompat.Callback() {
                     override fun onPlay() {
-                        player?.play()
+                        if (mpvMode) {
+                            PipManager.instance?.mediaButton("pipPlayPause")
+                        } else {
+                            player?.play()
+                        }
                     }
 
                     override fun onPause() {
-                        player?.pause()
+                        if (mpvMode) {
+                            PipManager.instance?.mediaButton("pipPlayPause")
+                        } else {
+                            player?.pause()
+                        }
                     }
 
                     override fun onSeekTo(pos: Long) {
-                        player?.seekTo(pos)
+                        if (mpvMode) {
+                            PipManager.instance?.mediaButton(
+                                "pipSeek", mapOf("positionMs" to pos))
+                        } else {
+                            player?.seekTo(pos)
+                        }
                     }
 
                     override fun onRewind() {
-                        seekBy(-10_000L)
+                        if (mpvMode) {
+                            PipManager.instance?.mediaButton("pipRewind")
+                        } else {
+                            seekBy(-10_000L)
+                        }
                     }
 
                     override fun onFastForward() {
-                        seekBy(10_000L)
+                        if (mpvMode) {
+                            PipManager.instance?.mediaButton("pipForward")
+                        } else {
+                            seekBy(10_000L)
+                        }
                     }
 
                     override fun onStop() {
-                        player?.pause()
+                        if (mpvMode) {
+                            PipManager.instance?.mediaButton("pipStop")
+                        } else {
+                            player?.pause()
+                        }
                         stop(context)
                     }
                 })
             }
         }
-        session!!.isActive = true
+    }
+
+    /// Pushes mpv playback state into the session + notification (called from
+    /// PipManager.setMpvState while mpv audio is active).
+    fun syncMpv(context: Context, playing: Boolean, positionMs: Long, durationMs: Long) {
+        mpvPlaying = playing
+        mpvPositionMs = positionMs
+        mpvDurationMs = durationMs
+        sync(context)
     }
 
     fun setTitle(value: String?) {
@@ -225,8 +286,49 @@ object PlaybackManager {
      * notification itself is only rebuilt when something visible changed.
      */
     fun sync(context: Context) {
-        val p = player ?: return
         val s = session ?: return
+        if (mpvMode) {
+            // mpv path: no ExoPlayer - use the pushed mpv state.
+            s.isActive = true
+            s.setPlaybackState(
+                PlaybackStateCompat.Builder()
+                    .setActions(
+                        PlaybackStateCompat.ACTION_PLAY
+                            or PlaybackStateCompat.ACTION_PAUSE
+                            or PlaybackStateCompat.ACTION_PLAY_PAUSE
+                            or PlaybackStateCompat.ACTION_SEEK_TO
+                            or PlaybackStateCompat.ACTION_FAST_FORWARD
+                            or PlaybackStateCompat.ACTION_REWIND
+                            or PlaybackStateCompat.ACTION_STOP
+                    )
+                    .setState(
+                        if (mpvPlaying) PlaybackStateCompat.STATE_PLAYING
+                        else PlaybackStateCompat.STATE_PAUSED,
+                        mpvPositionMs,
+                        if (mpvPlaying) 1f else 0f,
+                    )
+                    .build(),
+            )
+            val metadata = MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title ?: "DreamPlayer")
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, "DreamPlayer")
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, mpvDurationMs)
+            artworkBitmap?.let {
+                metadata.putBitmap(MediaMetadataCompat.METADATA_KEY_ART, it)
+                metadata.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, it)
+            }
+            s.setMetadata(metadata.build())
+            startServiceIfNeeded(context)
+            val now = android.os.SystemClock.elapsedRealtime()
+            val key = "mpv|${mpvPlaying}|$title"
+            if (key != lastNotifyKey || (mpvPlaying && now - lastNotifyAtMs >= 1000)) {
+                lastNotifyKey = key
+                lastNotifyAtMs = now
+                notify(context)
+            }
+            return
+        }
+        val p = player ?: return
         // Reactivate after a transient IDLE (setMediaItem resets the player
         // to IDLE between opens) or an earlier stop().
         s.isActive = true
@@ -280,16 +382,7 @@ object PlaybackManager {
         }
         s.setMetadata(metadata.build())
 
-        // Start the foreground service only when it isn't already running (or
-        // still pending its foreground). A redundant startForegroundService per
-        // emit is normally harmless, but if a stop raced in between the start
-        // and the service's onStartCommand the service would be torn down
-        // before startForeground → ForegroundServiceDidNotStartInTimeException.
-        if (!servicePending && !serviceRunning) {
-            pendingStop = false
-            servicePending = true
-            ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
-        }
+        startServiceIfNeeded(context)
 
         // Rebuild the notification when a visible aspect changed, or once a
         // second while playing so the progress bar tracks playback. The
@@ -300,6 +393,19 @@ object PlaybackManager {
             lastNotifyKey = key
             lastNotifyAtMs = now
             notify(context)
+        }
+    }
+
+    private fun startServiceIfNeeded(context: Context) {
+        // Start the foreground service only when it isn't already running (or
+        // still pending its foreground). A redundant startForegroundService per
+        // emit is normally harmless, but if a stop raced in between the start
+        // and the service's onStartCommand the service would be torn down
+        // before startForeground → ForegroundServiceDidNotStartInTimeException.
+        if (!servicePending && !serviceRunning) {
+            pendingStop = false
+            servicePending = true
+            ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java))
         }
     }
 
@@ -352,6 +458,7 @@ object PlaybackManager {
     /// Full teardown when the platform view goes away: the player is being
     /// released, so the notification/service must not outlive it.
     fun release(context: Context) {
+        mpvMode = false
         stop(context)
         servicePending = false
         serviceRunning = false
@@ -372,7 +479,11 @@ object PlaybackManager {
     /// Swipe-away while backgrounded: pause so audio doesn't keep playing
     /// with no way back except reopening the app (safe default).
     fun onTaskRemoved(context: Context) {
-        player?.pause()
+        if (mpvMode) {
+            if (mpvPlaying) PipManager.instance?.mediaButton("pipPlayPause")
+        } else {
+            player?.pause()
+        }
         stop(context)
     }
 

@@ -873,16 +873,27 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// to be pushed after it. Both commands are queued in order on the channel.
   void _pushNowPlayingMetadata() {
     final exo = _exo;
-    if (exo == null) return;
-    unawaited(exo.setNowPlayingTitle(_nowPlayingTitle));
-    if (_isAudioOnly && _audioArt != null) {
-      // Audio file: the embedded cover art IS the artwork - push the bytes
-      // (notification large icon + lock-screen card), no TMDB poster.
-      unawaited(exo.setNowPlayingArtworkData(_audioArt));
-    } else {
-      unawaited(
-        exo.setNowPlayingArtwork(_tmdbMeta?.movie.posterUrl(width: 500)),
-      );
+    if (exo != null) {
+      unawaited(exo.setNowPlayingTitle(_nowPlayingTitle));
+      if (_isAudioOnly && _audioArt != null) {
+        // Audio file: the embedded cover art IS the artwork - push the bytes
+        // (notification large icon + lock-screen card), no TMDB poster.
+        unawaited(exo.setNowPlayingArtworkData(_audioArt));
+      } else {
+        unawaited(
+          exo.setNowPlayingArtwork(_tmdbMeta?.movie.posterUrl(width: 500)),
+        );
+      }
+      return;
+    }
+    // mpv engine (audio on Android since 2026-11-29): no Media3 session, so
+    // drive the notification / lock-screen card through the pip bridge -
+    // otherwise audio has no notification panel or lock-screen controls.
+    if (_mpvReady) {
+      unawaited(MpvPipService.instance.setNowPlayingTitle(_nowPlayingTitle));
+      if (_isAudioOnly && _audioArt != null) {
+        unawaited(MpvPipService.instance.setNowPlayingArtworkData(_audioArt!));
+      }
     }
   }
 
@@ -1875,7 +1886,9 @@ Future<void> _offerVc1Mpv() async {
         ..onPipDismissed = _onMpvPipDismissed
         ..onPlayPause = _onPipPlayPause
         ..onRewind = _onPipRewind
-        ..onForward = _onPipForward;
+        ..onForward = _onPipForward
+        ..onSeek = _onPipSeek
+        ..onStop = _onPipStop;
       _syncMpvPipState();
       setState(() => _error = null);
       // Mirror AndroidVideoController.create video-output defaults without
@@ -4044,6 +4057,13 @@ Future<void> _offerVc1Mpv() async {
       }
       _maybeSaveMpvResume(v);
       _updateSkipPill();
+      // Keep the media-session notification progress fresh while mpv audio
+      // plays (throttled to 1/s; the native side re-notifies at the same rate).
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      if (_mpvActive && nowMs - _lastMpvPipStateMs >= 1000) {
+        _lastMpvPipStateMs = nowMs;
+        _syncMpvPipState();
+      }
       setState(() {});
     }));
     _mpvSubs.add(player.stream.duration.listen((v) {
@@ -4335,6 +4355,8 @@ Future<void> _offerVc1Mpv() async {
   /// Pushes the fallback engine's playback state to the native pip bridge.
   /// Automatic pip entry is decided in `onUserLeaveHint`, which cannot await a
   /// call into Dart - so the state has to be there before the user leaves.
+  int _lastMpvPipStateMs = 0;
+
   void _syncMpvPipState() {
     if (_inTests) return;
     final p = _mpvPlayer;
@@ -4345,6 +4367,8 @@ Future<void> _offerVc1Mpv() async {
       playing: _playing,
       aspect: (w > 0 && h > 0) ? w / h : 0,
       audioOnly: !_hasVideoTrack, // audio-only playback never goes to pip
+      positionMs: _position.inMilliseconds,
+      durationMs: _duration.inMilliseconds,
     ));
   }
 
@@ -4378,6 +4402,18 @@ Future<void> _offerVc1Mpv() async {
   /// touches in pip, so these system-drawn [RemoteAction]s are the only
   /// way to control playback there. Each path mirrors the on-screen
   /// play/pause and ±10s gestures.
+  /// Media-session seek from the notification / lock screen (mpv audio).
+  void _onPipSeek(int positionMs) {
+    _seekBackend(Duration(milliseconds: positionMs));
+  }
+
+  /// Media-session stop (notification Close) - pause the mpv player.
+  void _onPipStop() {
+    if (_mpvPlayer != null && _playing) {
+      unawaited(_mpvPlayer!.pause());
+    }
+  }
+
   void _onPipPlayPause() {
     if (_mpvPlayer == null) return;
     if (_completed) {

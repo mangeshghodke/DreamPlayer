@@ -233,6 +233,17 @@ A video player app supporting:
     on the exo channel and `audioOnly` in `setMpvState`; native
     `ExoPlayerView.enterPipInternal` and `PipManager.enterPip*` refuse pip
     when the flag is set (auto AND the manual ⋮ row).
+  - **Notification / lock-screen controls for mpv audio (2026-11-29, user
+    report "audio on mpv has no notification or lock-screen controls")**:
+    `PlaybackManager.attachMpv`/`syncMpv` drive the existing MediaSessionCompat
+    + foreground-service notification without an ExoPlayer; session commands
+    (play/pause/seek/rewind/forward/stop) forward via `PipManager.mediaButton`
+    to Dart (`pipPlayPause`/`pipSeek`/`pipStop`/...) over `dreamplayer/pip`.
+    Dart pushes title/art-bytes (`setNowPlayingTitle`/`setNowPlayingArtworkData`
+    on the pip channel) and playback state (position/duration in
+    `setMpvState`, throttled to 1/s while playing) from
+    `_pushNowPlayingMetadata`/`_syncMpvPipState`. Pinned in
+    `test/audio_playback_ui_test.dart`.
   - **Info sheet reworked for audio (2026-11-27, user screenshots of Mpv∞'s
     AudioPropertiesSheet.kt)**: audio-only playback opens an "Audio info"
     sheet (new `playerAudioInfo` l10n key, all 5 locales) titled with an
