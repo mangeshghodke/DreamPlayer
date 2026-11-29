@@ -226,6 +226,10 @@ void main() {
       expect(player.contains("(label: 'Engine', value: _engineDisplayName)"), isTrue);
       expect(player.contains("'ENGINE · \${_engineDisplayName.toUpperCase()}'"), isTrue);
       expect(player.contains("_mpvReady ? 'MPV' : 'Media3'"), isFalse);
+      // Engine row is in the GENERAL info-sheet rows (before the audio-only
+      // block) so video playback shows it too (user request 2026-11-29)
+      expect(player.indexOf("(label: 'Engine', value: _engineDisplayName)") <
+          player.indexOf('if (_isAudioOnly) ...['), isTrue);
     });
 
     test('SMBBridge exposes the shared head+tail temp fetch', () {
