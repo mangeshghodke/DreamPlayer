@@ -199,6 +199,11 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "isTv" -> result.success(isTvBox(this))
                 "osMajorVersion" -> result.success(Build.VERSION.SDK_INT)
+                // HDMI audio output present (TYPE_HDMI/ARC/EARC). The MPV
+                // AC3-transcode path (af=lavcac3enc + audio-spdif=ac3) is only
+                // safe when the AO can take IEC61937, i.e. on HDMI - gated from
+                // Dart on this, same as PlayerCodecs.transcodeAc3Active.
+                "hasHdmiAudioOutput" -> result.success(PlayerCodecs.hasHdmiOutput(this))
                 // The installed WebView's real User-Agent, for the mpv
                 // engine's http requests (a device-browser UA beats a
                 // hardcoded one; ffmpeg's own "Lavf/…" UA is blocklisted by

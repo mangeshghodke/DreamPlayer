@@ -56,6 +56,21 @@ Future<bool> isAudioPassthroughEnabled() async {
   return prefs.getBool(kAudioPassthroughKey) ?? false;
 }
 
+/// Whether an HDMI audio output (TYPE_HDMI / ARC / EARC) is currently
+/// connected (Android only). The MPV AC3-transcode path
+/// (`af=lavcac3enc` + `audio-spdif=ac3`) is only safe when the AO can take
+/// IEC61937, i.e. on HDMI - so it is gated on this, mirroring
+/// `PlayerCodecs.transcodeAc3Active` on the Media3 side.
+Future<bool> hasHdmiAudioOutput() async {
+  if (defaultTargetPlatform != TargetPlatform.android) return false;
+  try {
+    final r = await _deviceChannel.invokeMethod<bool>('hasHdmiAudioOutput');
+    return r ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// SharedPreferences key for the swipe-gestures toggle.
 const kSwipeGesturesKey = 'dreamplayer.swipeGestures';
 

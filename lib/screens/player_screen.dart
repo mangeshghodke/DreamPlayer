@@ -340,17 +340,11 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// (Media3 remains the audio engine on iOS, where it IS AetherEngine and
   /// there is no mpv; the 2026-11-27 "primary engine for audio" decision is
   /// superseded on Android by this one.) Video is unaffected.
-  // Non-final: _init() may override it to Media3 when the AC3-transcode
-  // toggle is on (audio files) - mpv has no AC3 encoder, so the transcode
-  // path only exists in Media3 (see _init).
-  late PlayEngine _engine = isAudioFile(
+  late final PlayEngine _engine = isAudioFile(
           widget.video.path ?? widget.video.uri ?? widget.video.title,
         )
         ? (Platform.isAndroid ? PlayEngine.mpv : PlayEngine.media3)
         : widget.initialEngine;
-
-  /// Settings -> Audio -> "Transcode audio to AC3", loaded in _init().
-  bool _ac3Transcode = false;
 
   bool _controlsVisible = true;
   bool _fullscreen = false;
@@ -1028,21 +1022,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         _audioDownmix = await AudioDownmixStore.load();
         _subtitleDelayMs = (await SubtitleStyle.load()).delayMs;
         _decoderMode = await DecoderModeStore.load();
-        _ac3Transcode = await AudioTranscodeStore.load();
       } catch (_) {}
-
-      // AC3 transcode (Settings -> Audio -> "Transcode audio to AC3") is
-      // Media3-only: stock libmpv has no AC3 encoder, so mpv cannot re-encode
-      // PCM->AC3 (mpv-android and Mpv-infinity don't either - Kodi does it in
-      // its own audio engine, not mpv). When the toggle is ON, route AUDIO
-      // files through Media3 so Ac3TranscodeSink engages; it falls back to
-      // plain PCM when there is no HDMI, so this is safe on phones too.
-      // Video engine choice is untouched.
-      if (Platform.isAndroid && _ac3Transcode && isAudioFile(
-            widget.video.path ?? widget.video.uri ?? widget.video.title,
-          )) {
-        _engine = PlayEngine.media3;
-      }
 
       // The user chose the libmpv engine on the details screen ("Play with
       // MPV"): start it directly - no ExoPlayer platform view, and no auto
@@ -2000,6 +1980,39 @@ Future<void> _offerVc1Mpv() async {
 
   /// Video-output properties media_kit's VideoController used to set - without
   /// registering a Flutter texture. `vo=null` until --wid is attached.
+  /// MPV audio passthrough/transcode decision, shared by _initMpvVideoOutput
+  /// (pre-open), _configureMpvAudio and applyMpvDownmixSetting (runtime).
+  ///
+  /// Returns (audio-spdif value, af value):
+  /// - AC3 **transcode** ON (toggle + HDMI): `audio-spdif=ac3` plus
+  ///   `af=lavcac3enc=tospdif=yes:bitrate=640`. mpv's native `lavcac3enc`
+  ///   filter (mpv manual, AUDIO FILTERS) re-encodes decoded PCM to AC-3 at
+  ///   runtime via libavcodec and frames it for S/PDIF (tospdif=yes), so the
+  ///   AO forwards it over HDMI as IEC61937 - the same result Kodi's
+  ///   AEEncoderFFmpeg gives, but inside mpv. Already-AC3 sources still
+  ///   passthrough untouched via audio-spdif=ac3. Only safe when the AO can
+  ///   take IEC61937, so gated on hasHdmiAudioOutput (same gate as
+  ///   PlayerCodecs.transcodeAc3Active on Media3). This is the ONLY situation
+  ///   where audio-spdif is narrowed to ac3 - with lavcac3enc in the chain
+  ///   every non-AC3 track becomes AC3, so nothing stalls (the bare
+  ///   `audio-spdif=ac3` that stalled DV/Atmos before 45bdd5f had no encoder).
+  /// - Transcode OFF: `audio-spdif` = full bitstream list when the passthrough
+  ///   pref is on (lossless passthrough of AC3/E-AC3/DTS/DTS-HD/TrueHD on
+  ///   HDMI; mpv falls back to PCM decode when the AO can't take IEC61937, so
+  ///   safe on phones), else empty. `af` cleared. NEVER ac3-only here.
+  Future<(String, String)> _mpvSpdifAndAf() async {
+    final passthrough = await isAudioPassthroughEnabled();
+    final ac3Transcode = await AudioTranscodeStore.load();
+    final hdmi = await hasHdmiAudioOutput();
+    final transcode = Platform.isAndroid && ac3Transcode && hdmi;
+    return (
+      transcode
+          ? 'ac3'
+          : (passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : ''),
+      transcode ? 'lavcac3enc=tospdif=yes:bitrate=640' : '',
+    );
+  }
+
   Future<void> _initMpvVideoOutput(Player player) async {
     final platform = player.platform;
     if (platform is! NativePlayer || _inTests) return;
@@ -2042,28 +2055,21 @@ Future<void> _offerVc1Mpv() async {
         debugPrint('mpv: init prop ${e.key} failed: $err');
       }
     }
-    // Audio passthrough (HDMI bitstream) on MPV. Set BEFORE player.open so the
-    // audio track initialises in passthrough mode. Full codec list - NEVER
-    // `ac3` alone: mpv has no AC3 encoder, and an ac3-only list made
-    // eac3/truehd/dts-hd unplayable and stalled DV/Atmos files (the regression
-    // 45bdd5f fixed by removing the option entirely - which over-corrected and
-    // made AC3/DTS/E-AC3 decode to stereo PCM on HDMI boxes). mpv falls back to
-    // PCM decode automatically when the AO cannot take IEC61937 (phones
-    // without HDMI), so listing all bitstream codecs is safe everywhere.
-    // PCM->AC3 transcode is Media3-only (Ac3TranscodeSink); the AC3-transcode
-    // toggle must never touch this list. Gated on the user's passthrough pref,
-    // same as Media3.
+    // Audio passthrough / AC3-transcode on MPV. Set BEFORE player.open so the
+    // audio track initialises in the right mode. See _mpvSpdifAndAf for the
+    // decision: full bitstream list for lossless passthrough when the
+    // passthrough pref is on (never ac3-only there - that stalled DV/Atmos),
+    // or ac3 + lavcac3enc when the AC3-transcode toggle is on AND HDMI is
+    // present (mpv then re-encodes everything to AC3 and forwards it as
+    // IEC61937 - the in-mpv equivalent of Kodi's AEEncoderFFmpeg).
     try {
-      final passthrough = await isAudioPassthroughEnabled();
-      await platform.setProperty(
-        'audio-spdif',
-        passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : '',
-      );
-      debugPrint('mpv: audio-spdif='
-          '${passthrough ? "ac3,eac3,dts,dts-hd,truehd" : "(off)"} '
-          '(passthrough pref=$passthrough)');
+      final (spdif, af) = await _mpvSpdifAndAf();
+      await platform.setProperty('audio-spdif', spdif);
+      await platform.setProperty('af', af);
+      debugPrint('mpv: audio-spdif=${spdif.isEmpty ? "(off)" : spdif} '
+          'af=${af.isEmpty ? "(none)" : af}');
     } catch (e) {
-      debugPrint('mpv: audio-spdif init failed: $e');
+      debugPrint('mpv: audio-spdif/af init failed: $e');
     }
   }
 
@@ -2374,24 +2380,21 @@ Future<void> _offerVc1Mpv() async {
         'audio-channels',
         downmix ? 'stereo' : 'auto',
       );
-      // Re-apply the passthrough list here too (covers reloads and a pref
+      // Re-apply passthrough/transcode here too (covers reloads and a pref
       // change mid-session; the pre-open set lives in _initMpvVideoOutput).
-      // Full list only - see there for why `ac3`-only is forbidden.
-      // Issue #70: AC3 transcode on MPV - NOT SUPPORTED. mpv has no AC3
-      // encoder, so it cannot re-encode PCM→AC3; setting `audio-spdif=ac3`
-      // restricts passthrough to AC3-only and broke TrueHD/Atmos/DTS-HD/DV
-      // (the Avengers stall). True PCM→AC3 transcode (IEC61937-packed to
-      // AudioTrack) is Media3-only via Ac3TranscodeSink + libac3enc.so - the
-      // AC3-transcode toggle must never narrow this list.
-      final passthrough = await isAudioPassthroughEnabled();
-      await platform.setProperty(
-        'audio-spdif',
-        passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : '',
-      );
+      // See _mpvSpdifAndAf: full list when only passthrough is on (never
+      // ac3-only there - that stalled DV/Atmos before), ac3 + lavcac3enc when
+      // the AC3-transcode toggle is on AND HDMI is present (mpv then encodes
+      // PCM->AC3 itself via the native lavcac3enc filter, mpv manual AUDIO
+      // FILTERS, so no Media3 switch is needed - issue #70 on mpv).
+      final (spdif, af) = await _mpvSpdifAndAf();
+      await platform.setProperty('audio-spdif', spdif);
+      await platform.setProperty('af', af);
       debugPrint('mpv: audio configured (volume-max=400, pitch-correction, '
           'normalize-downmix=${normalizeDownmix ? 'yes' : 'no'}, '
           'audio-channels=${downmix ? 'stereo' : 'auto'}, '
-          'audio-spdif=${passthrough ? "full" : "off"})');
+          'audio-spdif=${spdif.isEmpty ? "off" : spdif}, '
+          'af=${af.isEmpty ? "none" : af})');
     } catch (e) {
       debugPrint('mpv: audio config unavailable: $e');
     }
@@ -2418,15 +2421,14 @@ Future<void> _offerVc1Mpv() async {
         'audio-channels',
         downmix ? 'stereo' : 'auto',
       );
-      // Passthrough pref may have changed in Settings while playing.
-      final passthrough = await isAudioPassthroughEnabled();
-      await platform.setProperty(
-        'audio-spdif',
-        passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : '',
-      );
+      // Passthrough/transcode prefs may have changed in Settings while playing.
+      final (spdif, af) = await _mpvSpdifAndAf();
+      await platform.setProperty('audio-spdif', spdif);
+      await platform.setProperty('af', af);
       debugPrint('mpv: audio-normalize-downmix -> ${normalize ? 'yes' : 'no'}, '
           'audio-channels -> ${downmix ? 'stereo' : 'auto'}, '
-          'audio-spdif -> ${passthrough ? "full" : "off"}');
+          'audio-spdif -> ${spdif.isEmpty ? "off" : spdif}, '
+          'af -> ${af.isEmpty ? "none" : af}');
     } catch (e) {
       debugPrint('mpv: downmix setting failed: $e');
     }
