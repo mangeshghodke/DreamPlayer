@@ -252,7 +252,10 @@ void main() {
         expect(probeDart, contains(key), reason: 'media_probe.dart missing $key');
       }
       expect(probeKt, contains('METADATA_KEY_ARTIST'));
-      expect(probeSwift, contains('commonKeyArtist'));
+      // 2026-11-30: iOS 27 SDK removed several AVMetadata common members, so
+      // MediaProbe.swift matches tags by RAW fourCC (©ART etc.), not enum cases
+      expect(probeSwift, contains('rawKeys.contains("©art")'));
+      expect(probeSwift, contains('rawKeys.contains("©nam")'));
     });
 
     test('top-bar format chips are suppressed for audio-only (no overlap with the new badges)', () {

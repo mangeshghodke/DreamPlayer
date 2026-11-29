@@ -135,6 +135,20 @@ void main() {
       // is matched by raw value, not by a switch case on the missing member.
       expect(src.contains('case .commonKeyLyrics'), isFalse);
       expect(src.contains('rawKeys.contains("©lyr")'), isTrue);
+      // 2026-11-30: iOS 27 SDK removed several AVMetadata common members, so
+      // match tags by RAW fourCC (item.key) and load .metadata (all items),
+      // not by commonKey enum cases / identifier=="itsk".
+      expect(src.contains('await asset.load(.metadata)'), isTrue);
+      expect(src.contains('rawKeys.contains("©nam")'), isTrue);
+      expect(src.contains('rawKeys.contains("©art")'), isTrue);
+      expect(src.contains('rawKeys.contains("©alb")'), isTrue);
+      expect(src.contains('rawKeys.contains("©lyr")'), isTrue);
+      expect(src.contains('case .commonKeyLyrics'), isFalse);
+      final fb2 = File('ios/Runner/FileBrowser.swift').readAsStringSync();
+      expect(fb2.contains('await asset.load(.metadata)'), isTrue);
+      expect(fb2.contains('rawKeys.contains("covr")'), isTrue);
+      expect(fb2.contains('identifier?.rawValue == "itsk"'), isFalse);
+      expect(fb2.contains('async -> Data?'), isTrue);
       // findNul returns Int? - the APIC dataStart arithmetic must unwrap it
       // (same build failed with "optional Int? must be unwrapped").
       expect(src.contains('findNul(b, descStart, fsize - (descStart - body), enc) ?? 0'), isTrue);

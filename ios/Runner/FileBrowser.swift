@@ -132,16 +132,16 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
             let uri = args?["uri"] as? String
             let headers = args?["headers"] as? [String: String]
             let resumeKey = args?["resumeKey"] as? String
-            DispatchQueue.global(qos: .utility).async { [weak self] in
-                let data = self?.embeddedArtwork(path: path, uri: uri, headers: headers, resumeKey: resumeKey)
+            Task { [weak self] in
+                let data = await self?.embeddedArtwork(path: path, uri: uri, headers: headers, resumeKey: resumeKey)
                 Task { @MainActor in result(data) }
             }
         case "getThumbnailFile":
             // A local temp file holding a Dart-side head+tail download of a
             // remote source (ftp(s), self-signed https).
             let filePath = (call.arguments as? [String: Any])?["filePath"] as? String
-            DispatchQueue.global(qos: .utility).async { [weak self] in
-                let data = self?.embeddedArtwork(path: filePath, uri: nil, headers: nil, resumeKey: nil)
+            Task { [weak self] in
+                let data = await self?.embeddedArtwork(path: filePath, uri: nil, headers: nil, resumeKey: nil)
                 Task { @MainActor in result(data) }
             }
         case "removeBookmark":
@@ -585,20 +585,20 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
     ///   and probed from there - this is what gives SMB audio files their
     ///   embedded artwork on iPad.
     /// - local paths / file:// are read directly.
-    private func embeddedArtwork(path: String?, uri: String?, headers: [String: String]? = nil, resumeKey: String? = nil) -> Data? {
+    private func embeddedArtwork(path: String?, uri: String?, headers: [String: String]? = nil, resumeKey: String? = nil) async -> Data? {
         // The smb:// branch must match the PATH even when a uri is set: on iOS
         // SMB playback the uri is a `dreamplayersmb://` token URL, so a plain
         // `uri ?? path` check would hide the smb:// scheme and return nil -
         // no cover art on iPad for SMB audio files (user report 2026-11-28).
         if let smb = [uri, path].compactMap({ $0 }).first(where: { $0.hasPrefix("smb://") }) {
-            return smbArtwork(smbUri: smb, resumeKey: resumeKey)
+            return await smbArtwork(smbUri: smb, resumeKey: resumeKey)
         }
         if let u = uri ?? path, u.hasPrefix("http://") || u.hasPrefix("https://") {
             guard let url = URL(string: u) else { return nil }
             let opts: [String: Any]? = (headers != nil && !headers!.isEmpty)
                 ? ["AVURLAssetHTTPHeaderFieldsKey": headers]
                 : nil
-            return artworkFromAsset(AVURLAsset(url: url, options: opts))
+            return await artworkFromAsset(AVURLAsset(url: url, options: opts))
         }
         var fileURL: URL?
         if let path, FileManager.default.fileExists(atPath: path) {
@@ -606,8 +606,13 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
         } else if let uri, uri.hasPrefix("file://"), let u = URL(string: uri) {
             fileURL = u
         }
+        // A bare uri that is a file path (no scheme) - some callers pass the
+        // raw path as uri.
+        if fileURL == nil, let u = uri, !u.contains("://"), FileManager.default.fileExists(atPath: u) {
+            fileURL = URL(fileURLWithPath: u)
+        }
         guard let url = fileURL else { return nil }
-        if let data = artworkFromAsset(AVURLAsset(url: url)) { return data }
+        if let data = await artworkFromAsset(AVURLAsset(url: url)) { return data }
         // FLAC PICTURE block / MP3 APIC: AVAsset cannot read these containers,
         // so fall back to the direct head parser (user request 2026-11-28).
         if AudioFileTags.isSupported(url.path) {
@@ -616,17 +621,25 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
         return nil
     }
 
-    /// "itsk" = the common-key artwork identifier (AVMetadataKey
-    /// .commonKeyArtwork) - matched via rawValue so the lookup is stable
-    /// across SDK spellings. Metadata-only: never decodes video.
-    private func artworkFromAsset(_ asset: AVAsset) -> Data? {
-        for item in asset.commonMetadata where item.identifier?.rawValue == "itsk" {
-            if let data = item.dataValue, !data.isEmpty { return data }
+    /// MP4/MOV artwork (`covr` atom; the common-key identifier rawValue is
+    /// "itsk"). The iOS 27 SDK removed several common-identifier members, so
+    /// match by the RAW fourCC key (`item.key`) - stable across SDKs - and
+    /// load `.metadata` (all items) rather than relying on `commonMetadata`/
+    /// `identifier`. Metadata-only: never decodes video.
+    private func artworkFromAsset(_ asset: AVAsset) async -> Data? {
+        let items = (try? await asset.load(.metadata)) ?? []
+        let common = (try? await asset.load(.commonMetadata)) ?? []
+        for item in items + common {
+            let rawKeys = [item.key as? String, item.commonKey?.rawValue, item.identifier?.rawValue]
+                .compactMap { $0 }.map { $0.lowercased() }
+            if rawKeys.contains("covr") || rawKeys.contains("itsk") {
+                if let data = item.dataValue, !data.isEmpty { return data }
+            }
         }
         return nil
     }
 
-    private func smbArtwork(smbUri: String, resumeKey: String?) -> Data? {
+    private func smbArtwork(smbUri: String, resumeKey: String?) async -> Data? {
         let serverId: String? = {
             guard let k = resumeKey, k.hasPrefix("smb:") else { return nil }
             let first = k.dropFirst(4).split(separator: "/").first
@@ -636,7 +649,11 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
             return nil
         }
         defer { try? FileManager.default.removeItem(at: tmp) }
-        return artworkFromAsset(AVURLAsset(url: tmp))
+        if let data = await artworkFromAsset(AVURLAsset(url: tmp)) { return data }
+        if AudioFileTags.isSupported(tmp.path) {
+            return AudioFileTags.parse(fileAt: tmp.path).artwork
+        }
+        return nil
     }
 
     /// Re-grants security-scoped access to an imported video's file path (the

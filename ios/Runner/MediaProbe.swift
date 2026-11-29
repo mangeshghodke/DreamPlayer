@@ -419,6 +419,11 @@ final class MediaProbe: NSObject {
         if let u = uri ?? path, u.hasPrefix("content://") {
             return await probeContentUri(u)
         }
+        // file:// uri (or a bare path passed as uri): AVAsset can open the
+        // file URL directly.
+        if let u = uri ?? path, u.hasPrefix("file://"), let url = URL(string: u) {
+            return await probeAsset(AVURLAsset(url: url))
+        }
         return [:]
     }
 
@@ -522,37 +527,33 @@ final class MediaProbe: NSObject {
         } catch {
         }
 
-        // Embedded tag text (title/artist/album) - shown under the vinyl disc
-        // for audio-only files (user request 2026-11-24).
-        if let items = try? await asset.load(.commonMetadata) {
-            for item in items {
-                let value = (try? await item.load(.stringValue)) ?? (item.value as? String)
-                guard let value, !value.isEmpty else { continue }
-                if let key = item.commonKey {
-                    switch key {
-                    case .commonKeyTitle: out["audioTitle"] = value
-                    case .commonKeyArtist: out["audioArtist"] = value
-                    case .commonKeyAlbumName: out["audioAlbum"] = value
-                    default: break
-                    }
-                }
-                // Lyrics: AVMetadataKey.commonKeyLyrics was REMOVED in the iOS 27
-                // SDK (build 46254665727), so match the MP4 `©lyr` key by its raw
-                // value on any of the item's key representations instead of a
-                // pattern match on a member that no longer exists.
-                // `item.key` is `Any?` (an NSString for MP4), so cast it to
-                // String; commonKey/identifier are RawRepresentable and expose
-                // rawValue directly. (commonKeyLyrics / commonIdentifier were
-                // REMOVED in the iOS 27 SDK - builds 46254665727/46268349683 -
-                // so do not reference those members here.)
-                let rawKeys = [
-                    item.key as? String,
-                    item.commonKey?.rawValue,
-                    item.identifier?.rawValue,
-                ].compactMap { $0 }
-                if rawKeys.contains("©lyr") || rawKeys.contains("com.apple.quicktime.lyrics") {
-                    out["audioLyrics"] = value
-                }
+        // Embedded tag text (title/artist/album/lyrics) - shown under the vinyl
+        // disc for audio-only files (user request 2026-11-24).
+        //
+        // iOS 27 SDK removed/renamed several AVMetadata common members
+        // (commonKeyLyrics, commonIdentifier - builds 46254665727,
+        // 46268349683, 46281943750) and the `commonKey`/`identifier` runtime
+        // mapping is unreliable there, so do NOT rely on the enum cases.
+        // Match by the RAW fourCC key (`item.key`, an NSString for MP4/M4A) -
+        // stable across SDKs: ©nam=title, ©ART=artist, ©alb=album, ©lyr=lyrics
+        // (plus ID3 equivalents tit2/tpe1/talb/uslt). Load BOTH .metadata (all
+        // items) and .commonMetadata and merge, since either may be the one
+        // populated in a given SDK.
+        let metaItems = (try? await asset.load(.metadata)) ?? []
+        let commonItems = (try? await asset.load(.commonMetadata)) ?? []
+        for item in metaItems + commonItems {
+            let rawKeys = [item.key as? String, item.commonKey?.rawValue, item.identifier?.rawValue]
+                .compactMap { $0 }.map { $0.lowercased() }
+            let value = (try? await item.load(.stringValue)) ?? (item.value as? String)
+            guard let value, !value.isEmpty else { continue }
+            if rawKeys.contains("©nam") || rawKeys.contains("tit2") {
+                out["audioTitle"] = value
+            } else if rawKeys.contains("©art") || rawKeys.contains("tpe1") {
+                out["audioArtist"] = value
+            } else if rawKeys.contains("©alb") || rawKeys.contains("talb") {
+                out["audioAlbum"] = value
+            } else if rawKeys.contains("©lyr") || rawKeys.contains("uslt") {
+                out["audioLyrics"] = value
             }
         }
         do {

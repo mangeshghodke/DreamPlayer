@@ -35,6 +35,13 @@ true of the intended build but not of the one that was reviewed. Verify with
 
 ---
 
+## 0.5.9 (build 5)
+
+Fixed:
+• Music files now reliably show their embedded cover art, song title, artist, album and lyrics on iPhone/iPad, including files played from a network share. The previous build read the tags through a metadata key API that changed in the latest iOS, so the tags were not found; tags are now matched by their raw file keys, which is stable across iOS versions.
+
+---
+
 ## 0.5.9 (build 2)
 
 New:
