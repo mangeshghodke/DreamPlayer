@@ -11685,19 +11685,31 @@ class _LyricsViewState extends State<_LyricsView> {
         itemBuilder: (context, i) {
           final line = widget.lines[i];
           final isActive = i == active;
-          // Distance-based fade (Mpv-infinity LineAlpha): sung lines fade out,
-          // upcoming lines fade in as they approach - animated, so moving to
-          // the next line is a smooth cross-fade, not a jump.
-          final dist = active >= 0 ? (i - active).abs() : 0;
-          final opacity = !widget.synced
+          // Signed distance from the live line: PASSED lines (above) fade
+          // fully OUT of the screen, UPCOMING lines (below) fade IN from the
+          // bottom as they approach - animated, so moving to the next line is
+          // a smooth cross-fade, not a jump (user request 2026-11-29).
+          final signed = active >= 0 ? (i - active) : 0;
+          final dist = signed.abs();
+          final double opacity = !widget.synced
               ? 1.0
               : isActive
                   ? 1.0
-                  : dist == 1
-                      ? 0.70
-                      : dist == 2
-                          ? 0.50
-                          : 0.38;
+                  : signed < 0 // already sung - fade out of screen
+                      ? dist == 1
+                          ? 0.60
+                          : dist == 2
+                              ? 0.30
+                              : 0.0
+                      : dist == 1 // upcoming - fade in from below
+                          ? 0.75
+                          : dist == 2
+                              ? 0.50
+                              : dist == 3
+                                  ? 0.25
+                                  : dist == 4
+                                      ? 0.10
+                                      : 0.0;
           final words = isActive ? line.words : null;
           final wordIdx = isActive && words != null
               ? lrcWordIndexAt(words, widget.positionMs)

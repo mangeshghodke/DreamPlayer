@@ -304,6 +304,12 @@ A video player app supporting:
     formula subtracted height/2 again and pushed the live line toward the
     BOTTOM. Target is now `_active * _lineExtent + height*0.04` - live line
     centered (a touch above middle), passed lines above, upcoming below.
+  - **Signed distance fade (2026-11-29, user request "passed lyrics fade out
+    of screen, upcoming fade-in from bottom")**: `_LyricsView` opacity now
+    uses SIGNED distance from the live line - passed lines (above): 0.60 /
+    0.30 / 0.0; upcoming (below): 0.75 / 0.50 / 0.25 / 0.10 / 0.0 - so sung
+    lines vanish fully and new lines fade in from the bottom as they
+    approach, all via the existing per-line `AnimatedOpacity`.
   - **Audio overlay layout rework (2026-11-29, user report)**: landscape now
     puts LYRICS on the LEFT half and the vinyl disc / album art on the RIGHT
     half (was the reverse, leaving the left side empty); portrait disc/art is

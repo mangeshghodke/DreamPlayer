@@ -179,7 +179,8 @@ void main() {
       expect(player.contains('itemExtent: _lineExtent'), isTrue);
       expect(player.contains('(_active * _lineExtent) + widget.height * 0.04'), isTrue);
       expect(player.contains('AnimatedOpacity'), isTrue); // distance-based fade
-      expect(player.contains('dist == 1'), isTrue);
+      expect(player.contains('signed < 0'), isTrue); // passed fade out
+      expect(player.contains('dist == 4'), isTrue); // upcoming fade in
       expect(player.contains('AnimatedScale'), isTrue);
       expect(player.contains('if (!_lyricsViewOn)'), isTrue);
       expect(player.contains('bool get _lyricsViewOn => _showLyrics && _hasLyrics;'), isTrue);
