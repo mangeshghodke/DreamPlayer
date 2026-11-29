@@ -6669,6 +6669,9 @@ if (mounted) setState(_applySwipeValue);
       // Audio decoder (issue #71).
       if (_statsAudioDecoderLine != null)
         (label: 'Audio decoder', value: _statsAudioDecoderLine!),
+      // Engine in use - Media3 / libmpv on Android, AetherEngine on iOS
+      // (user request 2026-11-29: the video info sheet didn't show it).
+      (label: 'Engine', value: _engineDisplayName),
       // Audio-only files: an "Audio properties" block like Mpv-infinity's info
       // sheet (user screenshots 2026-11-27): title/artist/album tags,
       // format/codec, sample rate, bitrate, channels, file location.
@@ -6706,7 +6709,6 @@ if (mounted) setState(_applySwipeValue);
           ).map((b) => (label: 'Quality', value: b)),
         ],
         (label: 'File location', value: video.path ?? video.uri ?? sourceUrl),
-        (label: 'Engine', value: _engineDisplayName),
       ],
       if (_transcodeActive ||
           video.isTranscoded ||
