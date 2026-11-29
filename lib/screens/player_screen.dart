@@ -6773,8 +6773,10 @@ if (mounted) setState(_applySwipeValue);
                             ),
                           ),
                         ),
-                        if (audioSheet)
-                          Container(
+                        // ENGINE pill next to the sheet title - audio AND
+                        // video info (user request 2026-11-29: same as the
+                        // audio sheet's pill).
+                        Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 5),
                             decoration: BoxDecoration(
