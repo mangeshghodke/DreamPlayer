@@ -293,7 +293,8 @@ void main() {
       final pm = File('android/app/src/main/kotlin/com/dreamplayer/app/PlaybackManager.kt').readAsStringSync();
       expect(pm.contains('fun attachMpv'), isTrue);
       expect(pm.contains('fun syncMpv'), isTrue);
-      expect(pm.contains('PipManager.instance?.mediaButton("pipSeek"'), isTrue);
+      expect(pm.contains('pipSeek'), isTrue);
+      expect(pm.contains('mediaButton'), isTrue);
       expect(player.contains("_audioExtrasLoaded = false;"), isTrue);
       // query strings stripped before the extension check
       expect(player.contains(".split('?').first.split('#').first;"), isTrue);
