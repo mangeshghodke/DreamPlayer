@@ -10457,17 +10457,27 @@ if (mounted) setState(_applySwipeValue);
                     if (landscape) {
                       // Landscape (user request 2026-11-29): LYRICS on the
                       // LEFT half, vinyl disc / album art stays on the RIGHT
-                      // half - not the other way round.
+                      // half - not the other way round. The panel swap
+                      // cross-fades (2026-11-29: "in landscape it doesnt fade
+                      // in or out").
                       return Stack(
                         children: [
-                          if (showLyrics)
-                            Positioned(
-                              left: 0,
-                              top: 0,
-                              bottom: 0,
-                              width: mq.width / 2,
-                              child: Center(child: lyricsView),
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: mq.width / 2,
+                            child: Center(
+                              child: AnimatedCrossFade(
+                                duration: const Duration(milliseconds: 300),
+                                crossFadeState: showLyrics
+                                    ? CrossFadeState.showFirst
+                                    : CrossFadeState.showSecond,
+                                firstChild: lyricsView,
+                                secondChild: const SizedBox.shrink(),
+                              ),
                             ),
+                          ),
                           Positioned(
                             right: 0,
                             top: 0,
@@ -10479,12 +10489,17 @@ if (mounted) setState(_applySwipeValue);
                       );
                     }
                     // Portrait: lyrics centered when on; otherwise the
-                    // (bigger) art, shifted slightly upward.
-                    return showLyrics
-                        ? Center(child: lyricsView)
-                        : Align(
-                            alignment: const Alignment(0, -0.12),
-                            child: art);
+                    // (bigger) art, shifted slightly upward. Cross-fade the
+                    // swap too.
+                    return AnimatedCrossFade(
+                      duration: const Duration(milliseconds: 300),
+                      crossFadeState: showLyrics
+                          ? CrossFadeState.showFirst
+                          : CrossFadeState.showSecond,
+                      firstChild: Center(child: lyricsView),
+                      secondChild: Align(
+                          alignment: const Alignment(0, -0.12), child: art),
+                    );
                   },
                 ),
               ),
@@ -11673,7 +11688,11 @@ class _LyricsViewState extends State<_LyricsView> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final active = widget.synced && _active >= 0 ? _active : -1;
+    // Compute the live line straight from the position on every build - never
+    // rely on the _active field (that one only drives scrolling and is updated
+    // in didUpdateWidget; using it for opacity made the fade lag a frame behind
+    // in landscape, where the parent rebuilds more often).
+    final active = widget.synced ? lrcIndexAt(widget.lines, widget.positionMs) : -1;
     return SizedBox(
       height: widget.height,
       width: widget.width,

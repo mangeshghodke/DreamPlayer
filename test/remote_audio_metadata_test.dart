@@ -165,7 +165,7 @@ void main() {
       expect(player.contains('Icons.lyrics'), isTrue);
       expect(player.contains('class _LyricsView extends StatefulWidget'), isTrue);
       expect(player.contains('_showLyrics && _hasLyrics'), isTrue);
-      expect(player.contains('lrcIndexAt(widget.lines, widget.positionMs)'), isTrue);
+      expect(player.contains('final active = widget.synced ? lrcIndexAt(widget.lines, widget.positionMs) : -1;'), isTrue);
       expect(player.contains('animateTo(target.clamp(0.0, max)'), isTrue);
       // 2026-11-29: mount/resume jumps to the current line, shift upward,
       // fade-in word highlight, taller lyrics area, blurred art backdrop
@@ -196,7 +196,8 @@ void main() {
       expect(player.contains('AnimatedDefaultTextStyle'), isTrue);
       expect(player.contains('mq.height * 0.58'), isTrue);
       // 2026-11-29 landscape swap: lyrics LEFT half, disc/art RIGHT half
-      expect(player.contains('child: Center(child: lyricsView)'), isTrue);
+      expect(player.contains('firstChild: lyricsView'), isTrue);
+      expect(player.contains('AnimatedCrossFade'), isTrue);
       expect(player.contains('child: Center(child: art)'), isTrue);
       expect(player.contains('final Widget art = showPlainArt'), isTrue);
       // blurred art backdrop in audio mode whether lyrics are on or off

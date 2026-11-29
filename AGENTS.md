@@ -310,6 +310,13 @@ A video player app supporting:
     0.30 / 0.0; upcoming (below): 0.75 / 0.50 / 0.25 / 0.10 / 0.0 - so sung
     lines vanish fully and new lines fade in from the bottom as they
     approach, all via the existing per-line `AnimatedOpacity`.
+  - **Landscape fade fix (2026-11-29, user report "in landscape mode it
+    doesnt fade in or out")**: the live line is now computed straight from
+    `positionMs` in `_LyricsView.build` (the `_active` field only drives
+    scrolling and lagged a frame behind), and the lyrics/art panel swap is
+    wrapped in `AnimatedCrossFade` (300 ms) in BOTH orientations, so toggling
+    the lyrics button cross-fades the panel and the per-line signed-distance
+    fade runs in landscape too.
   - **Audio overlay layout rework (2026-11-29, user report)**: landscape now
     puts LYRICS on the LEFT half and the vinyl disc / album art on the RIGHT
     half (was the reverse, leaving the left side empty); portrait disc/art is
