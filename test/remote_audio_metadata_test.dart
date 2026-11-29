@@ -171,6 +171,16 @@ void main() {
       // fade-in word highlight, taller lyrics area, blurred art backdrop
       expect(player.contains('void initState()'), isTrue);
       expect(player.contains('alignment: 0.45'), isTrue);
+      // 2026-11-29: resume/open jumps to the exact line via estimated-offset
+      // jump + ensureVisible refine (ListView.builder hasn't built the active
+      // off-screen line yet, so a bare ensureVisible landed at the top);
+      // past lines fade out (word Wrap persists for inactive lines); title
+      // hidden while lyrics are on.
+      expect(player.contains('controller: _scroll'), isTrue);
+      expect(player.contains('_active * _estLineHeight'), isTrue);
+      expect(player.contains('final words = line.words;'), isTrue);
+      expect(player.contains('if (!_lyricsViewOn)'), isTrue);
+      expect(player.contains('bool get _lyricsViewOn => _showLyrics && _hasLyrics;'), isTrue);
       expect(player.contains('AnimatedDefaultTextStyle'), isTrue);
       expect(player.contains('mq.height * 0.58'), isTrue);
       expect(player.contains('ImageFilter.blur(sigmaX: 28, sigmaY: 28)'), isTrue);

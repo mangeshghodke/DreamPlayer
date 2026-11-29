@@ -278,6 +278,16 @@ A video player app supporting:
     file has art, a full-screen `ImageFilter.blur(sigma 28)` copy of the
     cover art renders behind the whole overlay (colorful backdrop). Pinned
     in `test/lrc_lyrics_test.dart` + `test/remote_audio_metadata_test.dart`.
+  - **Lyrics view fixes (2026-11-29, user report)**: (1) resume/open now lands
+    on the exact current line - `ListView.builder` only builds visible items,
+    so a bare `ensureVisible` on the active line's key had a null context and
+    the list stayed at the top; `_scrollActiveToCenter` now jumps by an
+    estimated offset (`_active * _estLineHeight`) then refines with
+    `ensureVisible(alignment: 0.45)`. (2) Past lines FADE OUT when moving
+    forward: the word `Wrap` is rendered for inactive lines too (only the
+    style changes), so each word's `AnimatedDefaultTextStyle` animates the
+    fade. (3) The song title/artist is hidden while lyrics are on
+    (`if (!_lyricsViewOn)` in both overlay branches), shown again when off.
 - **Phase 3 #8 app lock REMOVED (2026-11-21)**: the app/folder lock was built
   (local_auth gate, per-folder locks) and then removed the same day per user
   decision - not needed. All Cast/lock code, the `local_auth` dependency,

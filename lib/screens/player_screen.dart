@@ -8720,6 +8720,9 @@ if (mounted) setState(_applySwipeValue);
   /// Any lyrics at all (synced LRC or plain text, embedded or online).
   bool get _hasLyrics => _hasSyncedLyrics || (_lyricsPlain?.isNotEmpty ?? false);
 
+  /// The in-place lyrics view is currently shown (button on + lyrics exist).
+  bool get _lyricsViewOn => _showLyrics && _hasLyrics;
+
   void _toggleLyricsView() {
     if (!_hasLyrics) return;
     setState(() => _showLyrics = !_showLyrics);
@@ -9858,22 +9861,26 @@ if (mounted) setState(_applySwipeValue);
                       final halfW = constraints.maxWidth / 2;
                       return Stack(
                         children: [
-                          Positioned(
-                            left: 0,
-                            top: 0,
-                            bottom: 0,
-                            width: halfW,
-                            child: Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  titleText,
-                                  const SizedBox(height: 4),
-                                  subText,
-                                ],
+                          // Title/artist hidden while lyrics are on (user
+                          // request 2026-11-29: "when lyrics are on, hide
+                          // title from screen, only show when off").
+                          if (!_lyricsViewOn)
+                            Positioned(
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              width: halfW,
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    titleText,
+                                    const SizedBox(height: 4),
+                                    subText,
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       );
                     }
@@ -9881,25 +9888,27 @@ if (mounted) setState(_applySwipeValue);
                       children: [
                         // The disc lives in the main stack, centered - anchor
                         // the title BELOW it explicitly (a centered spacer
-                        // overlapped the disc, reported 2026-11-27).
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: math.min(
-                            constraints.maxHeight / 2 + discSize / 2 + 12,
-                            constraints.maxHeight - 96,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              titleText,
-                              if (songSub.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                subText,
+                        // overlapped the disc, reported 2026-11-27). Hidden
+                        // while lyrics are on (user request 2026-11-29).
+                        if (!_lyricsViewOn)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: math.min(
+                              constraints.maxHeight / 2 + discSize / 2 + 12,
+                              constraints.maxHeight - 96,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                titleText,
+                                if (songSub.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  subText,
+                                ],
                               ],
-                            ],
+                            ),
                           ),
-                        ),
                       ],
                     );
                   },
@@ -10670,7 +10679,7 @@ if (mounted) setState(_applySwipeValue);
                     // Mpv-infinity-style in-place lyrics (user request
                     // 2026-11-28): the lyrics view REPLACES the artwork in the
                     // middle of the screen when toggled from the top bar.
-                    final showLyrics = _showLyrics && _hasLyrics;
+                    final showLyrics = _lyricsViewOn;
                     // Lyrics get a TALL viewing area (user request 2026-11-29:
                     // "make lyrics take more space") - bigger than the disc.
                     final lyricsHeight = landscape
@@ -11514,32 +11523,45 @@ class _LyricsView extends StatefulWidget {
 }
 
 class _LyricsViewState extends State<_LyricsView> {
+  static const double _estLineHeight = 60; // approx. wrapped line block
+  final ScrollController _scroll = ScrollController();
   final Map<int, GlobalKey> _lineKeys = {};
   int _active = -1;
 
   @override
   void initState() {
     super.initState();
-    // Mount mid-song (lyrics button tapped, or resume): jump straight to the
-    // line at the current position instead of starting at the top (user
-    // report 2026-11-29).
+    // Mount mid-song (lyrics button tapped, or resume from Continue Watching):
+    // jump straight to the line at the current position instead of starting
+    // at the top (user report 2026-11-29).
     _active = widget.synced ? lrcIndexAt(widget.lines, widget.positionMs) : -1;
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollActiveToCenter());
   }
 
   void _scrollActiveToCenter() {
-    if (!mounted || !widget.synced || _active < 0) return;
-    final ctx = _lineKeys[_active]?.currentContext;
-    if (ctx == null) return;
-    // alignment 0.45 centers the active line slightly ABOVE the middle (user
-    // request 2026-11-29: "shift a little upward"); works with variable
-    // (wrapping) line heights, unlike a fixed itemExtent.
-    Scrollable.ensureVisible(
-      ctx,
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-      alignment: 0.45,
-    );
+    if (!mounted || !widget.synced || _active < 0 || !_scroll.hasClients) return;
+    // ListView.builder builds only VISIBLE items, so the active line's key
+    // context usually does not exist yet (that is why a resume used to land
+    // at the top). Jump by an estimated offset first, then refine with
+    // ensureVisible once the line is built - exact centering, slightly above
+    // the middle (alignment 0.45, user request 2026-11-29).
+    final est =
+        (_active * _estLineHeight) - widget.height / 2 + _estLineHeight / 2;
+    final max = _scroll.position.maxScrollExtent;
+    _scroll
+        .animateTo(est.clamp(0.0, max),
+            duration: const Duration(milliseconds: 250), curve: Curves.easeOut)
+        .then((_) {
+      if (!mounted || _active < 0) return;
+      final ctx = _lineKeys[_active]?.currentContext;
+      if (ctx != null && ctx.mounted) {
+        // ignore: use_build_context_synchronously
+        Scrollable.ensureVisible(ctx,
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOut,
+            alignment: 0.45);
+      }
+    });
   }
 
   @override
@@ -11554,6 +11576,12 @@ class _LyricsViewState extends State<_LyricsView> {
   }
 
   @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final active = widget.synced && _active >= 0 ? _active : -1;
@@ -11561,16 +11589,20 @@ class _LyricsViewState extends State<_LyricsView> {
       height: widget.height,
       width: widget.width,
       child: ListView.builder(
+        controller: _scroll,
         padding: EdgeInsets.symmetric(vertical: widget.height / 2 - 24),
         itemCount: widget.lines.length,
         itemBuilder: (context, i) {
           final line = widget.lines[i];
           final isActive = i == active;
           final key = _lineKeys.putIfAbsent(i, () => GlobalKey());
-          final words = isActive ? line.words : null;
-          final wordIdx = words != null
-              ? lrcWordIndexAt(words, widget.positionMs)
-              : -1;
+          // Always render the word Wrap when the line has word timings - even
+          // when inactive - so each word's AnimatedDefaultTextStyle persists
+          // and FADES OUT when the line is no longer active (user request
+          // 2026-11-29: "old lyrics should fade-out when moving forward").
+          final words = line.words;
+          final wordIdx =
+              isActive && words != null ? lrcWordIndexAt(words, widget.positionMs) : -1;
           return GestureDetector(
             key: key,
             onTap: widget.synced && widget.onSeekToMs != null
@@ -11580,10 +11612,8 @@ class _LyricsViewState extends State<_LyricsView> {
               padding:
                   const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
               child: words != null
-                  // Karaoke: word-by-word spans, each FADING IN once its
-                  // timestamp passes (AnimatedDefaultTextStyle, user request
-                  // 2026-11-29: "fade-in highlight not just instant").
-                  // Wrap (not ellipsis) so long lines fit.
+                  // Karaoke: word-by-word spans, each fading in/out as its
+                  // timestamp passes. Wrap (not ellipsis) so long lines fit.
                   ? Wrap(
                       alignment: WrapAlignment.center,
                       runSpacing: 4,
@@ -11593,13 +11623,13 @@ class _LyricsViewState extends State<_LyricsView> {
                             duration: const Duration(milliseconds: 220),
                             curve: Curves.easeOut,
                             style: TextStyle(
-                              color: w <= wordIdx
+                              color: isActive && w <= wordIdx
                                   ? cs.primary
-                                  : cs.onSurface.withValues(alpha: 0.85),
-                              fontSize: w <= wordIdx ? 17 : 15,
-                              fontWeight: w <= wordIdx
+                                  : cs.onSurfaceVariant.withValues(alpha: 0.7),
+                              fontSize: isActive && w <= wordIdx ? 17 : 14,
+                              fontWeight: isActive && w <= wordIdx
                                   ? FontWeight.w800
-                                  : FontWeight.w500,
+                                  : FontWeight.w400,
                             ),
                             child: Text('${words[w].text} ',
                                 softWrap: false),
