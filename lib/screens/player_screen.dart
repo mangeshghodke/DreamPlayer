@@ -2001,15 +2001,19 @@ Future<void> _offerVc1Mpv() async {
   ///   HDMI; mpv falls back to PCM decode when the AO can't take IEC61937, so
   ///   safe on phones), else empty. `af` cleared. NEVER ac3-only here.
   Future<(String, String)> _mpvSpdifAndAf() async {
+    // TV-only: both HDMI features (bitstream passthrough via audio-spdif, and
+    // AC3 transcode via lavcac3enc) need a real passthrough AO. Phones can
+    // misreport TYPE_HDMI (USB-C alt mode), which made mpv passthrough/
+    // encode into an AO that cannot take IEC61937 and stall (video-sync=audio
+    // never advances - the Avengers signature). The Settings rows are hidden
+    // on phones, so the behavior is too: on non-TV, no spdif and no af at
+    // all - mpv just decodes to PCM.
+    final tv = Platform.isAndroid && await nativeIsTvDevice();
+    if (!tv) return ('', '');
     final passthrough = await isAudioPassthroughEnabled();
     final ac3Transcode = await AudioTranscodeStore.load();
     final hdmi = await hasHdmiAudioOutput();
-    // TV gate: phones can misreport TYPE_HDMI (USB-C alt mode), and without a
-    // real passthrough AO the lavcac3enc output has nowhere to go - mpv then
-    // stalls (video-sync=audio never advances, the old Avengers signature).
-    // The transcode toggle is TV-only in Settings, so the behavior is too:
-    // on a phone the carried-over pref must have no effect.
-    final transcode = Platform.isAndroid && ac3Transcode && hdmi && _isTv;
+    final transcode = ac3Transcode && hdmi;
     return (
       transcode
           ? 'ac3'

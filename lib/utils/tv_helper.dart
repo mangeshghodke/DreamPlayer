@@ -71,6 +71,20 @@ Future<bool> hasHdmiAudioOutput() async {
   }
 }
 
+/// Native Android TV / Fire TV check straight from the `dreamplayer/device`
+/// channel (isTvBox: TV ui mode, leanback / Fire TV feature flags). Used to
+/// gate the HDMI-only MPV audio paths (spdif passthrough, lavcac3enc
+/// transcode) to TV - phones can misreport TYPE_HDMI (USB-C alt mode), which
+/// would otherwise stall playback.
+Future<bool> nativeIsTvDevice() async {
+  if (defaultTargetPlatform != TargetPlatform.android) return false;
+  try {
+    return await _deviceChannel.invokeMethod<bool>('isTv') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// SharedPreferences key for the swipe-gestures toggle.
 const kSwipeGesturesKey = 'dreamplayer.swipeGestures';
 
