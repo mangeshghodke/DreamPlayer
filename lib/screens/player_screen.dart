@@ -2021,6 +2021,29 @@ Future<void> _offerVc1Mpv() async {
         debugPrint('mpv: init prop ${e.key} failed: $err');
       }
     }
+    // Audio passthrough (HDMI bitstream) on MPV. Set BEFORE player.open so the
+    // audio track initialises in passthrough mode. Full codec list - NEVER
+    // `ac3` alone: mpv has no AC3 encoder, and an ac3-only list made
+    // eac3/truehd/dts-hd unplayable and stalled DV/Atmos files (the regression
+    // 45bdd5f fixed by removing the option entirely - which over-corrected and
+    // made AC3/DTS/E-AC3 decode to stereo PCM on HDMI boxes). mpv falls back to
+    // PCM decode automatically when the AO cannot take IEC61937 (phones
+    // without HDMI), so listing all bitstream codecs is safe everywhere.
+    // PCM->AC3 transcode is Media3-only (Ac3TranscodeSink); the AC3-transcode
+    // toggle must never touch this list. Gated on the user's passthrough pref,
+    // same as Media3.
+    try {
+      final passthrough = await isAudioPassthroughEnabled();
+      await platform.setProperty(
+        'audio-spdif',
+        passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : '',
+      );
+      debugPrint('mpv: audio-spdif='
+          '${passthrough ? "ac3,eac3,dts,dts-hd,truehd" : "(off)"} '
+          '(passthrough pref=$passthrough)');
+    } catch (e) {
+      debugPrint('mpv: audio-spdif init failed: $e');
+    }
   }
 
   /// Native SurfaceView created / resized - attach `--wid` (media_kit order).
@@ -2330,16 +2353,24 @@ Future<void> _offerVc1Mpv() async {
         'audio-channels',
         downmix ? 'stereo' : 'auto',
       );
+      // Re-apply the passthrough list here too (covers reloads and a pref
+      // change mid-session; the pre-open set lives in _initMpvVideoOutput).
+      // Full list only - see there for why `ac3`-only is forbidden.
       // Issue #70: AC3 transcode on MPV - NOT SUPPORTED. mpv has no AC3
-      // encoder, so it cannot re-encode PCM→AC3; `audio-spdif=ac3` restricts
-      // passthrough to AC3-only and breaks TrueHD/Atmos/DTS-HD bitstream on
-      // non-HDMI devices (exactly the Avengers file). Leave mpv's default
-      // passthrough list alone so all bitstream-capable formats pass through.
-      // True PCM→AC3 transcode (IEC61937-packed to AudioTrack) is Media3-only
-      // via Ac3TranscodeSink + libac3enc.so - that path keeps its own toggle.
+      // encoder, so it cannot re-encode PCM→AC3; setting `audio-spdif=ac3`
+      // restricts passthrough to AC3-only and broke TrueHD/Atmos/DTS-HD/DV
+      // (the Avengers stall). True PCM→AC3 transcode (IEC61937-packed to
+      // AudioTrack) is Media3-only via Ac3TranscodeSink + libac3enc.so - the
+      // AC3-transcode toggle must never narrow this list.
+      final passthrough = await isAudioPassthroughEnabled();
+      await platform.setProperty(
+        'audio-spdif',
+        passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : '',
+      );
       debugPrint('mpv: audio configured (volume-max=400, pitch-correction, '
           'normalize-downmix=${normalizeDownmix ? 'yes' : 'no'}, '
-          'audio-channels=${downmix ? 'stereo' : 'auto'})');
+          'audio-channels=${downmix ? 'stereo' : 'auto'}, '
+          'audio-spdif=${passthrough ? "full" : "off"})');
     } catch (e) {
       debugPrint('mpv: audio config unavailable: $e');
     }
@@ -2366,8 +2397,15 @@ Future<void> _offerVc1Mpv() async {
         'audio-channels',
         downmix ? 'stereo' : 'auto',
       );
+      // Passthrough pref may have changed in Settings while playing.
+      final passthrough = await isAudioPassthroughEnabled();
+      await platform.setProperty(
+        'audio-spdif',
+        passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : '',
+      );
       debugPrint('mpv: audio-normalize-downmix -> ${normalize ? 'yes' : 'no'}, '
-          'audio-channels -> ${downmix ? 'stereo' : 'auto'}');
+          'audio-channels -> ${downmix ? 'stereo' : 'auto'}, '
+          'audio-spdif -> ${passthrough ? "full" : "off"}');
     } catch (e) {
       debugPrint('mpv: downmix setting failed: $e');
     }

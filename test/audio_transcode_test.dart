@@ -90,4 +90,36 @@ void main() {
       expect(s, contains('_audioTranscodeAc3'));
     });
   });
+
+  // 2026-11-29: MPV must passthrough bitstream audio on HDMI with the FULL
+  // codec list, never `ac3` alone (user report: AC3/DTS/E-AC3 played as stereo
+  // on MPV after 45bdd5f removed audio-spdif; the ac3-only list was what broke
+  // DV/Atmos before). mpv falls back to PCM when the AO cannot take IEC61937.
+  group('mpv audio-spdif passthrough (full list, never ac3-only)', () {
+    final root = Directory.current.path;
+    final src = File('$root/lib/screens/player_screen.dart').readAsStringSync();
+
+    test('audio-spdif set to the full bitstream list, gated on the passthrough pref', () {
+      expect(src, contains("'ac3,eac3,dts,dts-hd,truehd'"));
+      expect(src, contains("passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : ''"));
+      expect(src, contains('isAudioPassthroughEnabled()'));
+    });
+
+    test('set before player.open (in _initMpvVideoOutput), never ac3-only', () {
+      final init = src.indexOf('Future<void> _initMpvVideoOutput');
+      final open = src.indexOf('await player.open(', init);
+      final spdif = src.indexOf("'audio-spdif'", init);
+      expect(spdif, greaterThan(init));
+      expect(spdif, lessThan(open), reason: 'audio-spdif must be set before open so the track inits in passthrough mode');
+      // the forbidden narrowing is only ever mentioned as forbidden
+      expect(src, isNot(contains("'audio-spdif', 'ac3'")));
+      expect(src, contains('NEVER'));
+    });
+
+    test('AC3-transcode toggle does not narrow mpv audio-spdif (Media3-only)', () {
+      // the transcode comment must state the list is never narrowed
+      expect(src, contains('must never narrow this list'));
+      expect(src, contains('Ac3TranscodeSink'));
+    });
+  });
 }
