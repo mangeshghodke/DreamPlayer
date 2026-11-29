@@ -29,10 +29,15 @@ void main() {
         reason: 'a Positioned inside a Column (Flex) throws '
             '"FlexParentData is not a subtype of StackParentData" on mount '
             'and kills the whole player frame (iOS crash 2026-11-12)');
-    // The spread form ...[ Center(...), Positioned.fill(...) ] is what puts
-    // the Positioned at Stack level.
-    expect(block.contains('...['), isTrue,
-        reason: 'overlay must spread multiple direct Stack children');
+    // 2026-11-29: the overlay children are ALWAYS present (opacity-toggled),
+    // not a conditional spread - a conditional child shifts Stack sibling
+    // indices and recreates the disc overlay's State mid-gesture, restarting
+    // the vinyl spin.
+    expect(block.contains('...['), isFalse,
+        reason: 'overlay must not be a conditional spread (sibling index shift '
+            'recreates the disc overlay State mid-gesture)');
+    expect(block.contains('opacity: _swipeType != null ? 1.0 : 0.0'), isTrue,
+        reason: 'slider toggled by opacity, not by conditional insertion');
   });
 
   test('no Positioned widget appears inside any Column in the file', () {

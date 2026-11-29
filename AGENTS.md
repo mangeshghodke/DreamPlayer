@@ -244,6 +244,17 @@ A video player app supporting:
     `setMpvState`, throttled to 1/s while playing) from
     `_pushNowPlayingMetadata`/`_syncMpvPipState`. Pinned in
     `test/audio_playback_ui_test.dart`.
+  - **Notification/gesture fixes for mpv audio (2026-11-29, user report)**:
+    `buildNotification` now reads the pushed mpv state when `player == null`
+    (progress bar shows, and the action icon flips to Pause while playing -
+    it always showed Play before). Lock-screen card gets the art via session
+    metadata in `syncMpv`. The swipe-gesture overlay is now ALWAYS in the
+    player Stack (opacity-toggled) instead of a conditional spread - the
+    spread shifted sibling indices and recreated the disc overlay's State
+    mid-gesture, restarting the vinyl spin. The gesture slider in portrait
+    audio mode is sized like a 16:9 letterbox (`min(sh, sw*9/16)`) instead of
+    full screen height, matching Media3 portrait. Pinned in
+    `test/audio_playback_ui_test.dart` + `test/player_swipe_overlay_stack_test.dart`.
   - **Info sheet reworked for audio (2026-11-27, user screenshots of Mpv∞'s
     AudioPropertiesSheet.kt)**: audio-only playback opens an "Audio info"
     sheet (new `playerAudioInfo` l10n key, all 5 locales) titled with an

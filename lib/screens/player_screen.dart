@@ -5924,6 +5924,11 @@ if (mounted) setState(_applySwipeValue);
       final videoAspect = _videoW / _videoH;
       final containerAspect = sw / sh;
       videoContentH = videoAspect > containerAspect ? sw / videoAspect : sh;
+    } else if (_isAudioOnly && sw > 0 && sh > 0) {
+      // Audio-only: no video size - size the slider like a 16:9-letterboxed
+      // video in portrait (same look as Media3 portrait), not full-screen
+      // height (which maxed the bar at 210px) - user report 2026-11-29.
+      videoContentH = math.min(sh, sw * 9 / 16);
     }
     // ~42% of the video height, clamped so it stays small in portrait
     // (short letterboxed video) and compact in landscape.
@@ -10476,45 +10481,54 @@ if (mounted) setState(_applySwipeValue);
             // Swipe-gesture feedback overlay (brightness / volume) plus the
             // one-off safety warning that fires at the risky thresholds
             // (volume above 100%, full brightness).
-            if (_swipeType != null ||
-                _swipeOverlayTimer?.isActive == true ||
-                _gestureSafetyWarning != null) ...[
-              // Warning pill stays centred.
-              if (_gestureSafetyWarning != null)
-                Center(child: _buildGestureSafetyWarning()),
-              // Level slider on the OPPOSITE side from the gesture
-              // (mpv∞'s trick): a left-side brightness swipe renders the
-              // slider on the right edge, a right-side volume swipe on
-              // the left edge, so the bar never sits under the finger.
-              // MUST be a direct child of this Stack: a Positioned inside
-              // a Column/Flex throws "FlexParentData is not a subtype of
-              // StackParentData" on mount and greys out the whole player
-              // (iOS crash 2026-11-12, dreamplayer_crash.log).
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: AnimatedOpacity(
-                    opacity: _swipeType != null ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 200),
-                    child: Align(
-                      alignment: _swipeType == _SwipeType.brightness
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          left: _swipeType == _SwipeType.brightness
-                              ? 24
-                              : MediaQuery.paddingOf(context).left + 16,
-                          right: _swipeType == _SwipeType.brightness
-                              ? MediaQuery.paddingOf(context).right + 16
-                              : 24,
-                        ),
-                        child: _buildGestureSlider(),
+            // Warning pill stays centred. ALWAYS in the Stack (toggled by
+            // opacity) - a conditional child would shift sibling indices and
+            // recreate the disc overlay's State mid-gesture, restarting the
+            // vinyl spin (user report 2026-11-29).
+            IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _gestureSafetyWarning != null ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 200),
+                child: Center(
+                  child: _gestureSafetyWarning != null
+                      ? _buildGestureSafetyWarning()
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+            // Level slider on the OPPOSITE side from the gesture
+            // (mpv∞'s trick): a left-side brightness swipe renders the
+            // slider on the right edge, a right-side volume swipe on
+            // the left edge, so the bar never sits under the finger.
+            // MUST be a direct child of this Stack: a Positioned inside
+            // a Column/Flex throws "FlexParentData is not a subtype of
+            // StackParentData" on mount and greys out the whole player
+            // (iOS crash 2026-11-12, dreamplayer_crash.log). Also ALWAYS
+            // present (opacity-toggled) for the same sibling-index reason.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: _swipeType != null ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 200),
+                  child: Align(
+                    alignment: _swipeType == _SwipeType.brightness
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        left: _swipeType == _SwipeType.brightness
+                            ? 24
+                            : MediaQuery.paddingOf(context).left + 16,
+                        right: _swipeType == _SwipeType.brightness
+                            ? MediaQuery.paddingOf(context).right + 16
+                            : 24,
                       ),
+                      child: _buildGestureSlider(),
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
             if (_buffering && _backendReady && _error == null)
               Center(
                 child: CircularProgressIndicator(color: Colors.white),

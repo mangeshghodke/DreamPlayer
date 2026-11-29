@@ -294,6 +294,16 @@ void main() {
       expect(pm.contains('fun attachMpv'), isTrue);
       expect(pm.contains('fun syncMpv'), isTrue);
       expect(pm.contains('pipSeek'), isTrue);
+      // 2026-11-29: notification progress + play/pause icon work in mpv mode
+      // (buildNotification reads pushed mpv state when player == null)
+      expect(pm.contains('if (mpvMode) mpvPlaying else p?.isPlaying == true'), isTrue);
+      expect(pm.contains('mpvPositionMs.coerceIn'), isTrue);
+      // gesture overlay is always in the Stack (opacity-toggled) so the disc
+      // overlay State is not recreated mid-gesture (vinyl spin restart)
+      expect(player.contains('opacity: _swipeType != null ? 1.0 : 0.0'), isTrue);
+      expect(player.contains('opacity: _gestureSafetyWarning != null ? 1.0 : 0.0'), isTrue);
+      // gesture slider sized like a 16:9 letterbox in portrait audio mode
+      expect(player.contains('videoContentH = math.min(sh, sw * 9 / 16);'), isTrue);
       expect(pm.contains('mediaButton'), isTrue);
       expect(player.contains("_audioExtrasLoaded = false;"), isTrue);
       // query strings stripped before the extension check

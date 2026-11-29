@@ -501,9 +501,20 @@ object PlaybackManager {
     fun buildNotification(context: Context): Notification {
         ensureChannel(context)
         val p = player
-        val playing = p?.isPlaying == true
-        val duration = p?.duration?.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L
-        val position = p?.currentPosition?.coerceIn(0L, if (duration > 0) duration else Long.MAX_VALUE) ?: 0L
+        // mpv mode has no ExoPlayer - use the pushed mpv state so the progress
+        // bar and the play/pause icon are correct for audio too (user report
+        // 2026-11-29: notification showed Play while playing, no seekbar).
+        val playing = if (mpvMode) mpvPlaying else p?.isPlaying == true
+        val duration = if (mpvMode) {
+            mpvDurationMs.coerceAtLeast(0L)
+        } else {
+            p?.duration?.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L
+        }
+        val position = if (mpvMode) {
+            mpvPositionMs.coerceIn(0L, if (duration > 0) duration else Long.MAX_VALUE)
+        } else {
+            p?.currentPosition?.coerceIn(0L, if (duration > 0) duration else Long.MAX_VALUE) ?: 0L
+        }
 
         val contentPi = PendingIntent.getActivity(
             context,
