@@ -1773,6 +1773,12 @@ Future<void> _offerVc1Mpv() async {
       }
       _mpvAudioDefaultApplied = false;
       _mpvAudioPinInFlight = false;
+      // This path never runs _openCurrent, so load the audio extras (cover
+      // art, tag/lyrics probe, siblings) here when the file is audio-only -
+      // 2026-11-29: audio moved to mpv and art/lyrics vanished because the
+      // extras were only loaded in _openCurrent.
+      _audioExtrasLoaded = false;
+      if (!_hasVideoTrack) _loadAudioExtras();
       await _startMpvFallback(automatic: false);
     } catch (e) {
       if (mounted) {
