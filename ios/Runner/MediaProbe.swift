@@ -541,13 +541,14 @@ final class MediaProbe: NSObject {
                 // value on any of the item's key representations instead of a
                 // pattern match on a member that no longer exists.
                 // `item.key` is `Any?` (an NSString for MP4), so cast it to
-                // String; commonKey/identifier/commonIdentifier are
-                // RawRepresentable and expose rawValue directly.
+                // String; commonKey/identifier are RawRepresentable and expose
+                // rawValue directly. (commonKeyLyrics / commonIdentifier were
+                // REMOVED in the iOS 27 SDK - builds 46254665727/46268349683 -
+                // so do not reference those members here.)
                 let rawKeys = [
                     item.key as? String,
                     item.commonKey?.rawValue,
                     item.identifier?.rawValue,
-                    item.commonIdentifier?.rawValue,
                 ].compactMap { $0 }
                 if rawKeys.contains("©lyr") || rawKeys.contains("com.apple.quicktime.lyrics") {
                     out["audioLyrics"] = value
