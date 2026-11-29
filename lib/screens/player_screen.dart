@@ -11489,14 +11489,21 @@ class _MpvPictureControls extends StatelessWidget {
 }
 
 /// In-place synced lyrics view for audio-only playback (Mpv-infinity's
-/// LyricsView pattern, user request 2026-11-28): a scrollable list shown in
-/// the MIDDLE of the screen instead of the artwork when the top-bar lyrics
-/// button is on. The active line is centered via [Scrollable.ensureVisible]
-/// and highlighted; when the line has per-word timings (enhanced LRC
-/// `<mm:ss.xx>word`, or estimated), each word highlights as it is sung
-/// (karaoke). Lines WRAP instead of ellipsizing (user report 2026-11-28:
-/// "at end of word it just shows ..."). Tapping a line seeks to its
-/// timestamp, like Mpv-infinity (`onSeekToMs`).
+/// LyricsView pattern, user request 2026-11-28, polished 2026-11-29): a
+/// scrollable list shown in the MIDDLE of the screen instead of the artwork
+/// when the top-bar lyrics button is on.
+///
+/// - Fixed [itemExtent] per line so the active line is centered by ONE exact,
+///   smooth `animateTo` (no estimate+refine double jump - user report
+///   2026-11-29: "whole lyrics just moves down and lifts up").
+/// - Distance-based animated opacity (Mpv-infinity's LineAlpha: active 1.0,
+///   dist 1 = 0.70, dist 2 = 0.50, else 0.38): sung lines FADE OUT and upcoming
+///   lines FADE IN as they approach the active one, so the list never looks
+///   cluttered.
+/// - The active line has per-word timings (enhanced LRC `<mm:ss.xx>word`, or
+///   estimated) rendered word-by-word, each word fading in as it is sung
+///   (karaoke). Lines wrap instead of ellipsizing. Tapping a line seeks to
+///   its timestamp (`onSeekToMs`).
 class _LyricsView extends StatefulWidget {
   const _LyricsView({
     required this.lines,
@@ -11523,9 +11530,8 @@ class _LyricsView extends StatefulWidget {
 }
 
 class _LyricsViewState extends State<_LyricsView> {
-  static const double _estLineHeight = 60; // approx. wrapped line block
+  static const double _lineExtent = 72;
   final ScrollController _scroll = ScrollController();
-  final Map<int, GlobalKey> _lineKeys = {};
   int _active = -1;
 
   @override
@@ -11540,28 +11546,13 @@ class _LyricsViewState extends State<_LyricsView> {
 
   void _scrollActiveToCenter() {
     if (!mounted || !widget.synced || _active < 0 || !_scroll.hasClients) return;
-    // ListView.builder builds only VISIBLE items, so the active line's key
-    // context usually does not exist yet (that is why a resume used to land
-    // at the top). Jump by an estimated offset first, then refine with
-    // ensureVisible once the line is built - exact centering, slightly above
-    // the middle (alignment 0.45, user request 2026-11-29).
-    final est =
-        (_active * _estLineHeight) - widget.height / 2 + _estLineHeight / 2;
+    // Fixed itemExtent makes this offset exact, so a single smooth animation
+    // centers the active line slightly above the middle (alignment ~0.45).
+    final target =
+        (_active * _lineExtent) - widget.height / 2 + _lineExtent / 2;
     final max = _scroll.position.maxScrollExtent;
-    _scroll
-        .animateTo(est.clamp(0.0, max),
-            duration: const Duration(milliseconds: 250), curve: Curves.easeOut)
-        .then((_) {
-      if (!mounted || _active < 0) return;
-      final ctx = _lineKeys[_active]?.currentContext;
-      if (ctx != null && ctx.mounted) {
-        // ignore: use_build_context_synchronously
-        Scrollable.ensureVisible(ctx,
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOut,
-            alignment: 0.45);
-      }
-    });
+    _scroll.animateTo(target.clamp(0.0, max),
+        duration: const Duration(milliseconds: 350), curve: Curves.easeInOut);
   }
 
   @override
@@ -11590,69 +11581,92 @@ class _LyricsViewState extends State<_LyricsView> {
       width: widget.width,
       child: ListView.builder(
         controller: _scroll,
-        padding: EdgeInsets.symmetric(vertical: widget.height / 2 - 24),
+        padding: EdgeInsets.symmetric(vertical: widget.height / 2 - _lineExtent / 2),
+        itemExtent: _lineExtent,
         itemCount: widget.lines.length,
         itemBuilder: (context, i) {
           final line = widget.lines[i];
           final isActive = i == active;
-          final key = _lineKeys.putIfAbsent(i, () => GlobalKey());
-          // Always render the word Wrap when the line has word timings - even
-          // when inactive - so each word's AnimatedDefaultTextStyle persists
-          // and FADES OUT when the line is no longer active (user request
-          // 2026-11-29: "old lyrics should fade-out when moving forward").
-          final words = line.words;
-          final wordIdx =
-              isActive && words != null ? lrcWordIndexAt(words, widget.positionMs) : -1;
-          return GestureDetector(
-            key: key,
-            onTap: widget.synced && widget.onSeekToMs != null
-                ? () => widget.onSeekToMs!(line.timeMs)
-                : null,
-            child: Container(
-              padding:
-                  const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-              child: words != null
-                  // Karaoke: word-by-word spans, each fading in/out as its
-                  // timestamp passes. Wrap (not ellipsis) so long lines fit.
-                  ? Wrap(
-                      alignment: WrapAlignment.center,
-                      runSpacing: 4,
-                      children: [
-                        for (var w = 0; w < words.length; w++)
-                          AnimatedDefaultTextStyle(
+          // Distance-based fade (Mpv-infinity LineAlpha): sung lines fade out,
+          // upcoming lines fade in as they approach - animated, so moving to
+          // the next line is a smooth cross-fade, not a jump.
+          final dist = active >= 0 ? (i - active).abs() : 0;
+          final opacity = !widget.synced
+              ? 1.0
+              : isActive
+                  ? 1.0
+                  : dist == 1
+                      ? 0.70
+                      : dist == 2
+                          ? 0.50
+                          : 0.38;
+          final words = isActive ? line.words : null;
+          final wordIdx = isActive && words != null
+              ? lrcWordIndexAt(words, widget.positionMs)
+              : -1;
+          return AnimatedOpacity(
+            opacity: opacity,
+            duration: Duration(milliseconds: isActive ? 250 : 400),
+            curve: Curves.easeOut,
+            child: GestureDetector(
+              onTap: widget.synced && widget.onSeekToMs != null
+                  ? () => widget.onSeekToMs!(line.timeMs)
+                  : null,
+              child: Center(
+                child: AnimatedScale(
+                  scale: isActive ? 1.03 : 1.0,
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                  child: Container(
+                    constraints: BoxConstraints(maxWidth: (widget.width ?? double.infinity) - 24),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                    child: words != null
+                        // Karaoke: word-by-word spans, each fading in as its
+                        // timestamp passes. Wrap (not ellipsis) so long
+                        // lines fit the fixed line box.
+                        ? Wrap(
+                            alignment: WrapAlignment.center,
+                            runSpacing: 4,
+                            children: [
+                              for (var w = 0; w < words.length; w++)
+                                AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 220),
+                                  curve: Curves.easeOut,
+                                  style: TextStyle(
+                                    color: w <= wordIdx
+                                        ? cs.primary
+                                        : cs.onSurface.withValues(alpha: 0.85),
+                                    fontSize: w <= wordIdx ? 17 : 15,
+                                    fontWeight: w <= wordIdx
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
+                                  ),
+                                  child: Text('${words[w].text} ',
+                                      softWrap: false),
+                                ),
+                            ],
+                          )
+                        : AnimatedDefaultTextStyle(
                             duration: const Duration(milliseconds: 220),
                             curve: Curves.easeOut,
                             style: TextStyle(
-                              color: isActive && w <= wordIdx
+                              color: isActive
                                   ? cs.primary
-                                  : cs.onSurfaceVariant.withValues(alpha: 0.7),
-                              fontSize: isActive && w <= wordIdx ? 17 : 14,
-                              fontWeight: isActive && w <= wordIdx
-                                  ? FontWeight.w800
-                                  : FontWeight.w400,
+                                  : cs.onSurfaceVariant.withValues(alpha: 0.85),
+                              fontSize: isActive ? 17 : 14,
+                              fontWeight:
+                                  isActive ? FontWeight.w700 : FontWeight.w400,
                             ),
-                            child: Text('${words[w].text} ',
-                                softWrap: false),
+                            child: Text(
+                              line.text,
+                              textAlign: TextAlign.center,
+                              softWrap: true, // long lines wrap, never "..."
+                            ),
                           ),
-                      ],
-                    )
-                  : AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOut,
-                      style: TextStyle(
-                        color: isActive
-                            ? cs.primary
-                            : cs.onSurfaceVariant.withValues(alpha: 0.7),
-                        fontSize: isActive ? 17 : 14,
-                        fontWeight:
-                            isActive ? FontWeight.w700 : FontWeight.w400,
-                      ),
-                      child: Text(
-                        line.text,
-                        textAlign: TextAlign.center,
-                        softWrap: true, // long lines wrap, never "..."
-                      ),
-                    ),
+                  ),
+                ),
+              ),
             ),
           );
         },

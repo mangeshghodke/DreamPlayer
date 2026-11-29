@@ -115,6 +115,10 @@ int lrcIndexAt(List<LrcLine> lines, int positionMs) {
   var idx = -1;
   for (var i = 0; i < lines.length; i++) {
     if (lines[i].timeMs <= positionMs) {
+      // Duplicate timestamps (repeated lines, e.g. a chorus sung twice with
+      // the same tag): keep the FIRST of the tie group so the highlight does
+      // not randomly jump between identical lines (user report 2026-11-29).
+      if (idx >= 0 && lines[i].timeMs == lines[idx].timeMs) continue;
       idx = i;
     } else {
       break;

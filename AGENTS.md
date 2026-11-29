@@ -288,6 +288,16 @@ A video player app supporting:
     style changes), so each word's `AnimatedDefaultTextStyle` animates the
     fade. (3) The song title/artist is hidden while lyrics are on
     (`if (!_lyricsViewOn)` in both overlay branches), shown again when off.
+  - **Lyrics smoothness (2026-11-29, user report "whole lyrics just moves down
+    and lifts up" + duplicate-line confusion)**: `_LyricsView` now uses a
+    fixed `itemExtent` (72) so centering the active line is ONE exact
+    `animateTo` (350 ms easeInOut) - the old estimate+ensureVisible refine
+    caused the visible double jump. Per-line `AnimatedOpacity` with
+    Mpv-infinity's distance-based alpha (active 1.0, dist 1 = 0.70,
+    dist 2 = 0.50, else 0.38) + `AnimatedScale(1.03)` on the active line:
+    sung lines fade out, upcoming lines fade in as they approach.
+    `lrcIndexAt` keeps the FIRST of duplicate-timestamp lines so repeated
+    chorus lines don't make the highlight jump randomly.
 - **Phase 3 #8 app lock REMOVED (2026-11-21)**: the app/folder lock was built
   (local_auth gate, per-folder locks) and then removed the same day per user
   decision - not needed. All Cast/lock code, the `local_auth` dependency,

@@ -166,19 +166,20 @@ void main() {
       expect(player.contains('class _LyricsView extends StatefulWidget'), isTrue);
       expect(player.contains('_showLyrics && _hasLyrics'), isTrue);
       expect(player.contains('lrcIndexAt(widget.lines, widget.positionMs)'), isTrue);
-      expect(player.contains('Scrollable.ensureVisible('), isTrue);
+      expect(player.contains('animateTo(target.clamp(0.0, max)'), isTrue);
       // 2026-11-29: mount/resume jumps to the current line, shift upward,
       // fade-in word highlight, taller lyrics area, blurred art backdrop
       expect(player.contains('void initState()'), isTrue);
-      expect(player.contains('alignment: 0.45'), isTrue);
       // 2026-11-29: resume/open jumps to the exact line via estimated-offset
       // jump + ensureVisible refine (ListView.builder hasn't built the active
       // off-screen line yet, so a bare ensureVisible landed at the top);
       // past lines fade out (word Wrap persists for inactive lines); title
       // hidden while lyrics are on.
       expect(player.contains('controller: _scroll'), isTrue);
-      expect(player.contains('_active * _estLineHeight'), isTrue);
-      expect(player.contains('final words = line.words;'), isTrue);
+      expect(player.contains('itemExtent: _lineExtent'), isTrue);
+      expect(player.contains('AnimatedOpacity'), isTrue); // distance-based fade
+      expect(player.contains('dist == 1'), isTrue);
+      expect(player.contains('AnimatedScale'), isTrue);
       expect(player.contains('if (!_lyricsViewOn)'), isTrue);
       expect(player.contains('bool get _lyricsViewOn => _showLyrics && _hasLyrics;'), isTrue);
       expect(player.contains('AnimatedDefaultTextStyle'), isTrue);

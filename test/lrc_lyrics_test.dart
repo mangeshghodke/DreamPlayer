@@ -57,6 +57,14 @@ void main() {
       expect(lrcIndexAt(lines, 5000), 1);
       expect(lrcIndexAt(lines, 999999), 2);
     });
+
+    test('duplicate timestamps keep the first of the tie group', () {
+      final dup = parseLrcLines('[00:01.00]hello\n[00:01.00]hello\n[00:05.00]next');
+      // both duplicates share t=1000; the highlight must stay on the FIRST
+      expect(lrcIndexAt(dup, 1000), 0);
+      expect(lrcIndexAt(dup, 4999), 0);
+      expect(lrcIndexAt(dup, 5000), 2);
+    });
   });
 
   group('enhanced LRC word tags (karaoke)', () {
