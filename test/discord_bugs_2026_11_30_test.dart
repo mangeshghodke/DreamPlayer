@@ -70,6 +70,30 @@ void main() {
     expect(s, contains("'Passthrough (a decode)'"));
   });
 
+  test('TV focus uses scale+tint, NO blue ring (Nova/Just Player style)', () {
+    final tile = read('lib/widgets/tv_tile.dart');
+    expect(tile.contains('border: Border.all('), isFalse);
+    expect(tile.contains('boxShadow'), isFalse);
+    expect(tile.contains('AnimatedScale'), isTrue);
+    final ps = read('lib/screens/player_screen.dart');
+    final btn = ps.substring(ps.indexOf('class _TvControlButtonState'));
+    expect(btn.contains('border: Border.all('), isFalse);
+    expect(btn.contains('boxShadow'), isFalse);
+    expect(btn.contains('alwaysShowHighlight'), isTrue);
+    final tf = read('lib/widgets/tv_text_field.dart');
+    expect(tf.contains('border: Border.all('), isFalse);
+    expect(tf.contains('boxShadow'), isFalse);
+    // on TV, autofocus targets the outer D-pad node, not the IME-opening inner
+    expect(tf, contains('autofocus: widget.autofocus && !tv'));
+    expect(tf, contains('autofocus: widget.autofocus,'));
+  });
+
+  test('search/login fields are TV-safe (TvTextField, no IME trap on TV)', () {
+    final smb = read('lib/screens/smb_screen.dart');
+    expect(smb, contains('TvTextField('));
+    expect(smb, contains('autofocus: !isTvMode(context)'));
+  });
+
   test('Android parses the MP4 covr atom as a cover-art fallback', () {
     final kt = read('android/app/src/main/kotlin/com/dreamplayer/app/FileBrowser.kt');
     expect(kt, contains('private fun mp4CovrArt(filePath: String): ByteArray?'));

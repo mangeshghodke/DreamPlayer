@@ -173,6 +173,8 @@ class TvFocusWrapState extends State<TvFocusWrap> {
         builder: (context) {
           final focused = Focus.of(context).hasFocus;
           final primary = Theme.of(context).colorScheme.primary;
+          // No focus RING (user decision 2026-11-30, matching Nova / Just
+          // Player / mpv-android): scale-up + soft tint only, no border/glow.
           return AnimatedScale(
             scale: focused ? 1.05 : 1.0,
             duration: const Duration(milliseconds: 150),
@@ -184,19 +186,6 @@ class TvFocusWrapState extends State<TvFocusWrap> {
                 color: focused
                     ? primary.withValues(alpha: 0.3)
                     : Colors.transparent,
-                border: Border.all(
-                  color: focused ? primary : Colors.transparent,
-                  width: 3,
-                ),
-                boxShadow: focused
-                    ? [
-                        BoxShadow(
-                          color: primary.withValues(alpha: 0.4),
-                          blurRadius: 12,
-                          spreadRadius: 2,
-                        ),
-                      ]
-                    : null,
               ),
               child: widget.child,
             ),

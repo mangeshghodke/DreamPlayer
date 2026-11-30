@@ -9142,7 +9142,7 @@ if (mounted) setState(_applySwipeValue);
             onPressed: ready ? _togglePlayPause : null,
             iconSize: inBottomBar ? 40 : 64,
             autofocus: true,
-            alwaysShowRing: !_isTv,
+            alwaysShowHighlight: !_isTv,
             icon: Icon(
               _completed
                   ? Icons.replay
@@ -10984,7 +10984,7 @@ if (mounted) setState(_applySwipeValue);
                         onPressed: !_backendReady ? null : _togglePlayPause,
                         iconSize: 72,
                         autofocus: true,
-                        alwaysShowRing: !_isTv,
+                        alwaysShowHighlight: !_isTv,
                         icon: Icon(
                           _completed
                               ? Icons.replay
@@ -12379,7 +12379,7 @@ class _TvControlButton extends StatefulWidget {
     this.color,
     this.autofocus = false,
     this.onFocusChange,
-    this.alwaysShowRing = false,
+    this.alwaysShowHighlight = false,
   });
 
   final Widget icon;
@@ -12393,7 +12393,7 @@ class _TvControlButton extends StatefulWidget {
   /// When true the button always renders its ring highlight (border + glow),
   /// even without keyboard/remote focus. Used for the center play/pause button
   /// on touch devices so the ring is visible without a D-pad.
-  final bool alwaysShowRing;
+  final bool alwaysShowHighlight;
 
   @override
   State<_TvControlButton> createState() => _TvControlButtonState();
@@ -12441,9 +12441,12 @@ class _TvControlButtonState extends State<_TvControlButton> {
       },
       child: Builder(
         builder: (context) {
-          final focused = (_node.hasFocus || widget.alwaysShowRing) && enabled;
+          final focused = (_node.hasFocus || widget.alwaysShowHighlight) && enabled;
           final primary = Theme.of(context).colorScheme.primary;
 
+          // No focus RING (user decision 2026-11-30, matching Nova / Just
+          // Player / mpv-android): just a scale-up + soft tint, so focus is
+          // visible without drawing a border over the video.
           return AnimatedScale(
             scale: focused ? 1.12 : 1.0,
             duration: const Duration(milliseconds: 150),
@@ -12454,19 +12457,6 @@ class _TvControlButtonState extends State<_TvControlButton> {
                 color: focused
                     ? primary.withValues(alpha: 0.35)
                     : Colors.transparent,
-                border: Border.all(
-                  color: focused ? primary : Colors.transparent,
-                  width: 3,
-                ),
-                boxShadow: focused
-                    ? [
-                        BoxShadow(
-                          color: primary.withValues(alpha: 0.35),
-                          blurRadius: 9,
-                          spreadRadius: 1,
-                        ),
-                      ]
-                    : null,
               ),
               child: IconButton(
                 onPressed: widget.onPressed,

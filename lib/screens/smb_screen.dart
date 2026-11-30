@@ -28,6 +28,7 @@ import '../widgets/season_progress_ring.dart';
 import '../widgets/server_form_kit.dart';
 import '../widgets/tv_overscan.dart';
 import '../widgets/tv_text_field.dart';
+import '../utils/tv_helper.dart';
 import '../widgets/episode_row.dart';
 import '../widgets/tv_tile.dart';
 import 'tmd_details_screen.dart';
@@ -2566,9 +2567,11 @@ class _SearchDialogState extends State<_SearchDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            // TvTextField on TV so the D-pad can select the field and OK opens
+            // the IME (a plain autofocus TextField traps the arrows on TV).
+            TvTextField(
               controller: _controller,
-              autofocus: true,
+              autofocus: !isTvMode(context),
               onSubmitted: (_) => _search(),
               decoration: const InputDecoration(
                 hintText: 'Search title',

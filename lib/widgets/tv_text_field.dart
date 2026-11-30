@@ -107,6 +107,7 @@ class _TvTextFieldState extends State<TvTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final tv = isTvMode(context);
     final field = TextField(
       controller: widget.controller,
       focusNode: _innerNode,
@@ -114,7 +115,11 @@ class _TvTextFieldState extends State<TvTextField> {
       keyboardType: widget.keyboardType,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted,
-      autofocus: widget.autofocus,
+      // On TV, autofocus must go to the OUTER D-pad node, not the inner
+      // TextField - otherwise the Leanback IME opens on dialog entry and
+      // swallows the arrow keys (username/password fields on the SMB/Jellyfin
+      // dialogs became un-navigable, Discord report 2026-11-30).
+      autofocus: widget.autofocus && !tv,
       textInputAction: widget.textInputAction,
       autofillHints: widget.autofillHints,
       autocorrect: widget.autocorrect,
@@ -122,13 +127,15 @@ class _TvTextFieldState extends State<TvTextField> {
       decoration: widget.decoration,
     );
 
-    if (!isTvMode(context)) return field;
+    if (!tv) return field;
 
     final focused = _focused;
     final scheme = Theme.of(context).colorScheme;
     return Focus(
       focusNode: _outerNode,
+      autofocus: widget.autofocus,
       onKeyEvent: _onOuterKey,
+      // No focus ring (user decision 2026-11-30): tint + scale only.
       child: AnimatedScale(
         scale: focused ? 1.03 : 1.0,
         duration: const Duration(milliseconds: 150),
@@ -138,20 +145,7 @@ class _TvTextFieldState extends State<TvTextField> {
             color: focused
                 ? scheme.primary.withValues(alpha: 0.15)
                 : Colors.transparent,
-            border: Border.all(
-              color: focused ? scheme.primary : Colors.transparent,
-              width: 3,
-            ),
             borderRadius: BorderRadius.circular(10),
-            boxShadow: focused
-                ? [
-                    BoxShadow(
-                      color: scheme.primary.withValues(alpha: 0.4),
-                      blurRadius: 12,
-                      spreadRadius: 2,
-                    ),
-                  ]
-                : null,
           ),
           child: field,
         ),
