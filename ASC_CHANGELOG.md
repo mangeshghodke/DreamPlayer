@@ -16,6 +16,7 @@ that copying a block for App Store Connect can never pick up a stray note:
 
 | Version | Build | Characters (limit 4000) |
 |---|---|---|
+| 0.5.9 | 10 | 488 |
 | 0.5.9 | 2 | 2874 |
 | 0.5.9 | 1 | 1346 |
 | 0.5.8 | 15 | 732 |
@@ -30,6 +31,16 @@ that copying a block for App Store Connect can never pick up a stray note:
 A count is the length of the text you would paste - the block from its "New:"
 or "Fixed:" line down to its last character, including the final newline - so
 it can be reproduced with a plain character count after any edit.
+
+---
+
+## 0.5.9 (build 10)
+
+Fixed:
+• Playing a music file from a network share (SMB) no longer crashes the app.
+• Embedded cover art now appears on the player's disc for FLAC and other music files played from a network share - previously only some formats showed art.
+• Song title, artist and album now appear for MP4/M4A music files played from a network share - previously only the file name was shown.
+• The app no longer freezes briefly at launch when the library contains many music files from a network share.
 
 ---
 
