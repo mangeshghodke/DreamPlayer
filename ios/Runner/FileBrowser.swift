@@ -648,11 +648,40 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
             let rawKeys = [item.key as? String, item.commonKey?.rawValue, item.identifier?.rawValue]
                 .compactMap { $0 }.map { $0.lowercased() }
             SBMLog.log("artworkFromAsset: item key=\(item.key.map { "\($0)" } ?? "nil") rawKeys=\(rawKeys) dataLen=\(item.dataValue?.count ?? -1)")
-            if rawKeys.contains("covr") || rawKeys.contains("itsk") {
-                if let data = item.dataValue, !data.isEmpty { return data }
-            }
+            let isArtwork = rawKeys.contains("covr") || rawKeys.contains("itsk")
+                || rawKeys.contains("artwork") || rawKeys.contains("picture")
+                || rawKeys.contains("metadata_block_picture") || rawKeys.contains("cover_art")
+            guard isArtwork, let data = item.dataValue, !data.isEmpty else { continue }
+            // MP4/M4A covr is usually raw JPEG/PNG - UIImage decodes it directly.
+            if UIImage(data: data) != nil { return data }
+            // FLAC's METADATA_BLOCK_PICTURE carries a header before the image;
+            // parse it to extract just the picture data (same layout as
+            // AudioFileTags.parseFlac case 6).
+            if let picture = flacPictureImageData(data) { return picture }
         }
         return nil
+    }
+
+    /// Extract the raw image bytes from a FLAC METADATA_BLOCK_PICTURE block
+    /// (all big-endian: picture type, MIME length+string, description length+
+    /// string, 16 px/color fields, picture data length, picture data).
+    private func flacPictureImageData(_ block: Data) -> Data? {
+        let b = [UInt8](block)
+        var q = 0
+        guard q + 4 <= b.count else { return nil }   // picture type
+        q += 4
+        guard q + 4 <= b.count else { return nil }
+        let mimeLen = (Int(b[q]) << 24) | (Int(b[q+1]) << 16) | (Int(b[q+2]) << 8) | Int(b[q+3]); q += 4
+        guard q + mimeLen <= b.count else { return nil }
+        q += mimeLen                                  // MIME string
+        guard q + 4 <= b.count else { return nil }
+        let descLen = (Int(b[q]) << 24) | (Int(b[q+1]) << 16) | (Int(b[q+2]) << 8) | Int(b[q+3]); q += 4 + descLen
+        guard q + 16 <= b.count else { return nil }
+        q += 16                                       // width, height, depth, colors
+        guard q + 4 <= b.count else { return nil }
+        let dataLen = (Int(b[q]) << 24) | (Int(b[q+1]) << 16) | (Int(b[q+2]) << 8) | Int(b[q+3]); q += 4
+        guard dataLen > 0, q + dataLen <= b.count else { return nil }
+        return Data(b[q..<(q + dataLen)])
     }
 
     private func smbArtwork(smbUri: String, resumeKey: String?) async -> Data? {

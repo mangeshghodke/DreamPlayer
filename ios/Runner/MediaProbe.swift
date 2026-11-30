@@ -569,16 +569,20 @@ final class MediaProbe: NSObject {
         for item in metaItems + commonItems {
             let rawKeys = [item.key as? String, item.commonKey?.rawValue, item.identifier?.rawValue]
                 .compactMap { $0 }.map { $0.lowercased() }
+            // commonKey rawValue ("title"/"artist"/"album") is what AVFoundation
+            // reports for MP4/M4A iTunes tags on iOS 27; the fourCC keys
+            // ("©nam"/"tit2") cover ID3/other containers. Match both.
+            let commonKeyRaw = item.commonKey?.rawValue ?? ""
             let value = (try? await item.load(.stringValue)) ?? (item.value as? String)
             SBMLog.log("probeAsset: item key=\(item.key.map { "\($0)" } ?? "nil") rawKeys=\(rawKeys) strLen=\(value?.count ?? -1) dataLen=\(item.dataValue?.count ?? -1)")
             guard let value, !value.isEmpty else { continue }
-            if rawKeys.contains("©nam") || rawKeys.contains("tit2") {
+            if commonKeyRaw == "title" || rawKeys.contains("©nam") || rawKeys.contains("tit2") {
                 out["audioTitle"] = value
-            } else if rawKeys.contains("©art") || rawKeys.contains("tpe1") {
+            } else if commonKeyRaw == "artist" || rawKeys.contains("©art") || rawKeys.contains("tpe1") {
                 out["audioArtist"] = value
-            } else if rawKeys.contains("©alb") || rawKeys.contains("talb") {
+            } else if commonKeyRaw == "album" || rawKeys.contains("©alb") || rawKeys.contains("talb") {
                 out["audioAlbum"] = value
-            } else if rawKeys.contains("©lyr") || rawKeys.contains("uslt") {
+            } else if commonKeyRaw == "lyrics" || rawKeys.contains("©lyr") || rawKeys.contains("uslt") {
                 out["audioLyrics"] = value
             }
         }
@@ -711,15 +715,21 @@ enum AudioFileTags {
                 }
             case 4: // VORBIS_COMMENT (little-endian)
                 parseVorbisComment(b, data, len, &p)
-            case 6: // PICTURE
-                var q = data + 4
-                let mimeLen = leInt(b, data)
-                q += mimeLen
-                if q + 4 > data + len { break }
-                let descLen = leInt(b, q); q += 4 + descLen
+            case 6: // PICTURE (all big-endian)
+                // data[0..<4] = picture type, data[4..<8] = MIME length, ...
+                var q = data
+                guard q + 4 <= data + len else { break } // picture type
+                q += 4
+                guard q + 4 <= data + len else { break }
+                let mimeLen = beInt(b, q); q += 4
+                guard q + mimeLen <= data + len else { break }
+                q += mimeLen // MIME string
+                guard q + 4 <= data + len else { break }
+                let descLen = beInt(b, q); q += 4 + descLen
+                guard q + 16 <= data + len else { break }
                 q += 16 // width, height, depth, colors
-                if q + 4 > data + len { break }
-                let dataLen = leInt(b, q); q += 4
+                guard q + 4 <= data + len else { break }
+                let dataLen = beInt(b, q); q += 4
                 if dataLen > 0 && q + dataLen <= data + len {
                     p.artwork = Data(b[q..<(q + dataLen)])
                 }

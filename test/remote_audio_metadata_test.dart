@@ -141,6 +141,20 @@ void main() {
       final mp = File('ios/Runner/MediaProbe.swift').readAsStringSync();
       expect(mp.contains('Task.detached'), isTrue);
       expect(fb.contains('Task.detached'), isTrue);
+      // 2026-11-30 artwork/title: FLAC PICTURE block parsing was broken
+      // (read MIME length from wrong offset, little-endian instead of big-endian)
+      expect(mp.contains('case 6: // PICTURE (all big-endian)'), isTrue);
+      expect(mp.contains('let mimeLen = beInt(b, q); q += 4'), isTrue);
+      expect(mp.contains('let dataLen = beInt(b, q); q += 4'), isTrue);
+      // m4a tags via AVAsset commonMetadata: match commonKey rawValue ("title"/"artist"/"album")
+      expect(mp.contains('commonKeyRaw == "title"'), isTrue);
+      expect(mp.contains('commonKeyRaw == "artist"'), isTrue);
+      expect(mp.contains('commonKeyRaw == "album"'), isTrue);
+      // artworkFromAsset: broader artwork keys + FLAC PICTURE block parsing
+      expect(fb.contains('rawKeys.contains("picture")'), isTrue);
+      expect(fb.contains('rawKeys.contains("metadata_block_picture")'), isTrue);
+      expect(fb.contains('private func flacPictureImageData'), isTrue);
+      expect(fb.contains('UIImage(data: data) != nil'), isTrue);
       expect(src.contains('fetchHeadTailToTemp'), isTrue);
       // same uri-vs-path shadowing fix as getThumbnail (2026-11-28: no tags on
       // iPad for SMB audio because the dreamplayersmb:// uri hid the smb:// path).
