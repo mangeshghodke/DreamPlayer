@@ -1486,13 +1486,60 @@ final class SMBBridge: NSObject {
         tailBytes: Int = 4 * 1024 * 1024
     ) -> URL? {
         guard let playback = openFromSmbUri(smbUri, serverId: serverId) else { return nil }
+        let name = smbUri.split(separator: "/").last.map(String.init) ?? "file"
+        return writeHeadTailTemp(playback: playback, fileName: name, headBytes: headBytes, tailBytes: tailBytes)
+    }
+
+    /// Head+tail fetch keyed on the resumeKey (`smb:<serverId>/<share>/<path>`),
+    /// which is unambiguous - the stored `smb://` path is share-first
+    /// (`smb://<share>/<path>`, no host), and `openFromSmbUri` expects
+    /// `smb://<host>/<share>/<path>`, so parsing the bare uri mis-reads the share
+    /// as the host and the fetch failed (no tags/artwork on iPad for SMB files,
+    /// user report 2026-11-30, traced via smb_debug.log). The resumeKey carries
+    /// the server id, so parse it directly.
+    func fetchHeadTailToTemp(
+        resumeKey: String,
+        headBytes: Int = 8 * 1024 * 1024,
+        tailBytes: Int = 4 * 1024 * 1024
+    ) -> URL? {
+        guard resumeKey.hasPrefix("smb:") else { return nil }
+        let rest = resumeKey.dropFirst(4) // after "smb:"
+        let parts = rest.split(separator: "/", maxSplits: 2, omittingEmptySubsequences: false)
+        guard parts.count == 3 else {
+            SBMLog.log("fetchHeadTailToTemp(resumeKey): expected smb:id/share/path, got \(SBMLog.redact(resumeKey))")
+            return nil
+        }
+        let serverId = String(parts[0])
+        let share = String(parts[1])
+        let path = String(parts[2])
+        let name = path.split(separator: "/").last.map(String.init) ?? "file"
+        loadServersIfNeeded()
+        lock.lock()
+        let server = servers[serverId]
+        lock.unlock()
+        guard let server else {
+            SBMLog.log("fetchHeadTailToTemp(resumeKey): no saved server id=\(serverId)")
+            return nil
+        }
+        guard let playback = open(server: server, share: share, path: path, started: Date(), tag: "headtail") else { return nil }
+        SBMLog.log("fetchHeadTailToTemp(resumeKey): server=\(serverId) share=\(share) path=\(SBMLog.redact(path))")
+        return writeHeadTailTemp(playback: playback, fileName: name, headBytes: headBytes, tailBytes: tailBytes)
+    }
+
+    /// Writes the head+tail of [playback] into a sparse temp file (original
+    /// extension kept so the probe dispatches on the right container parser).
+    private func writeHeadTailTemp(
+        playback: SMBPlayback,
+        fileName: String,
+        headBytes: Int,
+        tailBytes: Int
+    ) -> URL? {
         defer { playback.close() }
         let file = playback.libsmb2File
         let size = file.fileSize
         guard size > 0 else { return nil }
-        let name = smbUri.split(separator: "/").last.map(String.init) ?? "file"
-        let dot = name.lastIndex(of: ".")
-        let ext = (dot != nil && dot! < name.index(before: name.endIndex)) ? String(name[name.index(after: dot!)...]) : ""
+        let dot = fileName.lastIndex(of: ".")
+        let ext = (dot != nil && dot! < fileName.index(before: fileName.endIndex)) ? String(fileName[fileName.index(after: dot!)...]) : ""
         let tmp = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("dp_headtail_\(UUID().uuidString)\(ext.isEmpty ? "" : ".\(ext)")")
         guard FileManager.default.createFile(atPath: tmp.path, contents: nil) else { return nil }

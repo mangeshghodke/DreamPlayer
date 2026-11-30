@@ -429,14 +429,23 @@ final class MediaProbe: NSObject {
     }
 
     private func probeSmb(uri: String, resumeKey: String?) async -> [String: Any] {
-        let serverId: String? = {
-            guard let k = resumeKey, k.hasPrefix("smb:") else { return nil }
-            let first = k.dropFirst(4).split(separator: "/").first
-            return (first == nil || first!.isEmpty) ? nil : String(first!)
+        // Prefer the resumeKey (smb:<id>/<share>/<path>) - unambiguous. The bare
+        // smb:// path is share-first (no host) and openFromSmbUri expects
+        // host-first, so the uri-based fetch mis-parsed and returned nil
+        // (no tags on iPad for SMB files, 2026-11-30 log trace).
+        let tmp: URL? = {
+            if let rk = resumeKey, rk.hasPrefix("smb:") {
+                return SMBBridge.shared.fetchHeadTailToTemp(resumeKey: rk)
+            }
+            let serverId: String? = {
+                guard let k = resumeKey, k.hasPrefix("smb:") else { return nil }
+                let first = k.dropFirst(4).split(separator: "/").first
+                return (first == nil || first!.isEmpty) ? nil : String(first!)
+            }()
+            return SMBBridge.shared.fetchHeadTailToTemp(smbUri: uri, serverId: serverId)
         }()
-        guard let tmp = SMBBridge.shared.fetchHeadTailToTemp(smbUri: uri, serverId: serverId) else {
-            return [:]
-        }
+        SBMLog.log("probeSmb: resumeKey=\(SBMLog.redact(resumeKey)) tmp=\(tmp != nil)")
+        guard let tmp else { return [:] }
         defer { try? FileManager.default.removeItem(at: tmp) }
         return await probeLocal(filePath: tmp.path)
     }

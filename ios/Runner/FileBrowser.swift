@@ -653,14 +653,23 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
     }
 
     private func smbArtwork(smbUri: String, resumeKey: String?) async -> Data? {
-        let serverId: String? = {
-            guard let k = resumeKey, k.hasPrefix("smb:") else { return nil }
-            let first = k.dropFirst(4).split(separator: "/").first
-            return (first == nil || first!.isEmpty) ? nil : String(first!)
+        // Prefer the resumeKey (smb:<id>/<share>/<path>) - the bare smb:// path
+        // is share-first and openFromSmbUri expects host-first, so the uri-based
+        // fetch mis-parsed and returned nil (no cover art on iPad for SMB files,
+        // 2026-11-30 log trace).
+        let tmp: URL? = {
+            if let rk = resumeKey, rk.hasPrefix("smb:") {
+                return SMBBridge.shared.fetchHeadTailToTemp(resumeKey: rk)
+            }
+            let serverId: String? = {
+                guard let k = resumeKey, k.hasPrefix("smb:") else { return nil }
+                let first = k.dropFirst(4).split(separator: "/").first
+                return (first == nil || first!.isEmpty) ? nil : String(first!)
+            }()
+            return SMBBridge.shared.fetchHeadTailToTemp(smbUri: smbUri, serverId: serverId)
         }()
-        guard let tmp = SMBBridge.shared.fetchHeadTailToTemp(smbUri: smbUri, serverId: serverId) else {
-            return nil
-        }
+        SBMLog.log("smbArtwork: resumeKey=\(SBMLog.redact(resumeKey)) tmp=\(tmp != nil)")
+        guard let tmp else { return nil }
         defer { try? FileManager.default.removeItem(at: tmp) }
         if let data = await artworkFromAsset(AVURLAsset(url: tmp)) { return data }
         if AudioFileTags.isSupported(tmp.path) {

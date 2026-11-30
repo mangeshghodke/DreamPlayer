@@ -116,6 +116,16 @@ void main() {
     test('iOS MediaProbe probes smb:// through a libsmb2 head+tail temp file', () {
       final src = File('ios/Runner/MediaProbe.swift').readAsStringSync();
       expect(src.contains('probeSmb'), isTrue);
+      // 2026-11-30: SMB head+tail fetch must key on the resumeKey
+      // (smb:<id>/<share>/<path>); the bare smb:// path is share-first and
+      // openFromSmbUri expects host-first, so the uri-based fetch mis-parsed
+      // and returned nil (no tags/art on iPad SMB - traced in smb_debug.log).
+      expect(src.contains('fetchHeadTailToTemp(resumeKey: rk)'), isTrue);
+      final bridge = File('ios/Runner/SMBBridge.swift').readAsStringSync();
+      expect(bridge.contains('func fetchHeadTailToTemp(\n        resumeKey: String,'), isTrue);
+      expect(bridge.contains('writeHeadTailTemp(playback: playback'), isTrue);
+      final fb = File('ios/Runner/FileBrowser.swift').readAsStringSync();
+      expect(fb.contains('fetchHeadTailToTemp(resumeKey: rk)'), isTrue);
       expect(src.contains('fetchHeadTailToTemp'), isTrue);
       // same uri-vs-path shadowing fix as getThumbnail (2026-11-28: no tags on
       // iPad for SMB audio because the dreamplayersmb:// uri hid the smb:// path).
