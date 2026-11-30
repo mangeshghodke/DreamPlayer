@@ -9,9 +9,11 @@ import '../services/series_grouping.dart';
 import '../services/tmdb_client.dart';
 import '../utils/display_title.dart';
 import '../utils/search_match.dart';
+import '../utils/media_extensions.dart';
 import '../widgets/library_list_row.dart';
 import '../widgets/tv_overscan.dart';
 import 'movie_group_screen.dart';
+import 'player_screen.dart';
 import 'series_seasons_screen.dart';
 import 'tmd_details_screen.dart';
 
@@ -257,6 +259,12 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
             duration: Duration(seconds: 3),
           ),
         );
+        return;
+      }
+      final name = video.path ?? video.uri ?? video.title;
+      if (isAudioFile(name)) {
+        // Audio taps play immediately - no TMDB details flash.
+        await Navigator.of(context).push(PlayerScreen.route(video: video));
         return;
       }
       await Navigator.of(context).push(

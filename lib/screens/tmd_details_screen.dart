@@ -1502,10 +1502,12 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
   /// continuous.
   PlayEngine _resolveEngine({PlayEngine? engine, bool fromBeginning = false}) {
     if (engine != null) return engine;
-    // Audio always plays on Media3: Media3 has proper IEC61937 AudioTrack
-    // passthrough (Dolby Atmos / AC3 / DTS bitstream to HDMI) which mpv's
-    // bundled libmpv on Android (`ao=audiotrack`, PCM-only) cannot do.
-    // iOS has no mpv and keeps AetherEngine (= Media3 on this codebase).
+    // Audio plays on Media3 by default (proper IEC61937 passthrough), but the
+    // user's default engine is honored: MPV gives byte-offset seeking on
+    // unseekable containers (fragmented m4a without sidx) but PCM-only audio.
+    if (_isAudioEntry && _defaultEngine == DefaultEngine.mpv) {
+      return PlayEngine.mpv;
+    }
     if (_isAudioEntry) {
       return PlayEngine.media3;
     }
@@ -1606,7 +1608,8 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
       Platform.isAndroid &&
       _isAudioEntry &&
       (_defaultEngine == DefaultEngine.media3 ||
-          _defaultEngine == DefaultEngine.ask);
+          _defaultEngine == DefaultEngine.ask ||
+          _defaultEngine == DefaultEngine.mpv);
 
   /// Suffix shown on the Play button when a specific engine is the default.
   String get _engineSuffix => switch (_defaultEngine) {

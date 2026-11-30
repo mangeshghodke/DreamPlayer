@@ -43,6 +43,7 @@ import 'library_search_screen.dart';
 import 'series_seasons_screen.dart';
 import '../widgets/tv_overscan.dart';
 import '../widgets/video_card.dart';
+import '../utils/media_extensions.dart';
 import '../utils/tv_helper.dart';
 import 'file_browser_screen.dart';
 import 'jellyfin_screen.dart';
@@ -237,26 +238,46 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Future<void> _openTmdDetails(LibraryVideo v) async {
-    if (!mounted) return;
-    // Open the details page first; Play launches the player from there.
-    final video = v.toVideoItem();
-    // One film, one identity key. A library file card and the continue-watching
-    // entry are two views of the same file, so they must resolve to the same key
-    // or an artwork pick made on one never appears on the other.
-    final card = _matchingLibraryFileCard(video);
+  /// Opens a video/audio file. Audio files skip the TMDB details page and go
+  /// straight to the player (no details-screen flash, 2026-11-30). Video files
+  /// open the details page first; Play launches the player from there.
+  Future<void> _openVideoOrAudio(
+    VideoItem video, {
+    String? parentMetadataKey,
+    List<String>? inheritArtworkFrom,
+  }) async {
+    final name = video.path ?? video.uri ?? video.title;
+    if (isAudioFile(name)) {
+      // Audio taps play immediately - no TMDB details flash.
+      await Navigator.of(context).push(PlayerScreen.route(video: video));
+      await _loadLibrary();
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => TmdDetailsScreen(
           video: video,
-          parentMetadataKey: card?.metadataKey,
-          inheritArtworkFrom:
-              _artworkAncestorKeys(_folders, video.path ?? video.uri),
+          parentMetadataKey: parentMetadataKey,
+          inheritArtworkFrom: inheritArtworkFrom ?? const [],
         ),
       ),
     );
     // A play may have moved the resume position - refresh on return.
     await _loadLibrary();
+  }
+
+  Future<void> _openTmdDetails(LibraryVideo v) async {
+    if (!mounted) return;
+    final video = v.toVideoItem();
+    // One film, one identity key. A library file card and the continue-watching
+    // entry are two views of the same file, so they must resolve to the same key
+    // or an artwork pick made on one never appears on the other.
+    final card = _matchingLibraryFileCard(video);
+    await _openVideoOrAudio(
+      video,
+      parentMetadataKey: card?.metadataKey,
+      inheritArtworkFrom: _artworkAncestorKeys(_folders, video.path ?? video.uri),
+    );
   }
 
   Future<void> _showTrialIntroIfNeeded() async {
@@ -1120,14 +1141,7 @@ class _HomeScreenState extends State<HomeScreen>
       );
       return;
     }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TmdDetailsScreen(
-          video: video,
-          parentMetadataKey: metadataKey,
-        ),
-      ),
-    );
+    await _openVideoOrAudio(video, parentMetadataKey: metadataKey);
   }
 
   Future<void> _removeFolder(LibraryFolder folder) async {
@@ -1550,12 +1564,9 @@ class _HomeScreenState extends State<HomeScreen>
     if (!mounted) return;
     final restored = await _restoreJellyfinSource(video);
     if (!mounted) return;
-    // Open the details page first; Play launches the player from there.
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => TmdDetailsScreen(video: restored),
-      ),
-    );
+    // Audio files go straight to the player (no TMDB details flash);
+    // video files open the details page first.
+    await _openVideoOrAudio(restored);
     // Resume positions may have changed while playing - refresh on return.
     await _loadLibrary();
     // Scroll back to the top so the app-bar title and section heading are
