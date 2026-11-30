@@ -60,6 +60,11 @@ class _VinylDiscState extends State<VinylDisc>
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
+    // Decode the cover art at the PHYSICAL render size (logical size x DPR) -
+    // capping cacheWidth/Height at logical `size` made the art decode at 1/DPR
+    // and look low-quality on hi-DPI screens (Discord report 2026-11-30).
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final px = (size * dpr).ceil();
     return SizedBox(
       width: size,
       height: size,
@@ -69,8 +74,9 @@ class _VinylDiscState extends State<VinylDisc>
         // ONCE into a layer; the per-frame rotation then only transforms that
         // layer instead of re-decoding/re-rasterizing the image every frame -
         // without it the spin is laggy on debug builds and low-end boxes
-        // (Discord report 2026-11-30). cacheWidth/Height cap the decode to
-        // the on-screen disc size so a huge embedded JPEG isn't decoded full.
+        // (Discord report 2026-11-30). cacheWidth/Height cap the decode to the
+        // on-screen disc size (in physical pixels) so a huge embedded JPEG
+        // isn't decoded full-res but still renders crisp.
         child: RepaintBoundary(
           child: Stack(
             fit: StackFit.expand,
@@ -81,8 +87,8 @@ class _VinylDiscState extends State<VinylDisc>
                         widget.artBytes!,
                         fit: BoxFit.cover,
                         gaplessPlayback: true,
-                        cacheWidth: size.ceil(),
-                        cacheHeight: size.ceil(),
+                        cacheWidth: px,
+                        cacheHeight: px,
                         errorBuilder: (_, _, _) => const _VinylPainter(),
                       )
                     : const _VinylPainter(),

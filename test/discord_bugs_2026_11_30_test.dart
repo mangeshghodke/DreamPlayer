@@ -55,8 +55,11 @@ void main() {
   test('vinyl disc is rasterized once (RepaintBoundary) and image decode capped', () {
     final s = read('lib/widgets/vinyl_disc.dart');
     expect(s, contains('RepaintBoundary'));
-    expect(s, contains('cacheWidth: size.ceil()'));
-    expect(s, contains('cacheHeight: size.ceil()'));
+    // decode at PHYSICAL render size (logical x DPR), else art is low-quality
+    // on hi-DPI screens (Discord report 2026-11-30)
+    expect(s, contains('MediaQuery.devicePixelRatioOf(context)'));
+    expect(s, contains('cacheWidth: px'));
+    expect(s, contains('final px = (size * dpr).ceil();'));
     // still spins via its own AnimationController
     expect(s, contains('RotationTransition'));
     expect(s, contains('_controller.repeat()'));

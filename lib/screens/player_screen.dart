@@ -10649,6 +10649,7 @@ if (mounted) setState(_applySwipeValue);
                 child: Builder(
                   builder: (context) {
                     final mq = MediaQuery.sizeOf(context);
+                    final dpr = MediaQuery.devicePixelRatioOf(context);
                     final landscape = mq.width > mq.height;
                     // Disc/art is BIGGER in portrait and shifted slightly up
                     // (user request 2026-11-29).
@@ -10689,6 +10690,8 @@ if (mounted) setState(_applySwipeValue);
                               height: discSize,
                               fit: BoxFit.cover,
                               gaplessPlayback: true,
+                              cacheWidth: (discSize * dpr).ceil(),
+                              cacheHeight: (discSize * dpr).ceil(),
                               errorBuilder: (_, _, _) => VinylDisc(
                                 spinning: _playing && !_buffering,
                                 artBytes: null,
