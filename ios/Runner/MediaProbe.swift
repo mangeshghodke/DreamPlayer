@@ -381,14 +381,24 @@ final class MediaProbe: NSObject {
             let uri = args["uri"] as? String
             let headers = args["headers"] as? [String: String] ?? [:]
             let resumeKey = args["resumeKey"] as? String
-            Task { result(await self.probe(path: path, uri: uri, headers: headers, resumeKey: resumeKey)) }
+            // Task.detached: the SMB branch blocks in open() (done.wait()) while
+            // connecting - running that on the main actor froze launch when the
+            // home screen fanned out thumbnail probes (app "wouldn't open",
+            // 2026-11-30). Result is marshalled back to the main actor.
+            Task.detached {
+                let r = await self.probe(path: path, uri: uri, headers: headers, resumeKey: resumeKey)
+                await MainActor.run { result(r) }
+            }
         case "probeFile":
             guard let args = call.arguments as? [String: Any],
                   let filePath = args["filePath"] as? String else {
                 result(FlutterError(code: "bad_args", message: nil, details: nil))
                 return
             }
-            Task { result(await self.probeLocal(filePath: filePath)) }
+            Task.detached {
+                let r = await self.probeLocal(filePath: filePath)
+                await MainActor.run { result(r) }
+            }
         default:
             result(FlutterMethodNotImplemented)
         }

@@ -132,17 +132,20 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
             let uri = args?["uri"] as? String
             let headers = args?["headers"] as? [String: String]
             let resumeKey = args?["resumeKey"] as? String
-            Task { [weak self] in
+            // Task.detached: the SMB branch blocks in open() (done.wait());
+            // running that on the main actor froze launch during the thumbnail
+            // fan-out (2026-11-30). Result marshalled back to the main actor.
+            Task.detached { [weak self] in
                 let data = await self?.embeddedArtwork(path: path, uri: uri, headers: headers, resumeKey: resumeKey)
-                Task { @MainActor in result(data) }
+                await MainActor.run { result(data) }
             }
         case "getThumbnailFile":
             // A local temp file holding a Dart-side head+tail download of a
             // remote source (ftp(s), self-signed https).
             let filePath = (call.arguments as? [String: Any])?["filePath"] as? String
-            Task { [weak self] in
+            Task.detached { [weak self] in
                 let data = await self?.embeddedArtwork(path: filePath, uri: nil, headers: nil, resumeKey: nil)
-                Task { @MainActor in result(data) }
+                await MainActor.run { result(data) }
             }
         case "removeBookmark":
             let bookmarkId = (call.arguments as? [String: Any])?["bookmarkId"] as? String

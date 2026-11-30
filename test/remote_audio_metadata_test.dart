@@ -126,6 +126,14 @@ void main() {
       expect(bridge.contains('writeHeadTailTemp(playback: playback'), isTrue);
       final fb = File('ios/Runner/FileBrowser.swift').readAsStringSync();
       expect(fb.contains('fetchHeadTailToTemp(resumeKey: rk)'), isTrue);
+      // 2026-11-30 crash-at-launch: head+tail fetch blocked the main actor
+      // (open() done.wait()) during the thumbnail fan-out. Handlers must run
+      // on Task.detached and the fetches are throttled by a semaphore.
+      expect(bridge.contains('headtailSlots = DispatchSemaphore(value: 2)'), isTrue);
+      expect(bridge.contains('headtailSlots.wait()'), isTrue);
+      final mp = File('ios/Runner/MediaProbe.swift').readAsStringSync();
+      expect(mp.contains('Task.detached'), isTrue);
+      expect(fb.contains('Task.detached'), isTrue);
       expect(src.contains('fetchHeadTailToTemp'), isTrue);
       // same uri-vs-path shadowing fix as getThumbnail (2026-11-28: no tags on
       // iPad for SMB audio because the dreamplayersmb:// uri hid the smb:// path).

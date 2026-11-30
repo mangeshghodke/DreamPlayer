@@ -63,6 +63,13 @@ final class SMBBridge: NSObject {
 
     /// Guards the mutable state below. Network work is awaited off this lock.
     private let lock = NSLock()
+    /// Caps concurrent head+tail metadata fetches. Each fetch opens its own
+    /// SMB session, and NAS per-user session limits are small - an unbounded
+    /// fan-out (the home screen probing every SMB row at once) exhausts them
+    /// and, because open() blocks in done.wait(), used to freeze the main
+    /// actor at launch (app "wouldn't open", 2026-11-30). Callers now run on
+    /// detached tasks, so this semaphore only throttles, never the main thread.
+    private let headtailSlots = DispatchSemaphore(value: 2)
     private var servers: [String: ServerMeta] = [:]
     private var listingCache: [ListingCacheKey: CachedListing] = [:]
     /// Live playback connections by token, so `closeShare` is exact.
@@ -1485,6 +1492,8 @@ final class SMBBridge: NSObject {
         headBytes: Int = 8 * 1024 * 1024,
         tailBytes: Int = 4 * 1024 * 1024
     ) -> URL? {
+        headtailSlots.wait()
+        defer { headtailSlots.signal() }
         guard let playback = openFromSmbUri(smbUri, serverId: serverId) else { return nil }
         let name = smbUri.split(separator: "/").last.map(String.init) ?? "file"
         return writeHeadTailTemp(playback: playback, fileName: name, headBytes: headBytes, tailBytes: tailBytes)
@@ -1521,6 +1530,8 @@ final class SMBBridge: NSObject {
             SBMLog.log("fetchHeadTailToTemp(resumeKey): no saved server id=\(serverId)")
             return nil
         }
+        headtailSlots.wait()
+        defer { headtailSlots.signal() }
         guard let playback = open(server: server, share: share, path: path, started: Date(), tag: "headtail") else { return nil }
         SBMLog.log("fetchHeadTailToTemp(resumeKey): server=\(serverId) share=\(share) path=\(SBMLog.redact(path))")
         return writeHeadTailTemp(playback: playback, fileName: name, headBytes: headBytes, tailBytes: tailBytes)
