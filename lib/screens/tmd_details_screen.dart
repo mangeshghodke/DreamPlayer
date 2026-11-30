@@ -11,6 +11,7 @@ import '../models/video_item.dart';
 import '../services/artwork_override.dart';
 import '../services/file_browser.dart';
 import '../services/ftp_client.dart';
+import '../services/metadata_check_store.dart';
 import 'artwork_picker_sheet.dart';
 import '../widgets/cached_image.dart';
 import '../widgets/collapsing_backdrop.dart';
@@ -36,6 +37,7 @@ import '../services/download_manager.dart';
 import '../services/entitlements.dart';
 import '../utils/codec_info.dart';
 import '../utils/file_info_extractor.dart';
+import '../utils/tv_helper.dart';
 import '../utils/storage_path.dart';
 import '../utils/season_group.dart' as sg;
 import '../widgets/season_progress_ring.dart';
@@ -309,8 +311,11 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
     // Audio files skip this screen entirely: tapping a song plays it
     // directly (user request 2026-11-28). TMDB resolves videos only, so the
     // details page would show no info for a song anyway (no baked API key).
-    // Movies and series still open here. The route is REPLACED so Back from
-    // the player returns to the browser, not to this blank page.
+    // Video files also skip it when "Check online metadata before playback"
+    // is OFF (Settings -> Metadata, Discord request 2026-11-30): play
+    // directly without waiting for the metadata lookup. The route is
+    // REPLACED so Back from the player returns to the browser, not to this
+    // blank page.
     if (widget.video != null && _isAudioEntry) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -319,6 +324,21 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
         );
       });
       return;
+    }
+    if (widget.video != null) {
+      // "Check online metadata before playback" OFF -> play the file
+      // directly, skipping this details page and its metadata lookup.
+      unawaited(() async {
+        final check = await MetadataCheckStore.load();
+        if (mounted && !check) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Navigator.of(context).pushReplacement(
+              PlayerScreen.route(video: widget.video!),
+            );
+          });
+        }
+      }());
     }
     unawaited(HideSpoilersStore.instance.load());
     _jellyfinInfo = widget.jellyfinInfo;
@@ -1667,6 +1687,13 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
   /// When the user previously played this video via mpv, the button is tinted
   /// and carries the "Resume from m:ss" label so the user knows which engine
   /// holds the saved playhead.
+  /// On TV, wrap a button in [TvFocusWrap] so the D-pad gets the focus ring and
+  /// reliable traversal (Discord report 2026-11-30: D-pad navigation broken
+  /// while selecting the playback engine). On touch devices the plain button.
+  Widget _tvWrap(Widget child) => isTvMode(context)
+      ? TvFocusWrap(margin: EdgeInsets.zero, child: child)
+      : child;
+
   List<Widget> _mpvButton({required Duration? resume}) {
     final hasResume = resume != null;
     final label = hasResume
@@ -1678,7 +1705,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
       Row(
         children: [
           Expanded(
-            child: hasResume
+            child: _tvWrap(hasResume
                 ? FilledButton.icon(
                     onPressed: () => _play(engine: PlayEngine.mpv),
                     style: FilledButton.styleFrom(
@@ -1696,7 +1723,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                     ),
                     icon: icon,
                     label: Text(label, overflow: TextOverflow.ellipsis),
-                  ),
+                  )),
           ),
           if (hasResume) ...[
             const SizedBox(width: 12),
@@ -2095,7 +2122,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: FilledButton.icon(
+                                  child: _tvWrap(FilledButton.icon(
                                     onPressed: _play,
                                     style: FilledButton.styleFrom(
                                       minimumSize: const Size.fromHeight(52),
@@ -2105,7 +2132,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                                       'Resume from ${_formatClock(bestResume)}$_engineSuffix',
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                  ),
+                                  )),
                                 ),
                                 const SizedBox(width: 12),
                                 Tooltip(
@@ -2123,14 +2150,14 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                               ],
                             ),
                           ] else ...[
-                            FilledButton.icon(
+                            _tvWrap(FilledButton.icon(
                               onPressed: _play,
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size.fromHeight(52),
                               ),
                               icon: const Icon(Icons.play_arrow),
                               label: Text('Play$_engineSuffix'),
-                            ),
+                            )),
                           ],
                           if (showMpvOption)
                             ..._mpvButton(resume: resumeMpv),
@@ -2154,14 +2181,14 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          FilledButton.icon(
+                          _tvWrap(FilledButton.icon(
                             onPressed: _play,
                             style: FilledButton.styleFrom(
                               minimumSize: const Size.fromHeight(52),
                             ),
                             icon: const Icon(Icons.play_arrow),
                             label: Text('Play$_engineSuffix'),
-                          ),
+                          )),
                           if (showMpvOption) ..._mpvButton(resume: null),
                           if (_isNetworkSource)
                             Padding(
@@ -2210,7 +2237,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: FilledButton.icon(
+                          child: _tvWrap(FilledButton.icon(
                             onPressed: _playFolderMovie,
                             style: FilledButton.styleFrom(
                               minimumSize: const Size.fromHeight(52),
@@ -2220,7 +2247,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                               'Resume from ${_formatClock(bestResume)}$_engineSuffix',
                               overflow: TextOverflow.ellipsis,
                             ),
-                          ),
+                          )),
                         ),
                         const SizedBox(width: 12),
                         Tooltip(
@@ -2238,28 +2265,28 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                       ],
                     )
                   else
-                    FilledButton.icon(
+                    _tvWrap(FilledButton.icon(
                       onPressed: _playFolderMovie,
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(52),
                       ),
                       icon: const Icon(Icons.play_arrow),
                       label: Text('Play$_engineSuffix'),
-                    ),
+                    )),
                 ],
               )
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FilledButton.icon(
+                  _tvWrap(FilledButton.icon(
                     onPressed: _playFolderMovie,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),
                     icon: const Icon(Icons.play_arrow),
                     label: Text('Play$_engineSuffix'),
-                  ),
+                  )),
                 ],
               ),
       ),

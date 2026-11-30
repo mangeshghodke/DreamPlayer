@@ -9865,6 +9865,15 @@ if (mounted) setState(_applySwipeValue);
               label: '${ahw ? 'HW' : 'SW'} (a decode)',
               color: const Color(0xFFFFB74D),
             ));
+          } else if (_liveAudioPassthrough) {
+            // Bitstream passthrough to the AVR: no decoder runs in-app, so
+            // there is no decoder name - show that explicitly instead of an
+            // empty slot (Discord report 2026-11-30: audio decoder badge
+            // missing when audio is sent to the home theatre).
+            chipLine2.add(const FormatChip(
+              label: 'Passthrough (a decode)',
+              color: Color(0xFFFFB74D),
+            ));
           }
         }
       }

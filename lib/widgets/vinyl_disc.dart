@@ -65,19 +65,28 @@ class _VinylDiscState extends State<VinylDisc>
       height: size,
       child: RotationTransition(
         turns: _controller,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ClipOval(
-              child: widget.artBytes != null
-                  ? Image.memory(
-                      widget.artBytes!,
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                      errorBuilder: (_, _, _) => const _VinylPainter(),
-                    )
-                  : const _VinylPainter(),
-            ),
+        // RepaintBoundary rasterizes the disc (incl. the cover-art image)
+        // ONCE into a layer; the per-frame rotation then only transforms that
+        // layer instead of re-decoding/re-rasterizing the image every frame -
+        // without it the spin is laggy on debug builds and low-end boxes
+        // (Discord report 2026-11-30). cacheWidth/Height cap the decode to
+        // the on-screen disc size so a huge embedded JPEG isn't decoded full.
+        child: RepaintBoundary(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ClipOval(
+                child: widget.artBytes != null
+                    ? Image.memory(
+                        widget.artBytes!,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                        cacheWidth: size.ceil(),
+                        cacheHeight: size.ceil(),
+                        errorBuilder: (_, _, _) => const _VinylPainter(),
+                      )
+                    : const _VinylPainter(),
+              ),
             // Spindle hole + center label ring, drawn over the art so a
             // cover image still reads as a record.
             Center(
@@ -104,6 +113,7 @@ class _VinylDiscState extends State<VinylDisc>
               ),
             ),
           ],
+          ),
         ),
       ),
     );

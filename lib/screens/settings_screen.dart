@@ -28,6 +28,7 @@ import '../services/introdb_client.dart';
 import '../services/ios_upscale_store.dart';
 import '../l10n/app_localizations.dart';
 import '../services/language_service.dart';
+import '../services/metadata_check_store.dart';
 import '../services/metadata_provider_adapter.dart';
 import '../services/opensubtitles_client.dart';
 import '../services/spatial_audio_store.dart';
@@ -126,6 +127,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _theTvdbPin = '';
   bool _theTvdbFallback = true;
   MetadataProviderChoice _metadataProvider = MetadataProviderChoice.tmdb;
+  bool _metadataCheck = true;
   String? _theTvdbStorageError;
   bool _includeAdult = false;
   bool _avdbEnabled = false;
@@ -169,6 +171,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _loadAutoExpandFolders();
     _loadAutoCheckUpdates();
     _loadIosUpscaleSupport();
+    _loadMetadataCheck();
+  }
+
+  Future<void> _loadMetadataCheck() async {
+    final v = await MetadataCheckStore.load();
+    if (mounted) setState(() => _metadataCheck = v);
   }
 
   Future<void> _loadOtherVideos() async {
@@ -2169,6 +2177,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: Text(AppLocalizations.of(context).settingsMetadata),
               childrenPadding: const EdgeInsets.only(bottom: 8),
               children: [
+                 // Check metadata before playback (Discord request 2026-11-30):
+                 // OFF = tapping a video file plays it directly, skipping the
+                 // online metadata lookup (poster/title/details page).
+                 SwitchListTile(
+                   secondary: const Icon(Icons.bolt_outlined),
+                   title: const Text('Check online metadata before playback'),
+                   subtitle: const Text(
+                     'Off: play video files directly, without waiting for the '
+                     'metadata lookup (no poster/details page).',
+                   ),
+                   value: _metadataCheck,
+                   onChanged: (value) async {
+                     await MetadataCheckStore.save(value);
+                     if (mounted) setState(() => _metadataCheck = value);
+                   },
+                 ),
                  // Provider FIRST, then only that provider's credential.
                  //
                  // The selector used to sit below both key tiles, which made
