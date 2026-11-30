@@ -90,6 +90,7 @@ import '../widgets/airplay_button.dart';
 import '../widgets/format_chip.dart';
 import '../widgets/gesture_warning_pill.dart';
 import '../widgets/stats_hud.dart';
+import '../widgets/tv_mouse_pointer.dart';
 import '../widgets/vinyl_disc.dart';
 import '../utils/audio_format_info.dart';
 import '../services/lrclib_client.dart';
@@ -5559,6 +5560,8 @@ Future<void> _offerVc1Mpv() async {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     TmdService.instance.removeListener(_onTmdbChanged);
+    // Leaving the player: the remote pointer comes back on the screen below.
+    TvPointerController.instance.setVisible(true);
     _hideTimer?.cancel();
     _sleepTicker?.cancel();
     _swipeOverlayTimer?.cancel();
@@ -5641,6 +5644,12 @@ Future<void> _offerVc1Mpv() async {
   }
 
   /// Reveals the controls (and restarts the auto-hide countdown).
+  /// Keep the remote mouse pointer in step with the player controls: it hides
+  /// when the controls auto-hide during playback and reappears with them.
+  void _syncPointer() {
+    TvPointerController.instance.setVisible(_controlsVisible && !_inPip);
+  }
+
   void _showControls() {
     if (!mounted) return;
     // In picture-in-picture the floating window shows only the video.
@@ -5649,6 +5658,7 @@ Future<void> _offerVc1Mpv() async {
     if (!_controlsVisible) {
       setState(() => _controlsVisible = true);
     }
+    _syncPointer();
     _restartHideTimer();
     if (_isTv && !wasVisible) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -5671,6 +5681,7 @@ Future<void> _offerVc1Mpv() async {
           !_buffering &&
           !_dragging) {
         setState(() => _controlsVisible = false);
+        _syncPointer();
       }
     });
   }
@@ -5679,6 +5690,7 @@ Future<void> _offerVc1Mpv() async {
     if (_controlsVisible) {
       _hideTimer?.cancel();
       setState(() => _controlsVisible = false);
+      _syncPointer();
     } else {
       _showControls();
     }
@@ -10243,6 +10255,7 @@ if (mounted) setState(_applySwipeValue);
             } else if (key == LogicalKeyboardKey.goBack ||
                 key == LogicalKeyboardKey.escape) {
               setState(() => _controlsVisible = false);
+              _syncPointer();
               _restartHideTimer();
               return KeyEventResult.handled;
             }
@@ -10300,6 +10313,7 @@ if (mounted) setState(_applySwipeValue);
             // playing, then exit on a second press.
             if (_controlsVisible) {
               setState(() => _controlsVisible = false);
+              _syncPointer();
               _restartHideTimer();
               return KeyEventResult.handled;
             }

@@ -60,6 +60,8 @@ import '../services/accent_store.dart';
 import '../services/layout_store.dart';
 import '../services/hide_spoilers_store.dart';
 import '../services/keep_screen_on_store.dart';
+import '../services/mouse_pointer_store.dart';
+import '../widgets/tv_mouse_pointer.dart';
 import '../services/font_store.dart';
 import '../widgets/tv_tile.dart';
 import 'licenses_screen.dart';
@@ -80,6 +82,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _cleared = false;
   bool _passthrough = false;
   bool _swipeGestures = true;
+  bool _mousePointer = false;
   bool _mpvNormalizeDownmix = false;
   bool _pipEnabled = true;
 
@@ -149,6 +152,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _refreshDiskSize();
     _loadPassthrough();
     _loadSwipeGestures();
+    _loadMousePointer();
     _loadPipEnabled();
     _loadKeepScreenOn();
     _loadAutoPlayNext();
@@ -1036,6 +1040,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {}
   }
 
+  Future<void> _loadMousePointer() async {
+    await MousePointerStore.instance.load();
+    if (mounted) setState(() => _mousePointer = MousePointerStore.instance.enabled);
+  }
+
   Future<void> _loadPipEnabled() async {
     try {
       final enabled = await isPipEnabled();
@@ -1496,6 +1505,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       final prefs = await SharedPreferences.getInstance();
                       await prefs.setBool(kSwipeGesturesKey, value);
                       if (mounted) setState(() => _swipeGestures = value);
+                    },
+                  ),
+                if (isTv)
+                  SwitchListTile(
+                    secondary: const Icon(Icons.mouse_outlined),
+                    title: const Text('Mouse pointer (remote D-pad)'),
+                    subtitle: const Text(
+                      'Show a cursor you move with the remote D-pad and '
+                      'click with OK - for when D-pad focus is unreliable. '
+                      'On the player it hides with the auto-hiding controls.',
+                    ),
+                    value: _mousePointer,
+                    onChanged: (value) async {
+                      await MousePointerStore.instance.setEnabled(value);
+                      TvPointerController.instance.setEnabled(value);
+                      if (mounted) setState(() => _mousePointer = value);
                     },
                   ),
                 if (defaultTargetPlatform == TargetPlatform.android ||

@@ -72,10 +72,15 @@ class _TvTextFieldState extends State<TvTextField> {
 
   void _onInnerFocusChange() {
     // When the IME closes (back/Done), hand focus back to the outer glow node
-    // so D-pad navigation continues from this field.
+    // so D-pad navigation continues from this field. BUT only when focus did
+    // not move somewhere else on purpose (e.g. nextFocus to the next field):
+    // if another node already holds primary focus, do not steal it back.
     if (!_innerNode.hasFocus && !_outerNode.hasFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_innerNode.hasFocus && !_outerNode.hasFocus) {
+        if (mounted &&
+            !_innerNode.hasFocus &&
+            !_outerNode.hasFocus &&
+            FocusManager.instance.primaryFocus == null) {
           _outerNode.requestFocus();
         }
       });
@@ -90,6 +95,20 @@ class _TvTextFieldState extends State<TvTextField> {
     if (mounted) setState(() {});
   }
 
+  /// Move D-pad focus to the next/previous traversable node. The inner node has
+  /// `skipTraversal: true`, so nextFocus/previousFocus lands on the next
+  /// field's OUTER node - this is what makes D-pad down move from Username to
+  /// Password even while the on-screen keyboard is open (the key event bubbles
+  /// from the focused inner node up to this outer Focus, so we catch it here).
+  void _moveFocus({required bool forward}) {
+    final scope = FocusScope.of(context);
+    if (forward) {
+      scope.nextFocus();
+    } else {
+      scope.previousFocus();
+    }
+  }
+
   KeyEventResult _onOuterKey(FocusNode node, KeyEvent event) {
     if (event is KeyDownEvent || event is KeyRepeatEvent) {
       final key = event.logicalKey;
@@ -99,6 +118,20 @@ class _TvTextFieldState extends State<TvTextField> {
           key == LogicalKeyboardKey.space ||
           key == LogicalKeyboardKey.gameButtonA) {
         _openKeyboard();
+        return KeyEventResult.handled;
+      }
+      // D-pad arrows: navigate between fields (works both when the outer node
+      // is focused and while the IME is open on the inner node, because the
+      // event bubbles up to here). Without this, focus gets stuck on the
+      // first field - "can't move to the password" on the SMB dialog (TV).
+      if (key == LogicalKeyboardKey.arrowDown ||
+          key == LogicalKeyboardKey.arrowRight) {
+        _moveFocus(forward: true);
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.arrowUp ||
+          key == LogicalKeyboardKey.arrowLeft) {
+        _moveFocus(forward: false);
         return KeyEventResult.handled;
       }
     }
@@ -114,7 +147,16 @@ class _TvTextFieldState extends State<TvTextField> {
       obscureText: widget.obscureText,
       keyboardType: widget.keyboardType,
       onChanged: widget.onChanged,
-      onSubmitted: widget.onSubmitted,
+      // Default submit behaviour on TV: move to the next field (textInputAction
+      // next) or close the keyboard (done), unless the caller supplied one.
+      onSubmitted: widget.onSubmitted ??
+          (_) {
+            if (widget.textInputAction == TextInputAction.done) {
+              FocusScope.of(context).unfocus();
+            } else {
+              _moveFocus(forward: true);
+            }
+          },
       // On TV, autofocus must go to the OUTER D-pad node, not the inner
       // TextField - otherwise the Leanback IME opens on dialog entry and
       // swallows the arrow keys (username/password fields on the SMB/Jellyfin

@@ -15,7 +15,9 @@ import 'services/default_engine_store.dart';
 import 'services/jellyfin_client.dart';
 import 'services/language_service.dart';
 import 'services/open_intent.dart';
+import 'services/mouse_pointer_store.dart';
 import 'theme/app_theme.dart';
+import 'widgets/tv_mouse_pointer.dart';
 
 /// Used by the "Open with" intent handler to navigate without a BuildContext.
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -38,6 +40,11 @@ class _DreamPlayerAppState extends State<DreamPlayerApp> with WidgetsBindingObse
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _listenForIntents();
+    // Remote-driven mouse pointer on TV: sync the global controller with the
+    // stored pref so its HardwareKeyboard handler is (un)registered.
+    unawaited(MousePointerStore.instance.load().then((_) {
+      TvPointerController.instance.syncFromStore();
+    }));
   }
 
   @override
@@ -144,7 +151,10 @@ class _DreamPlayerAppState extends State<DreamPlayerApp> with WidgetsBindingObse
             );
             return MediaQuery(
               data: mediaQuery.copyWith(textScaler: clampedTextScaler),
-              child: child!,
+              // Covers pushed routes (player, browsers) too: the pointer
+              // overlay sits above the Navigator so the remote cursor works
+              // on every TV screen.
+              child: TvMousePointerOverlay(child: child!),
             );
           },
           home: const RootShell(),

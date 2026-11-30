@@ -70,3 +70,5 @@ login.json
 *.jwt
 *.auth.json
 android/app/src/main/cpp/ac3enc/prebuilt/
+# Widget Preview related
+.widget_preview/
