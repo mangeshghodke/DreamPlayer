@@ -507,14 +507,7 @@ class ExoPlayerView(
     private val mediaSourceFactory = DefaultMediaSourceFactory(
         dataSourceFactory,
         DefaultExtractorsFactory()
-            .setSubtitleParserFactory(subtitleParserFactory)
-            // Media3 1.11.1: enable mfra-based seeking for fragmented MP4
-            // files that have an mfra box but no sidx (#3088). Default already
-            // includes FLAG_READ_MFRA_FOR_SEEK_MAP in 1.11.0+, set explicitly
-            // for clarity. Files with neither sidx nor mfra remain unseekable.
-            .setFragmentedMp4ExtractorFlags(
-                androidx.media3.extractor.mp4.FragmentedMp4Extractor.FLAG_READ_MFRA_FOR_SEEK_MAP
-            ),
+            .setSubtitleParserFactory(subtitleParserFactory),
         subtitleParserFactory,
     )
 
@@ -2581,7 +2574,6 @@ class ExoPlayerView(
         // Fragmented MP4 (no sidx) and some live streams report unseekable;
         // Dart then falls back to reopen-at-position instead of seekTo.
         map["seekable"] = player.isCurrentMediaItemSeekable
-        Log.i("ExoPlayerView", "stateMap: seekable=${player.isCurrentMediaItemSeekable} pos=${player.currentPosition} dur=${player.duration} uri=$currentUriScheme")
         map["bufferedMs"] = player.bufferedPosition
         map["buffering"] = state == Player.STATE_BUFFERING
         map["ended"] = state == Player.STATE_ENDED

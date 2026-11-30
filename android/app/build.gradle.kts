@@ -138,22 +138,22 @@ flutter {
 }
 
 dependencies {
-    implementation("androidx.media3:media3-exoplayer:1.11.1")
-    implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
-    implementation("androidx.media3:media3-ui:1.11.1")
-    implementation("androidx.media3:media3-common:1.11.1")
+    implementation("androidx.media3:media3-exoplayer:1.10.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.10.1")
+    implementation("androidx.media3:media3-ui:1.10.1")
+    implementation("androidx.media3:media3-common:1.10.1")
     // GL video effects for the in-player picture controls (brightness /
     // contrast / saturation) applied via ExoPlayer.setVideoEffects. Must be
     // the SAME version as the other media3 modules (setVideoEffects requires
     // the effect module on the runtime classpath).
-    implementation("androidx.media3:media3-effect:1.11.1")
+    implementation("androidx.media3:media3-effect:1.10.1")
     // MediaSessionCompat + MediaStyle notification for background playback
     // (notification transport controls, lock screen, headset/Bluetooth keys).
     implementation("androidx.media:media:1.7.0")
     // OkHttp-backed HTTP DataSource so playback can use a permissive TLS client
     // for WebDAV servers with self-signed certificates. DefaultHttpDataSource
     // uses HttpURLConnection internally, which cannot accept custom certs.
-    implementation("androidx.media3:media3-datasource-okhttp:1.11.1")
+    implementation("androidx.media3:media3-datasource-okhttp:1.10.1")
     // WebDAV PROPFIND: Android's HttpURLConnection only allows the standard
     // RFC 2616 verbs, so it cannot send PROPFIND. OkHttp permits arbitrary
     // methods and is used for browsing; playback uses it via the module above.
@@ -168,7 +168,7 @@ dependencies {
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     // Prebuilt Media3 FFmpeg extension (GPLv3): software decode for
     // DTS/DTS-HD, TrueHD/MLP, E-AC3, AC3 where MediaCodec has no decoder.
-    implementation("io.github.anilbeesetti:nextlib-media3ext:1.11.1-0.19.0")
+    implementation("io.github.anilbeesetti:nextlib-media3ext:1.10.1-0.13.0")
 
     // SubtitleFormats format-sniffing tests (issue #44). JUnit only -- the
     // logic under test is pure and needs no Android runtime.
