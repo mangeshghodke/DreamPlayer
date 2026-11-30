@@ -1448,7 +1448,7 @@ final class SMBBridge: NSObject {
     /// here means every path plays, not just the ones that went through the
     /// browser's openShare. [serverId] comes from the item's resume key
     /// (`smb:<serverId>/<share>/<path>`), with a host match as a fallback.
-    func openFromSmbUri(_ uri: String, serverId: String?) -> SMBPlayback? {
+    func openFromSmbUri(_ uri: String, serverId: String?, tag: String = "uri") -> SMBPlayback? {
         let started = Date()
         guard let comps = URLComponents(string: uri), let host = comps.host else {
             SBMLog.log("openFromSmbUri: unparseable \(uri)")
@@ -1476,7 +1476,7 @@ final class SMBBridge: NSObject {
             SBMLog.log("openFromSmbUri: no saved server for \(host) (id=\(serverId ?? "nil"))")
             return nil
         }
-        return open(server: server, share: share, path: path, started: started, tag: "uri")
+        return open(server: server, share: share, path: path, started: started, tag: tag)
     }
 
     /// Fetches the HEAD and TAIL of an SMB file into a SPARSE temp file (keeping
@@ -1494,7 +1494,7 @@ final class SMBBridge: NSObject {
     ) -> URL? {
         headtailSlots.wait()
         defer { headtailSlots.signal() }
-        guard let playback = openFromSmbUri(smbUri, serverId: serverId) else { return nil }
+        guard let playback = openFromSmbUri(smbUri, serverId: serverId, tag: "headtail") else { return nil }
         let name = smbUri.split(separator: "/").last.map(String.init) ?? "file"
         return writeHeadTailTemp(playback: playback, fileName: name, headBytes: headBytes, tailBytes: tailBytes)
     }
@@ -1615,6 +1615,16 @@ final class SMBBridge: NSObject {
         }
         guard let result = out.playback else { return nil }
         let ext = (path as NSString).pathExtension
+        // Head+tail metadata fetches are TRANSIENT (writeHeadTailTemp closes the
+        // playback via defer) - never store them in the shared `playback` dict
+        // under a fixed token, because two concurrent fetches (probe + artwork
+        // on the same file) would then `playback[token]?.close()` each other's
+        // session mid-read -> use-after-free SIGSEGV (crash on SMB play,
+        // 2026-11-30 logs). Real playback uses openShare's unique token instead.
+        if tag == "headtail" {
+            SBMLog.log("open(\(tag)) ok -> \(result.byteSize) bytes (transient, not published)")
+            return result
+        }
         let token = "\(server.id)-\(tag)"
         lock.lock()
         playback[token]?.close()

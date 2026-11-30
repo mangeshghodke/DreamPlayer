@@ -131,6 +131,13 @@ void main() {
       // on Task.detached and the fetches are throttled by a semaphore.
       expect(bridge.contains('headtailSlots = DispatchSemaphore(value: 2)'), isTrue);
       expect(bridge.contains('headtailSlots.wait()'), isTrue);
+      // 2026-11-30 SMB-play crash: head+tail fetches used a FIXED token
+      // (<id>-headtail) in the shared playback dict, so two concurrent fetches
+      // (probe + artwork on the same file) closed each other's session mid-read
+      // -> use-after-free. Headtail fetches must be transient (not published).
+      expect(bridge.contains('if tag == "headtail"'), isTrue);
+      expect(bridge.contains('transient, not published'), isTrue);
+      expect(bridge.contains('openFromSmbUri(smbUri, serverId: serverId, tag: "headtail")'), isTrue);
       final mp = File('ios/Runner/MediaProbe.swift').readAsStringSync();
       expect(mp.contains('Task.detached'), isTrue);
       expect(fb.contains('Task.detached'), isTrue);
