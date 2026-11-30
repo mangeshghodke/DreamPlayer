@@ -129,6 +129,11 @@ class TvFocusWrapState extends State<TvFocusWrap> {
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (!isTvMode(context)) return KeyEventResult.ignored;
     if (!_isSelectKey(event)) return KeyEventResult.ignored;
+    // TvFocusWrap without onTap/onLongPress wraps plain buttons (e.g. Play).
+    // Don't swallow the key event - let the child widget's onPressed fire.
+    if (widget.onTap == null && widget.onLongPress == null) {
+      return KeyEventResult.ignored;
+    }
 
     if (event is KeyDownEvent) {
       // A tile with no destructive secondary action keeps the original

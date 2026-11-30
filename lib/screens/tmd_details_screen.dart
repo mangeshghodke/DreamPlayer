@@ -1501,19 +1501,34 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
   /// applies in Auto / Ask every time, so the per-engine playhead stays
   /// continuous.
   PlayEngine _resolveEngine({PlayEngine? engine, bool fromBeginning = false}) {
-    if (engine != null) return engine;
+    if (engine != null) {
+      debugPrint('_resolveEngine: explicit engine=$engine');
+      return engine;
+    }
     // Audio plays on Media3 by default (proper IEC61937 passthrough), but the
     // user's default engine is honored: MPV gives byte-offset seeking on
     // unseekable containers (fragmented m4a without sidx) but PCM-only audio.
     if (_isAudioEntry && _defaultEngine == DefaultEngine.mpv) {
+      debugPrint('_resolveEngine: audio + MPV default → MPV');
       return PlayEngine.mpv;
     }
     if (_isAudioEntry) {
+      debugPrint('_resolveEngine: audio → Media3');
       return PlayEngine.media3;
     }
-    if (_defaultEngine == DefaultEngine.mpv) return PlayEngine.mpv;
-    if (_defaultEngine == DefaultEngine.media3) return PlayEngine.media3;
-    if (!fromBeginning && _lastEngine == 'mpv') return PlayEngine.mpv;
+    if (_defaultEngine == DefaultEngine.mpv) {
+      debugPrint('_resolveEngine: video + MPV default → MPV');
+      return PlayEngine.mpv;
+    }
+    if (_defaultEngine == DefaultEngine.media3) {
+      debugPrint('_resolveEngine: video + Media3 default → Media3');
+      return PlayEngine.media3;
+    }
+    if (!fromBeginning && _lastEngine == 'mpv') {
+      debugPrint('_resolveEngine: video + lastEngine=MPV → MPV');
+      return PlayEngine.mpv;
+    }
+    debugPrint('_resolveEngine: video → Media3 (default)');
     return PlayEngine.media3;
   }
 
@@ -1535,6 +1550,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
     bool fromBeginning = false,
     PlayEngine? engine,
   }) async {
+    debugPrint('_play called: fromBeginning=$fromBeginning engine=$engine video=${widget.video?.title}');
     // Pref load is async - if Resume is tapped before it lands, a stale
     // `ask` + sticky last-engine would reopen MPV after the user picked Media3.
     if (!_defaultEngineLoaded) {
@@ -1542,6 +1558,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
       if (!mounted) return;
     }
     final resolved = _resolveEngine(engine: engine, fromBeginning: fromBeginning);
+    debugPrint('_play: resolved engine=$resolved');
     await Navigator.of(context).push(
       PlayerScreen.route(
         video: widget.video!,
