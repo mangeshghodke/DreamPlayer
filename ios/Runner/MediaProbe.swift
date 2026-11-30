@@ -397,6 +397,7 @@ final class MediaProbe: NSObject {
     // MARK: - Probe dispatch
 
     private func probe(path: String?, uri: String?, headers: [String: String], resumeKey: String? = nil) async -> [String: Any] {
+        SBMLog.log("probe: path=\(SBMLog.redact(path)) uri=\(SBMLog.redact(uri)) resumeKey=\(SBMLog.redact(resumeKey)) headers=\(headers.keys.joined(separator: ","))")
         // The smb:// branch must match the PATH even when a uri is set: on iOS
         // SMB playback the uri is a `dreamplayersmb://` token URL, so a plain
         // `uri ?? path` check would hide the smb:// scheme and fall through to
@@ -453,10 +454,12 @@ final class MediaProbe: NSObject {
 
     private func probeLocal(filePath: String) async -> [String: Any] {
         let exists = FileManager.default.fileExists(atPath: filePath)
+        SBMLog.log("probeLocal: \(SBMLog.redact(filePath)) exists=\(exists)")
         guard exists else { return [:] }
 
         let lower = filePath.lowercased()
         if lower.hasSuffix(".mkv") || lower.hasSuffix(".mka") || lower.hasSuffix(".webm") {
+            SBMLog.log("probeLocal: mkv branch -> mkvProbeFile")
             return await mkvProbeFile(path: filePath)
         }
 
@@ -466,7 +469,9 @@ final class MediaProbe: NSObject {
         // overwrite the parsed tags (user request 2026-11-28: no title/art on
         // iPad for these files before this).
         if AudioFileTags.isSupported(filePath) {
+            SBMLog.log("probeLocal: AudioFileTags branch (flac/wav/mp3/ogg)")
             let parsed = AudioFileTags.parse(fileAt: filePath)
+            SBMLog.log("probeLocal: AudioFileTags result tags=\(parsed.tags.keys.sorted()) art=\(parsed.artwork?.count ?? 0)B rate=\(parsed.sampleRate ?? 0)")
             var out: [String: Any] = [:]
             if let t = parsed.tags["title"] { out["audioTitle"] = t }
             if let a = parsed.tags["artist"] { out["audioArtist"] = a }
@@ -541,10 +546,12 @@ final class MediaProbe: NSObject {
         // populated in a given SDK.
         let metaItems = (try? await asset.load(.metadata)) ?? []
         let commonItems = (try? await asset.load(.commonMetadata)) ?? []
+        SBMLog.log("probeAsset: metadata=\(metaItems.count) commonMetadata=\(commonItems.count) tracksLoading...")
         for item in metaItems + commonItems {
             let rawKeys = [item.key as? String, item.commonKey?.rawValue, item.identifier?.rawValue]
                 .compactMap { $0 }.map { $0.lowercased() }
             let value = (try? await item.load(.stringValue)) ?? (item.value as? String)
+            SBMLog.log("probeAsset: item key=\(item.key.map { "\($0)" } ?? "nil") rawKeys=\(rawKeys) strLen=\(value?.count ?? -1) dataLen=\(item.dataValue?.count ?? -1)")
             guard let value, !value.isEmpty else { continue }
             if rawKeys.contains("©nam") || rawKeys.contains("tit2") {
                 out["audioTitle"] = value
@@ -556,6 +563,7 @@ final class MediaProbe: NSObject {
                 out["audioLyrics"] = value
             }
         }
+        SBMLog.log("probeAsset: out keys=\(out.keys.sorted())")
         do {
             let tracks = try await asset.load(.tracks)
             for track in tracks {

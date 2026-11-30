@@ -15,6 +15,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../models/hdr_format.dart';
 import '../models/video_item.dart';
 import '../services/continue_watching.dart';
+import '../services/app_debug_log.dart';
 import '../services/badge_prefs.dart';
 import '../services/audio_track_store.dart';
 import '../services/anime4k_shader_store.dart';
@@ -554,9 +555,11 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// (`dreamplayer/mediaProbe`). Best-effort - a failure leaves
   /// [_audioProbe] null and the metadata line simply omits.
   Future<void> _probeAudioFile(VideoItem video) async {
+    AppDebugLog.mark('probeAudioFile: path=${video.path} uri=${video.uri} '
+        'resumeKey=${video.resumeKey} temp=${video.uri != null && needsTempDownload(video.uri, video.allowSelfSigned)}');
+    MediaProbeResult? r;
     try {
       final uri = video.uri;
-      MediaProbeResult? r;
       // ftp(s) and self-signed https cannot be opened by the native metadata
       // readers - download a head+tail window to a temp file and probe that.
       // Everything else (local, content, smb://, plain http(s)) is probed
@@ -578,6 +581,10 @@ class _PlayerScreenState extends State<PlayerScreen>
       }
       if (mounted && r != null) {
         final probe = r;
+        AppDebugLog.mark('probeAudioFile: result title=${probe.audioTitle} '
+            'artist=${probe.audioArtist} album=${probe.audioAlbum} '
+            'lyricsLen=${probe.audioLyrics?.length ?? 0} '
+            'mime=${probe.audioMime} rate=${probe.audioSampleRate}');
         final raw = probe.audioLyrics;
         setState(() {
           _audioProbe = probe;
@@ -604,9 +611,11 @@ class _PlayerScreenState extends State<PlayerScreen>
           unawaited(_maybeFetchOnlineLyrics(video, probe));
         }
       }
-    } catch (_) {
+    } catch (e) {
       // probe is best-effort
+      AppDebugLog.mark('probeAudioFile: EXC $e');
     }
+    if (r == null) AppDebugLog.mark('probeAudioFile: result null');
   }
 
   HdrFormat _liveHdr = HdrFormat.sdr;

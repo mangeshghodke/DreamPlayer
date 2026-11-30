@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/video_item.dart';
 import '../utils/remote_head_fetch.dart';
+import 'app_debug_log.dart';
 import 'file_browser.dart';
 import 'tmdb_client.dart';
 
@@ -118,16 +119,21 @@ class ThumbnailStore {
 
   static Future<Uint8List?> _fetch(VideoItem item) async {
     final uri = item.uri ?? item.path;
+    AppDebugLog.mark('artFor: path=${item.path} uri=$uri temp=${needsTempDownload(uri, item.allowSelfSigned)}');
     if (needsTempDownload(uri, item.allowSelfSigned)) {
-      return _artViaTempDownload(item, uri!);
+      final b = await _artViaTempDownload(item, uri!);
+      AppDebugLog.mark('artFor: tempDownload result=${b?.length ?? 0}B');
+      return b;
     }
-    return _files.getThumbnail(
+    final b = await _files.getThumbnail(
       path: item.path,
       uri: item.uri,
       headers: item.httpHeaders,
       allowSelfSigned: item.allowSelfSigned,
       resumeKey: item.resumeKey,
     );
+    AppDebugLog.mark('artFor: getThumbnail result=${b?.length ?? 0}B');
+    return b;
   }
 
   /// Sources the native metadata reader cannot open itself (ftp(s), self-signed

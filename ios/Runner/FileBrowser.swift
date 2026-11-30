@@ -586,6 +586,7 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
     ///   embedded artwork on iPad.
     /// - local paths / file:// are read directly.
     private func embeddedArtwork(path: String?, uri: String?, headers: [String: String]? = nil, resumeKey: String? = nil) async -> Data? {
+        SBMLog.log("embeddedArtwork: path=\(SBMLog.redact(path)) uri=\(SBMLog.redact(uri))")
         // The smb:// branch must match the PATH even when a uri is set: on iOS
         // SMB playback the uri is a `dreamplayersmb://` token URL, so a plain
         // `uri ?? path` check would hide the smb:// scheme and return nil -
@@ -611,12 +612,22 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
         if fileURL == nil, let u = uri, !u.contains("://"), FileManager.default.fileExists(atPath: u) {
             fileURL = URL(fileURLWithPath: u)
         }
-        guard let url = fileURL else { return nil }
-        if let data = await artworkFromAsset(AVURLAsset(url: url)) { return data }
+        guard let url = fileURL else {
+            SBMLog.log("embeddedArtwork: no fileURL (path/uri not resolvable) -> nil")
+            return nil
+        }
+        SBMLog.log("embeddedArtwork: local asset \(SBMLog.redact(url.path))")
+        if let data = await artworkFromAsset(AVURLAsset(url: url)) {
+            SBMLog.log("embeddedArtwork: artworkFromAsset -> \(data.count)B")
+            return data
+        }
+        SBMLog.log("embeddedArtwork: artworkFromAsset -> nil, trying AudioFileTags isSupported=\(AudioFileTags.isSupported(url.path))")
         // FLAC PICTURE block / MP3 APIC: AVAsset cannot read these containers,
         // so fall back to the direct head parser (user request 2026-11-28).
         if AudioFileTags.isSupported(url.path) {
-            return AudioFileTags.parse(fileAt: url.path).artwork
+            let art = AudioFileTags.parse(fileAt: url.path).artwork
+            SBMLog.log("embeddedArtwork: AudioFileTags art=\(art?.count ?? 0)B")
+            return art
         }
         return nil
     }
@@ -629,9 +640,11 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
     private func artworkFromAsset(_ asset: AVAsset) async -> Data? {
         let items = (try? await asset.load(.metadata)) ?? []
         let common = (try? await asset.load(.commonMetadata)) ?? []
+        SBMLog.log("artworkFromAsset: metadata=\(items.count) commonMetadata=\(common.count)")
         for item in items + common {
             let rawKeys = [item.key as? String, item.commonKey?.rawValue, item.identifier?.rawValue]
                 .compactMap { $0 }.map { $0.lowercased() }
+            SBMLog.log("artworkFromAsset: item key=\(item.key.map { "\($0)" } ?? "nil") rawKeys=\(rawKeys) dataLen=\(item.dataValue?.count ?? -1)")
             if rawKeys.contains("covr") || rawKeys.contains("itsk") {
                 if let data = item.dataValue, !data.isEmpty { return data }
             }
