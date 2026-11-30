@@ -4688,8 +4688,19 @@ Future<void> _offerVc1Mpv() async {
       _exo?.setAudioBoost(_audioBoost);
       _exo?.setNightMode(_nightMode);
       _ioRetries = 0;
-    } catch (_) {
-      // Reopen itself failed - the error surface will show it.
+    } catch (e) {
+      // Reopen itself failed - surface the error so the user gets feedback
+      // instead of a silent no-op when seeking an unseekable container.
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Seek failed: $e'),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+      debugPrint('mpv/media3: _reopenAt failed: $e');
     }
   }
 

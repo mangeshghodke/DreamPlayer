@@ -1584,10 +1584,10 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
     await _refreshPositions();
   }
 
-  /// True when the entry is an audio-only file - audio always plays on MPV on
-  /// Android (single engine for audio, byte-offset seeks, audiotrack-AO
-  /// hi-res to USB DACs; user decision 2026-11-29) and on AetherEngine on
-  /// iOS (no mpv there).
+  /// True when the entry is an audio-only file. Audio plays on Media3 by
+  /// default (IEC61937 passthrough to HDMI), but MPV is offered as an
+  /// alternative for files Media3 can't seek (e.g. fragmented MP4 without
+  /// an sidx index). iOS has no mpv and keeps AetherEngine.
   bool get _isAudioEntry {
     final name = widget.video?.path ??
         widget.video?.uri ??
@@ -1598,14 +1598,15 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
   }
 
   /// The libmpv engine is Android-only (iOS playback is AetherEngine), so the
-  /// "Play with MPV" option only shows on Android - iOS keeps its single Play.
-  /// When the user has set a default engine, only the "Ask every time" mode
-  /// shows both buttons. Auto mode shows only Media3 (mpv is the silent
-  /// fallback if Media3 fails). Audio files never offer MPV.
+  /// "Play with MPV" option only shows on Android. Shown for audio files when
+  /// the default engine is Media3 or Ask - Media3 gives IEC61937 passthrough
+  /// (Dolby Atmos / AC3 / DTS bitstream), MPV gives byte-offset seeking on
+  /// unseekable containers (fragmented m4a without sidx) but PCM-only audio.
   bool get showMpvOption =>
       Platform.isAndroid &&
-      _defaultEngine == DefaultEngine.ask &&
-      !_isAudioEntry;
+      _isAudioEntry &&
+      (_defaultEngine == DefaultEngine.media3 ||
+          _defaultEngine == DefaultEngine.ask);
 
   /// Suffix shown on the Play button when a specific engine is the default.
   String get _engineSuffix => switch (_defaultEngine) {

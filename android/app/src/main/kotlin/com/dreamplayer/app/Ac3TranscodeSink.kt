@@ -47,6 +47,10 @@ class Ac3TranscodeSink(
     private var playbackParameters = PlaybackParameters.DEFAULT
     private var skipSilence = false
     private var started = false
+    /** Format seen in getFormatSupport(), used to lazily init in handleBuffer
+     *  (Media3 1.11+ made ForwardingAudioSink.configure() final, so we can't
+     *  override it to set up the encoder there). */
+    private var pendingFormat: Format? = null
 
     override fun supportsFormat(format: Format): Boolean {
         if (format.sampleRate > 0 && format.channelCount > 0 &&
@@ -59,32 +63,25 @@ class Ac3TranscodeSink(
         if (format.sampleRate > 0 && format.channelCount > 0 &&
             format.sampleMimeType == MimeTypes.AUDIO_RAW
         ) {
+            pendingFormat = format
             return AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY
         }
         return super.getFormatSupport(format)
     }
 
-    override fun configure(
-        inputFormat: Format,
-        outputStreamOffsetUs: Int,
-        outputPcmSampleRateHint: IntArray?,
-    ) {
-        val isPcm = inputFormat.sampleMimeType == MimeTypes.AUDIO_RAW &&
-            inputFormat.sampleRate > 0 && inputFormat.channelCount > 0
-        if (!isPcm) {
-            transcoding = false
-            super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
-            return
-        }
+    /** Lazily sets up the AC3 encoder + IEC61937 AudioTrack on the first PCM
+     *  buffer. Called from handleBuffer because Media3 1.11+ made
+     *  ForwardingAudioSink.configure() final. */
+    private fun ensureTranscodeSetup(format: Format) {
+        if (transcoding) return
         transcoding = true
-        pcmSampleRate = inputFormat.sampleRate
-        inputChannels = inputFormat.channelCount.coerceAtLeast(1)
+        pcmSampleRate = format.sampleRate
+        inputChannels = format.channelCount.coerceAtLeast(1)
         // AC3 encoder max is 5.1 (6 channels) - 7.1/8ch input must be downmixed.
         pcmChannels = inputChannels.coerceAtMost(6)
         if (!Ac3Encoder.ensureLoaded()) {
             Log.w(TAG, "ac3enc lib unavailable - falling back to delegate PCM sink")
             transcoding = false
-            super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
             return
         }
         encoderHandle = Ac3Encoder.nativeOpen(
@@ -93,7 +90,6 @@ class Ac3TranscodeSink(
         if (encoderHandle == 0L) {
             Log.w(TAG, "AC3 encoder open failed - falling back to delegate PCM sink")
             transcoding = false
-            super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
             return
         }
         val channelMask = when (pcmChannels) {
@@ -132,7 +128,6 @@ class Ac3TranscodeSink(
                 encoderHandle = 0
             }
             transcoding = false
-            super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
             return
         }
         audioTrack = track
@@ -145,6 +140,18 @@ class Ac3TranscodeSink(
         presentationTimeUs: Long,
         sampleCount: Int,
     ): Boolean {
+        if (!transcoding) {
+            // Lazily set up transcoding on the first PCM buffer (Media3 1.11+
+            // made ForwardingAudioSink.configure() final, so we init here
+            // using the format captured in getFormatSupport()).
+            val fmt = pendingFormat
+            if (fmt != null &&
+                fmt.sampleMimeType == MimeTypes.AUDIO_RAW &&
+                fmt.sampleRate > 0 && fmt.channelCount > 0
+            ) {
+                ensureTranscodeSetup(fmt)
+            }
+        }
         if (!transcoding) return super.handleBuffer(buffer, presentationTimeUs, sampleCount)
         val track = audioTrack ?: return true
         val bytes = ByteArray(buffer.remaining())
@@ -217,6 +224,7 @@ class Ac3TranscodeSink(
     }
 
     override fun reset() {
+        pendingFormat = null
         if (transcoding) {
             audioTrack?.flush()
             audioTrack?.release()

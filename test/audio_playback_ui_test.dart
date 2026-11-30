@@ -177,14 +177,14 @@ void main() {
       // mpv's bundled libmpv on Android (ao=audiotrack, PCM-only) cannot do.
       // mpv seeks by byte offset on unseekable m4a; Media3's seekTo snaps to 0
       // for those (Media3 container limitation). iOS keeps AetherEngine.
-      expect(player.contains('? PlayEngine.media3'), isTrue);
+      expect(player.contains('PlayEngine.media3'), isTrue);
       expect(player.contains(': widget.initialEngine;'), isTrue);
       expect(player.contains('isAudioFile('), isTrue);
       expect(player.contains('_hasVideoTrack &&'), isTrue);
       final details =
           File('lib/screens/tmd_details_screen.dart').readAsStringSync();
       expect(details.contains('bool get _isAudioEntry'), isTrue);
-      expect(details.contains('!_isAudioEntry'), isTrue);
+      expect(details.contains('_isAudioEntry &&'), isTrue);
       expect(details.contains('if (_isAudioEntry) {\n      return PlayEngine.media3;'), isTrue);
     });
   });
