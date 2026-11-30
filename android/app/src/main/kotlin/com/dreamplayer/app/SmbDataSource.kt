@@ -634,6 +634,20 @@ class SmbDataSource(
                         readAt = nextWritePos
                         readLen = minOf(room, BufferTuning.chunkBytes.toLong(), tmpBuf.size.toLong()).toInt()
                         readLen = minOf(readLen, ringSize - idx(readAt))
+                        // Never carve/read past EOF: mpv probes the end by asking
+                        // for bytes beyond fileSize, and a past-EOF read used to
+                        // be misread as a failure (fatalError after 6 tries,
+                        // m4a stall 2026-11-30). Clamp to fileSize and mark EOF.
+                        if (fileSize > 0) {
+                            if (readAt >= fileSize) {
+                                bufEof = true
+                                eofAt = maxOf(eofAt, fileSize)
+                                ringLock.notifyAll()
+                                ringLock.wait()
+                                continue
+                            }
+                            readLen = minOf(readLen, (fileSize - readAt).toInt())
+                        }
                         nextWritePos = readAt + readLen
                         epoch = ringEpoch
                         break

@@ -517,8 +517,12 @@ class _PlayerScreenState extends State<PlayerScreen>
         (t) => t.id != 'no' && t.id != 'auto' && t.albumart != true);
   }
 
-  /// True when the current file is audio-only and the backend is up.
-  bool get _isAudioOnly => _backendReady && !_hasVideoTrack;
+  /// True when the current file is audio-only and the backend is up. When the
+  /// extension seed already says audio ([_audioSeeded]), the audio UI is shown
+  /// from the FIRST frame - before the backend reports ready - so an audio
+  /// file never flashes the video surface first ("opens as video then audio"
+  /// on TV, 2026-11-30). The seed wins over the m4a album-art video track.
+  bool get _isAudioOnly => !_hasVideoTrack && (_backendReady || _audioSeeded);
 
   /// Display name of the active playback engine. Media3/libmpv exist only on
   /// Android - iOS plays through AetherEngine and must never be labeled

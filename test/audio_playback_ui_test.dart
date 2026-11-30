@@ -326,7 +326,7 @@ void main() {
       // REAL (non-albumart) video track flips detection (Mpv-infinity rule)
       expect(player.contains('t.albumart != true'), isTrue);
       expect(player.contains('if (!_audioSeeded && _mpvHasRealVideoTrack) _hasVideoTrack = true;'), isTrue);
-      expect(player.contains('bool get _isAudioOnly => _backendReady && !_hasVideoTrack'),
+      expect(player.contains('bool get _isAudioOnly => !_hasVideoTrack && (_backendReady || _audioSeeded)'),
           isTrue);
     });
 

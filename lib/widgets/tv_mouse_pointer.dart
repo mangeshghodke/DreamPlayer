@@ -28,7 +28,8 @@ class TvPointerController extends ChangeNotifier {
   Offset _position = Offset.zero;
   bool _handlerRegistered = false;
 
-  static const double _step = 32;
+  static const double _step = 8; // fine single-press step (precise)
+  static const double _repeatStep = 48; // accelerated step while held
 
   bool get enabled => _enabled;
   bool get visible => _visible;
@@ -38,6 +39,45 @@ class TvPointerController extends ChangeNotifier {
   Size _screenSize() {
     final view = WidgetsBinding.instance.platformDispatcher.views.first;
     return view.physicalSize / view.devicePixelRatio;
+  }
+
+  /// Deepest focusable (non-skipTraversal) node whose on-screen rect contains
+  /// [global]. Walking the focus tree and picking the smallest containing rect
+  /// gives the most specific control under the pointer - the one the D-pad
+  /// focus highlight should move to as the pointer travels over it.
+  FocusNode? _focusNodeAt(Offset global) {
+    FocusNode? best;
+    double bestArea = double.infinity;
+    void walk(FocusNode node) {
+      for (final child in node.children) {
+        final ctx = child.context;
+        if (ctx != null && !child.skipTraversal && child.canRequestFocus) {
+          final ro = ctx.findRenderObject();
+          if (ro is RenderBox && ro.hasSize) {
+            final rect = ro.localToGlobal(Offset.zero) & ro.size;
+            if (rect.contains(global)) {
+              final area = rect.width * rect.height;
+              if (area < bestArea) {
+                bestArea = area;
+                best = child;
+              }
+            }
+          }
+        }
+        walk(child);
+      }
+    }
+    walk(FocusManager.instance.rootScope);
+    return best;
+  }
+
+  /// Move the D-pad focus highlight to the widget under the pointer, so the
+  /// user sees exactly which control the cursor is on (and OK will activate).
+  void _highlightAt(Offset global) {
+    final node = _focusNodeAt(global);
+    if (node != null && FocusManager.instance.primaryFocus != node) {
+      node.requestFocus();
+    }
   }
 
   void syncFromStore() {
@@ -89,23 +129,29 @@ class TvPointerController extends ChangeNotifier {
     if (!_visible) return false; // let the screen react and reveal the pointer
     final key = event.logicalKey;
     final size = _screenSize();
+    // Fine single-press step for precision, accelerated while the key is held.
+    final step = event is KeyRepeatEvent ? _repeatStep : _step;
     if (key == LogicalKeyboardKey.arrowLeft) {
-      _position = Offset((_position.dx - _step).clamp(0, size.width - 1), _position.dy);
+      _position = Offset((_position.dx - step).clamp(0, size.width - 1), _position.dy);
+      _highlightAt(_position);
       notifyListeners();
       return true;
     }
     if (key == LogicalKeyboardKey.arrowRight) {
-      _position = Offset((_position.dx + _step).clamp(0, size.width - 1), _position.dy);
+      _position = Offset((_position.dx + step).clamp(0, size.width - 1), _position.dy);
+      _highlightAt(_position);
       notifyListeners();
       return true;
     }
     if (key == LogicalKeyboardKey.arrowUp) {
-      _position = Offset(_position.dx, (_position.dy - _step).clamp(0, size.height - 1));
+      _position = Offset(_position.dx, (_position.dy - step).clamp(0, size.height - 1));
+      _highlightAt(_position);
       notifyListeners();
       return true;
     }
     if (key == LogicalKeyboardKey.arrowDown) {
-      _position = Offset(_position.dx, (_position.dy + _step).clamp(0, size.height - 1));
+      _position = Offset(_position.dx, (_position.dy + step).clamp(0, size.height - 1));
+      _highlightAt(_position);
       notifyListeners();
       return true;
     }

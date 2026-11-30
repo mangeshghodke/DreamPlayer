@@ -96,5 +96,34 @@ void main() {
       expect(player,
           contains('TvPointerController.instance.setVisible(true);'));
     });
+
+    test('audio seed shows audio UI from frame 1 (no video flash on TV)', () {
+      // "_isAudioOnly" must not require _backendReady when the extension seed
+      // already says audio - otherwise the video surface flashes first.
+      expect(player,
+          contains('bool get _isAudioOnly => !_hasVideoTrack && (_backendReady || _audioSeeded);'));
+    });
+  });
+
+  group('SMB past-EOF read must not fatalError (m4a stall on TV, 2026-11-30)', () {
+    final raf =
+        File('android/app/src/main/kotlin/com/dreamplayer/app/LibSmb2RandomAccessFile.kt')
+            .readAsStringSync();
+    final ds =
+        File('android/app/src/main/kotlin/com/dreamplayer/app/SmbDataSource.kt')
+            .readAsStringSync();
+
+    test('RAF read returns -1 at EOF (0 from smb2_pread past EOF is EOF, not 0)', () {
+      // smb2_pread at/past EOF returns 0; the prefetch treated got==0 as a
+      // failure -> reconnect -> 6x -> fatalError at offset > fileSize.
+      expect(raf, contains('// Returning 0 here made SmbDataSource'));
+      expect(raf, contains('return -1'));
+      expect(raf, isNot(contains('return n\n    }')));
+    });
+
+    test('prefetch carving clamps readAt/readLen to fileSize', () {
+      expect(ds, contains('if (readAt >= fileSize) {'));
+      expect(ds, contains('readLen = minOf(readLen, (fileSize - readAt).toInt())'));
+    });
   });
 }

@@ -58,8 +58,15 @@ class LibSmb2RandomAccessFile(
         if (n > 0) {
             if (off != 0) System.arraycopy(tmp, 0, buf, off, n)
             synchronized(lock) { position += n }
+            return n
         }
-        return n
+        // smb2_pread at/past EOF returns 0 bytes (success, empty), NOT an error.
+        // RandomAccessFile contract: 0 with len>0 means EOF -> report -1.
+        // Returning 0 here made SmbDataSource's prefetch treat a past-EOF read
+        // as a FAILURE (got==0 falls into the reconnect path), which after 6
+        // tries set fatalError and froze playback at the resume point
+        // (m4a stall on TV, 2026-11-30: file 23MB, fatalError at offset 25MB).
+        return -1
     }
 
     fun readFully(buf: ByteArray) {
