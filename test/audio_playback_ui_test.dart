@@ -168,15 +168,16 @@ void main() {
     });
   });
 
-  group('audio is locked to ONE engine - MPV on Android (source-reading)', () {
-    test('player forces MPV for audio files on Android (byte-offset seek, DAC hi-res)', () {
+  group('audio is locked to ONE engine - Media3 on Android (source-reading)', () {
+    test('player forces Media3 for audio files on Android (IEC61937 passthrough)', () {
       final player =
           File('lib/screens/player_screen.dart').readAsStringSync();
-      // user decision 2026-11-29: one engine for audio, no fallback - mpv
-      // seeks by byte offset so the seekbar works on unseekable m4a, and
-      // ao=audiotrack gives USB DACs native-rate hi-res. iOS keeps AetherEngine.
-      expect(player.contains('Platform.isAndroid ? PlayEngine.mpv : PlayEngine.media3'),
-          isTrue);
+      // user decision 2026-11-30: one engine for audio - Media3 gives proper
+      // IEC61937 bitstream passthrough (Dolby Atmos / AC3 / DTS to HDMI) which
+      // mpv's bundled libmpv on Android (ao=audiotrack, PCM-only) cannot do.
+      // mpv seeks by byte offset on unseekable m4a; Media3's seekTo snaps to 0
+      // for those (Media3 container limitation). iOS keeps AetherEngine.
+      expect(player.contains('? PlayEngine.media3'), isTrue);
       expect(player.contains(': widget.initialEngine;'), isTrue);
       expect(player.contains('isAudioFile('), isTrue);
       expect(player.contains('_hasVideoTrack &&'), isTrue);
@@ -184,10 +185,7 @@ void main() {
           File('lib/screens/tmd_details_screen.dart').readAsStringSync();
       expect(details.contains('bool get _isAudioEntry'), isTrue);
       expect(details.contains('!_isAudioEntry'), isTrue);
-      expect(
-          details.contains(
-              'return Platform.isAndroid ? PlayEngine.mpv : PlayEngine.media3;'),
-          isTrue);
+      expect(details.contains('if (_isAudioEntry) {\n      return PlayEngine.media3;'), isTrue);
     });
   });
 

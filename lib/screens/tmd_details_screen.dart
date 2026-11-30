@@ -1502,12 +1502,12 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
   /// continuous.
   PlayEngine _resolveEngine({PlayEngine? engine, bool fromBeginning = false}) {
     if (engine != null) return engine;
-    // Audio always plays on MPV on Android (one engine, no fallback - mpv
-    // seeks by byte offset so the seekbar works on unseekable m4a too, and
-    // its audiotrack AO gives USB DACs native-rate hi-res). iOS has no mpv
-    // and keeps AetherEngine. User decision 2026-11-29.
+    // Audio always plays on Media3: Media3 has proper IEC61937 AudioTrack
+    // passthrough (Dolby Atmos / AC3 / DTS bitstream to HDMI) which mpv's
+    // bundled libmpv on Android (`ao=audiotrack`, PCM-only) cannot do.
+    // iOS has no mpv and keeps AetherEngine (= Media3 on this codebase).
     if (_isAudioEntry) {
-      return Platform.isAndroid ? PlayEngine.mpv : PlayEngine.media3;
+      return PlayEngine.media3;
     }
     if (_defaultEngine == DefaultEngine.mpv) return PlayEngine.mpv;
     if (_defaultEngine == DefaultEngine.media3) return PlayEngine.media3;
@@ -1517,8 +1517,9 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
 
   /// Same as [_resolveEngine] for the folder-mode standalone movie.
   PlayEngine _resolveFolderEngine({bool fromBeginning = false}) {
+    // Audio always plays on Media3 (see _resolveEngine for why).
     if (_isAudioEntry) {
-      return Platform.isAndroid ? PlayEngine.mpv : PlayEngine.media3;
+      return PlayEngine.media3;
     }
     if (_defaultEngine == DefaultEngine.mpv) return PlayEngine.mpv;
     if (_defaultEngine == DefaultEngine.media3) return PlayEngine.media3;

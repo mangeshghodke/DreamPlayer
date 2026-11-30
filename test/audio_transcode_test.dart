@@ -91,62 +91,31 @@ void main() {
     });
   });
 
-  // 2026-11-29: MPV must passthrough bitstream audio on HDMI with the FULL
-  // codec list, never `ac3` alone (user report: AC3/DTS/E-AC3 played as stereo
-  // on MPV after 45bdd5f removed audio-spdif; the ac3-only list was what broke
-  // DV/Atmos before). mpv falls back to PCM when the AO cannot take IEC61937.
-  group('mpv audio-spdif passthrough (full list, never ac3-only)', () {
+  // 2026-11-30: MPV no longer does audio-spdif passthrough or AC3 transcode.
+  // Audio uses Media3 on all platforms (Media3 has proper IEC61937
+  // AudioTrack passthrough; mpv's bundled libmpv on Android uses `ao=audiotrack`
+  // which is PCM-only and cannot take IEC61937 bitstream frames). `_mpvSpdifAndAf`
+  // always returns `('', '')` - MPV decodes everything to PCM.
+  group('mpv audio-spdif passthrough (never - PCM only on MPV)', () {
     final root = Directory.current.path;
     final src = File('$root/lib/screens/player_screen.dart').readAsStringSync();
 
-    test('audio-spdif set to the full bitstream list, gated on the passthrough pref', () {
-      expect(src, contains("'ac3,eac3,dts,dts-hd,truehd'"));
-      expect(src, contains("passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : ''"));
-      expect(src, contains('isAudioPassthroughEnabled()'));
+    test('_mpvSpdifAndAf always returns empty (PCM only, no passthrough)', () {
+      expect(src, contains("Future<(String, String)> _mpvSpdifAndAf() async => ('', '');"));
+      // MPV never sets audio-spdif or af - ao=audiotrack is PCM-only
+      expect(src, isNot(contains("await platform.setProperty('audio-spdif',")));
+      expect(src, isNot(contains("await platform.setProperty('af',")));
+      expect(src, isNot(contains("lavcac3enc")));
     });
 
-    test('set before player.open (in _initMpvVideoOutput), never ac3-only', () {
-      final init = src.indexOf('Future<void> _initMpvVideoOutput');
-      final open = src.indexOf('await player.open(', init);
-      final spdif = src.indexOf("'audio-spdif'", init);
-      expect(spdif, greaterThan(init));
-      expect(spdif, lessThan(open), reason: 'audio-spdif must be set before open so the track inits in passthrough mode');
-      // the forbidden narrowing is only ever mentioned as forbidden
-      expect(src, isNot(contains("'audio-spdif', 'ac3'")));
-      expect(src, contains('NEVER'));
+    test('audio stays on Media3 for passthrough (not MPV)', () {
+      // Audio is locked to Media3: _engine = PlayEngine.media3 for isAudioFile
+      expect(src.contains('late final PlayEngine _engine = isAudioFile('), isTrue);
+      expect(src.contains('? PlayEngine.media3'), isTrue);
+      expect(src, isNot(contains('Platform.isAndroid ? PlayEngine.mpv : PlayEngine.media3')));
     });
 
-    test('MPV does AC3 transcode itself via lavcac3enc when toggle+HDMI (no engine switch)', () {
-      final ps = File('$root/lib/screens/player_screen.dart').readAsStringSync();
-      // shared decision helper
-      expect(ps, contains('Future<(String, String)> _mpvSpdifAndAf()'));
-      // transcode on + HDMI -> ac3-only spdif + lavcac3enc af (mpv manual AUDIO
-      // FILTERS: lavcac3enc re-encodes PCM->AC3 via libavcodec, tospdif=yes)
-      expect(ps, contains("? 'ac3'"));
-      expect(ps, contains("'lavcac3enc=tospdif=yes:bitrate=640'"));
-      expect(ps, contains('final hdmi = await hasHdmiAudioOutput();'));
-      // TV-only: on non-TV, NO spdif and NO af at all (pure PCM) - phones can
-      // misreport TYPE_HDMI (USB-C alt mode) and would otherwise stall
-      // (passthrough or lavcac3enc into an AO that cannot take IEC61937).
-      expect(ps, contains('final tv = Platform.isAndroid && await nativeIsTvDevice();'));
-      expect(ps, contains("if (!tv) return ('', '');"));
-      expect(ps, contains('final transcode = ac3Transcode && hdmi;'));
-      // helper exists in tv_helper
-      final tvh = File('$root/lib/utils/tv_helper.dart').readAsStringSync();
-      expect(tvh, contains("invokeMethod<bool>('isTv')"));
-      // transcode off -> full bitstream list (never ac3-only), af cleared
-      expect(ps, contains("passthrough ? 'ac3,eac3,dts,dts-hd,truehd' : ''"));
-      expect(ps, contains("await platform.setProperty('af', af);"));
-      // both audio-spdif and af are set pre-open
-      expect(ps, contains("await platform.setProperty('audio-spdif', spdif);"));
-      // engine is final again - audio stays on mpv, mpv transcodes itself
-      expect(ps, contains('late final PlayEngine _engine = isAudioFile('));
-      expect(ps, isNot(contains('_engine = PlayEngine.media3;')));
-    });
-
-    test('HDMI gate is exposed on dreamplayer/device + Dart helper', () {
-      final ma = File('$root/android/app/src/main/kotlin/com/dreamplayer/app/MainActivity.kt').readAsStringSync();
-      expect(ma, contains('"hasHdmiAudioOutput" -> result.success(PlayerCodecs.hasHdmiOutput(this))'));
+    test('HDMI gate still exists in tv_helper (Media3 transcode path uses it)', () {
       final tv = File('$root/lib/utils/tv_helper.dart').readAsStringSync();
       expect(tv, contains("invokeMethod<bool>('hasHdmiAudioOutput')"));
       expect(tv, contains('Future<bool> hasHdmiAudioOutput()'));
@@ -160,18 +129,11 @@ void main() {
       expect(s, contains('settingsAudioPassthrough'));
     });
 
-    test('ac3-only spdif is only allowed WITH lavcac3enc in the af chain', () {
-      // transcode on -> ac3 spdif + lavcac3enc af (mpv encodes everything to
-      // AC3, so narrowing is safe); transcode off -> full list, af cleared.
-      // A bare ac3-only list without the encoder stalled DV/Atmos (45bdd5f).
-      expect(src.contains("transcode ? 'ac3'") || src.contains("? 'ac3'"), isTrue);
-      final helper = src.substring(src.indexOf('_mpvSpdifAndAf'));
-      expect(helper.contains("'lavcac3enc=tospdif=yes:bitrate=640'"), isTrue);
-      expect(helper.contains("? 'lavcac3enc=tospdif=yes:bitrate=640'"), isTrue);
-      // Media3 still has its own transcode sink for the Media3 engine path
-      expect(src.contains('Ac3TranscodeSink'), isFalse); // player_screen shouldn't reference it
+    test('Media3 has its own Ac3TranscodeSink for the Media3 engine path', () {
       final kt = File('$root/android/app/src/main/kotlin/com/dreamplayer/app/DreamRenderersFactory.kt').readAsStringSync();
       expect(kt, contains('Ac3TranscodeSink'));
+      // player_screen.dart should NOT reference Ac3TranscodeSink (that's Media3/native)
+      expect(src.contains('Ac3TranscodeSink'), isFalse);
     });
   });
 }
