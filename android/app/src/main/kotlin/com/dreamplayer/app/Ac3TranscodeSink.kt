@@ -123,94 +123,62 @@ class Ac3TranscodeSink(
             super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
             return
         }
-        // IEC 61937 transport is always a 2-channel (stereo) carrier regardless
-        // of the actual channel count in the bitstream - Kodi's AESinkAUDIOTRACK
-        // forces CHANNEL_OUT_STEREO for all IEC 61937 formats. Android TV
-        // rejects ENCODING_IEC61937 with CHANNEL_OUT_5POINT1 or MONO.
+        // Prefer ENCODING_AC3 (raw AC3 frames packed by Android HAL/AudioFlinger,
+        // matching Kodi's "AudioTrack (RAW)|Android IEC packer" which works on
+        // Amlogic Android 11 and HiSilicon Android 9). Fall back to
+        // ENCODING_IEC61937 only if ENCODING_AC3 is unavailable.
         val channelMask = AudioFormat.CHANNEL_OUT_STEREO
-        // Try IEC61937 first (devices that expose it, e.g. Android 11+ with
-        // AUDIO_FORMAT_IEC61937 in audio policy). Fall back to ENCODING_AC3
-        // (raw AC3 frames, Android handles IEC packing in HAL) for devices
-        // like Android 9 boxes that don't expose IEC61937.
-        val audioFormatIec = AudioFormat.Builder()
-            .setEncoding(AudioFormat.ENCODING_IEC61937)
-            .setSampleRate(pcmSampleRate)
-            .setChannelMask(channelMask)
-            .build()
-        val audioFormatAc3 = AudioFormat.Builder()
-            .setEncoding(AudioFormat.ENCODING_AC3)
-            .setSampleRate(pcmSampleRate)
-            .setChannelMask(channelMask)
-            .build()
-        val minBufIec = AudioTrack.getMinBufferSize(
-            pcmSampleRate, channelMask, AudioFormat.ENCODING_IEC61937,
+        val candidates = listOf(
+            AudioFormat.ENCODING_AC3 to false,
+            AudioFormat.ENCODING_IEC61937 to true,
         )
-        val minBufAc3 = AudioTrack.getMinBufferSize(
-            pcmSampleRate, channelMask, AudioFormat.ENCODING_AC3,
-        )
-        // Prefer IEC61937 if the device supports it; else raw AC3.
-        val useIec = minBufIec > 0
-        val audioFormat = if (useIec) audioFormatIec else audioFormatAc3
-        val enc = if (useIec) AudioFormat.ENCODING_IEC61937 else AudioFormat.ENCODING_AC3
-        val minBuf = if (useIec) minBufIec else minBufAc3
-        useIec61937 = useIec
-        val bufSize = if (minBuf > 0) minBuf * 4 else 32 * 1024
-        val track = try {
-            AudioTrack.Builder()
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
-                        .build(),
-                )
-                .setAudioFormat(audioFormat)
-                .setTransferMode(AudioTrack.MODE_STREAM)
-                .setBufferSizeInBytes(bufSize)
+        var track: AudioTrack? = null
+        var selectedEnc = AudioFormat.ENCODING_AC3
+        var selectedIec = false
+        var selectedBufSize = 32 * 1024
+        for ((enc, isIec) in candidates) {
+            val minBuf = AudioTrack.getMinBufferSize(pcmSampleRate, channelMask, enc)
+            if (minBuf <= 0) continue
+            val bufSize = maxOf(minBuf * 4, 32 * 1024)
+            val audioFormat = AudioFormat.Builder()
+                .setEncoding(enc)
+                .setSampleRate(pcmSampleRate)
+                .setChannelMask(channelMask)
                 .build()
-        } catch (e: Exception) {
-            // IEC61937 might fail on some devices even if getMinBufferSize
-            // returned >0 - try raw AC3 as fallback.
-            if (useIec) {
-                Log.w(TAG, "IEC61937 AudioTrack failed (${e.message}) - trying ENCODING_AC3")
-                try {
-                    useIec61937 = false
-                    AudioTrack.Builder()
-                        .setAudioAttributes(
-                            AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_MEDIA)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
-                                .build(),
-                        )
-                        .setAudioFormat(audioFormatAc3)
-                        .setTransferMode(AudioTrack.MODE_STREAM)
-                        .setBufferSizeInBytes(if (minBufAc3 > 0) minBufAc3 * 4 else 32 * 1024)
-                        .build()
-                } catch (e2: Exception) {
-                    Log.w(TAG, "ENCODING_AC3 AudioTrack also unavailable (${e2.message}) - falling back to PCM sink")
-                    if (encoderHandle != 0L) {
-                        Ac3Encoder.nativeClose(encoderHandle)
-                        encoderHandle = 0
-                    }
-                    transcoding = false
-                    super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
-                    return
-                }
-            } else {
-                // No IEC61937-capable output on this device (e.g. a phone with no
-                // HDMI) - fall back to the normal PCM sink instead of failing.
-                Log.w(TAG, "AudioTrack unavailable (${e.message}) - falling back to PCM sink")
-                if (encoderHandle != 0L) {
-                    Ac3Encoder.nativeClose(encoderHandle)
-                    encoderHandle = 0
-                }
-                transcoding = false
-                super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
-                return
+            try {
+                track = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                            .build(),
+                    )
+                    .setAudioFormat(audioFormat)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .setBufferSizeInBytes(bufSize)
+                    .build()
+                selectedEnc = enc
+                selectedIec = isIec
+                selectedBufSize = bufSize
+                break
+            } catch (e: Exception) {
+                Log.w(TAG, "AC3 AudioTrack failed for enc=$enc (${e.message})")
             }
         }
+        if (track == null) {
+            Log.w(TAG, "AC3 AudioTrack unavailable - falling back to PCM sink")
+            if (encoderHandle != 0L) {
+                Ac3Encoder.nativeClose(encoderHandle)
+                encoderHandle = 0
+            }
+            transcoding = false
+            super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
+            return
+        }
+        useIec61937 = selectedIec
         audioTrack = track
         audioTrack?.setVolume(volume)
-        Log.i(TAG, "transcoding PCM ${pcmSampleRate}Hz ${pcmChannels}ch -> AC3 ${if (useIec) "IEC61937" else "RAW"} (enc=$enc, buf=$bufSize)")
+        Log.i(TAG, "transcoding PCM ${pcmSampleRate}Hz ${pcmChannels}ch -> AC3 ${if (selectedIec) "IEC61937" else "RAW"} (enc=$selectedEnc, buf=$selectedBufSize)")
     }
 
     override fun handleBuffer(
