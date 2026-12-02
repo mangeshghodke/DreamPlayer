@@ -8,6 +8,8 @@
  *   - Outputs raw AC3 frames; IEC61937 packing (when needed) happens in Ac3Encoder.kt
  */
 #include <jni.h>
+#include <math.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,6 +26,8 @@
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
 
 #define AC3_FRAME_SAMPLES 1536
+#define AC3_LIMITER_CEILING 0.891f
+#define AC3_LIMITER_RELEASE_S 0.06f
 
 /* Media3 C.ENCODING_PCM_* constants passed from Kotlin */
 #define PCM_ENCODING_16BIT            2
@@ -59,6 +63,11 @@ typedef struct {
     /* scratch buffer for unpacking 24-bit or byte-swapped BE PCM */
     uint8_t *stageBuf;
     size_t stageCap;
+    /* live volume amplification & per-group trims [front, center, surround, lfe] */
+    pthread_mutex_t gainLock;
+    float gainGroups[4];
+    float limEnv;
+    float limReleaseCoef;
 } Ac3Enc;
 
 static void set_ac3_out_layout(AVChannelLayout *layout, int channels) {
@@ -121,6 +130,7 @@ static void ac3enc_close_ctx(Ac3Enc *e) {
     if (e->pkt) av_packet_free(&e->pkt);
     av_channel_layout_uninit(&e->inLayout);
     av_channel_layout_uninit(&e->outLayout);
+    pthread_mutex_destroy(&e->gainLock);
     free(e->fifo);
     free(e->stageBuf);
     free(e);
@@ -166,6 +176,78 @@ static int append_packet(uint8_t **out, size_t *written, size_t *outCap, const u
     return 0;
 }
 
+static void resolve_channel_gains(int outChannels, const float g[4], float chGains[6]) {
+    for (int i = 0; i < 6; i++) chGains[i] = 1.0f;
+    switch (outChannels) {
+        case 1: chGains[0] = g[0]; break;
+        case 2: chGains[0] = g[0]; chGains[1] = g[0]; break;
+        case 3: chGains[0] = g[0]; chGains[1] = g[0]; chGains[2] = g[1]; break;
+        case 4: chGains[0] = g[0]; chGains[1] = g[0]; chGains[2] = g[2]; chGains[3] = g[2]; break;
+        case 5: chGains[0] = g[0]; chGains[1] = g[0]; chGains[2] = g[1]; chGains[3] = g[2]; chGains[4] = g[2]; break;
+        case 6:
+        default:
+            chGains[0] = g[0]; chGains[1] = g[0];
+            chGains[2] = g[1]; chGains[3] = g[3];
+            chGains[4] = g[2]; chGains[5] = g[2];
+            break;
+    }
+}
+
+static void apply_gains_and_limiter(Ac3Enc *e) {
+    float g[4];
+    pthread_mutex_lock(&e->gainLock);
+    memcpy(g, e->gainGroups, sizeof(g));
+    pthread_mutex_unlock(&e->gainLock);
+
+    float chGains[6];
+    resolve_channel_gains(e->outChannels, g, chGains);
+
+    int needDsp = 0;
+    for (int c = 0; c < e->outChannels; c++) {
+        if (fabsf(chGains[c] - 1.0f) > 1e-4f) {
+            needDsp = 1;
+            break;
+        }
+    }
+    if (!needDsp) {
+        e->limEnv = 1.0f;
+        return;
+    }
+
+    int32_t *planes[6];
+    for (int c = 0; c < e->outChannels; c++) {
+        planes[c] = (int32_t *)e->frame->data[c];
+    }
+    float env = e->limEnv;
+    const float rel = e->limReleaseCoef;
+    const int n = e->frameSize;
+    const int chCount = e->outChannels;
+
+    for (int i = 0; i < n; i++) {
+        float scaled[6];
+        float peak = 0.0f;
+        for (int c = 0; c < chCount; c++) {
+            float v = ((float)planes[c][i] * (1.0f / 2147483648.0f)) * chGains[c];
+            scaled[c] = v;
+            float av = fabsf(v);
+            if (av > peak) peak = av;
+        }
+        float target = (peak > AC3_LIMITER_CEILING) ? (AC3_LIMITER_CEILING / peak) : 1.0f;
+        if (target < env) {
+            env = target;
+        } else {
+            env += (target - env) * rel;
+        }
+        for (int c = 0; c < chCount; c++) {
+            double out = (double)(scaled[c] * env) * 2147483647.0;
+            if (out >= 2147483647.0) planes[c][i] = INT32_MAX;
+            else if (out <= -2147483648.0) planes[c][i] = INT32_MIN;
+            else planes[c][i] = (int32_t)lrint(out);
+        }
+    }
+    e->limEnv = env;
+}
+
 static void encode_available_frames(Ac3Enc *e, uint8_t **out, size_t *written, size_t *outCap) {
     while (e->fifoSamples >= e->frameSize) {
         av_frame_make_writable(e->frame);
@@ -176,6 +258,7 @@ static void encode_available_frames(Ac3Enc *e, uint8_t **out, size_t *written, s
                     (size_t)(e->fifoSamples - e->frameSize) * sizeof(int32_t));
         }
         e->fifoSamples -= e->frameSize;
+        apply_gains_and_limiter(e);
         if (avcodec_send_frame(e->ctx, e->frame) < 0) continue;
         while (avcodec_receive_packet(e->ctx, e->pkt) == 0) {
             append_packet(out, written, outCap, e->pkt->data, (size_t)e->pkt->size);
@@ -273,6 +356,12 @@ Java_com_dreamplayer_app_Ac3Encoder_nativeOpen(JNIEnv *env, jclass clazz,
 
     Ac3Enc *e = (Ac3Enc *)calloc(1, sizeof(Ac3Enc));
     if (!e) return 0;
+    pthread_mutex_init(&e->gainLock, NULL);
+    for (int i = 0; i < 4; i++) e->gainGroups[i] = 1.0f;
+    e->limEnv = 1.0f;
+    e->limReleaseCoef = (outSampleRate > 0)
+        ? (1.0f - expf(-1.0f / (AC3_LIMITER_RELEASE_S * (float)outSampleRate)))
+        : 0.0f;
     e->codec = codec;
     e->inEncoding = inEncoding;
     e->swrInFmt = swrInFmt;
@@ -383,6 +472,7 @@ Java_com_dreamplayer_app_Ac3Encoder_nativeFlush(JNIEnv *env, jclass clazz, jlong
      * NULL puts it permanently into AVERROR_EOF. Reopening ctx resets MDCT
      * state cleanly on seek without leaving the encoder in EOF. */
     e->fifoSamples = 0;
+    e->limEnv = 1.0f;
     ac3enc_init_swr(e);
     ac3enc_open_codec(e);
 }
@@ -432,6 +522,7 @@ Java_com_dreamplayer_app_Ac3Encoder_nativeDrain(JNIEnv *env, jclass clazz, jlong
     }
 
     e->fifoSamples = 0;
+    e->limEnv = 1.0f;
     ac3enc_init_swr(e);
     ac3enc_open_codec(e);
 
@@ -440,6 +531,22 @@ Java_com_dreamplayer_app_Ac3Encoder_nativeDrain(JNIEnv *env, jclass clazz, jlong
     if (result) (*env)->SetByteArrayRegion(env, result, 0, (jsize)written, (const jbyte *)out);
     free(out);
     return result;
+}
+
+JNIEXPORT void JNICALL
+Java_com_dreamplayer_app_Ac3Encoder_nativeSetGains(JNIEnv *env, jclass clazz,
+                                                   jlong handle, jfloat frontGain,
+                                                   jfloat centerGain, jfloat surroundGain,
+                                                   jfloat lfeGain) {
+    (void)env; (void)clazz;
+    Ac3Enc *e = (Ac3Enc *)(intptr_t)handle;
+    if (!e) return;
+    pthread_mutex_lock(&e->gainLock);
+    e->gainGroups[0] = frontGain < 0.0f ? 0.0f : frontGain;
+    e->gainGroups[1] = centerGain < 0.0f ? 0.0f : centerGain;
+    e->gainGroups[2] = surroundGain < 0.0f ? 0.0f : surroundGain;
+    e->gainGroups[3] = lfeGain < 0.0f ? 0.0f : lfeGain;
+    pthread_mutex_unlock(&e->gainLock);
 }
 
 JNIEXPORT void JNICALL

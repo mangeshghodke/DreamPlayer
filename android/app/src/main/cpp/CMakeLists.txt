@@ -49,7 +49,7 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ac3enc/prebuilt/${ANDROID_ABI}/lib/libavc
     set(AC3_PREBUILT "${CMAKE_CURRENT_SOURCE_DIR}/ac3enc/prebuilt/${ANDROID_ABI}")
     target_include_directories(ac3enc PRIVATE "${AC3_PREBUILT}/include")
     target_link_directories(ac3enc PRIVATE "${AC3_PREBUILT}/lib")
-    target_link_libraries(ac3enc avcodec swresample avutil ${log-lib})
+    target_link_libraries(ac3enc avcodec swresample avutil ${log-lib} m)
 else()
     message(WARNING "ac3enc prebuilt libs missing for ${ANDROID_ABI} - run tool/build_ffmpeg_ac3.sh; AC3 transcoding will be unavailable on this ABI")
 endif()

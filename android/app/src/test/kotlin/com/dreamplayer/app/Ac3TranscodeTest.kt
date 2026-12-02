@@ -67,6 +67,16 @@ class Ac3TranscodeTest {
     }
 
     @Test
+    fun `transcode all formats disables passthrough even for AC3 and DTS`() {
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_AC3, true, true))
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_DTS, true, true))
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_DTS_HD, true, true))
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_E_AC3, true, true))
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_TRUEHD, true, true))
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_AAC, true, true))
+    }
+
+    @Test
     fun `ac3 bitrate is 640k for multichannel and 320k for stereo`() {
         assertEquals(640_000, Ac3Encoder.bitRateFor(6))
         assertEquals(640_000, Ac3Encoder.bitRateFor(8))
@@ -95,5 +105,26 @@ class Ac3TranscodeTest {
         assertEquals(listOf(48_000), Ac3Encoder.candidateAc3SampleRates(96_000))
         assertEquals(listOf(48_000), Ac3Encoder.candidateAc3SampleRates(192_000))
         assertEquals(listOf(48_000), Ac3Encoder.candidateAc3SampleRates(24_000))
+    }
+
+    @Test
+    fun `computeVolumeGains combines master amplification, trims and mutes`() {
+        val def = Ac3Encoder.computeVolumeGains(0f, false, 0f, false, 0f, false, 0f, false)
+        assertEquals(1f, def.front, 1e-4f)
+        assertEquals(1f, def.center, 1e-4f)
+        assertEquals(1f, def.surround, 1e-4f)
+        assertEquals(1f, def.lfe, 1e-4f)
+
+        val g = Ac3Encoder.computeVolumeGains(6f, false, -6f, false, 6f, false, 0f, true)
+        assertEquals(1f, g.front, 1e-2f)     // +6 + (-6) = 0 dB
+        assertEquals(3.981f, g.center, 1e-2f) // +12 dB
+        assertEquals(0f, g.surround, 1e-5f)   // muted
+        assertEquals(1.995f, g.lfe, 1e-2f)    // +6 dB
+
+        val allMuted = Ac3Encoder.computeVolumeGains(12f, true, 6f, false, 6f, false, 6f, false)
+        assertEquals(0f, allMuted.front, 1e-5f)
+        assertEquals(0f, allMuted.center, 1e-5f)
+        assertEquals(0f, allMuted.surround, 1e-5f)
+        assertEquals(0f, allMuted.lfe, 1e-5f)
     }
 }

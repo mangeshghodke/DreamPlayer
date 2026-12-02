@@ -2044,6 +2044,19 @@ class ExoPlayerView(
                     emit()
                     result.success(null)
                 }
+                "setAc3VolumeConfig" -> {
+                    Ac3Encoder.setVolumeConfig(
+                        allDb = call.argument<Number>("allDb")?.toFloat() ?: 0f,
+                        allMuted = call.argument<Boolean>("allMuted") == true,
+                        frontDb = call.argument<Number>("frontDb")?.toFloat() ?: 0f,
+                        frontMuted = call.argument<Boolean>("frontMuted") == true,
+                        centerDb = call.argument<Number>("centerDb")?.toFloat() ?: 0f,
+                        centerMuted = call.argument<Boolean>("centerMuted") == true,
+                        surroundDb = call.argument<Number>("surroundDb")?.toFloat() ?: 0f,
+                        surroundMuted = call.argument<Boolean>("surroundMuted") == true,
+                    )
+                    result.success(null)
+                }
                 "setUpscale" -> {
                     // MetalFX upscaling is iOS-only (AetherEngine stage #846);
                     // Media3 renders at native resolution. Answer so the queued
@@ -2614,7 +2627,10 @@ class ExoPlayerView(
         map["error"] = errorCodeName
         map["errorMessage"] = errorMessage
         map["errorCause"] = errorCause
-        map["audioPassthrough"] = passthroughEnabled
+        map["audioPassthrough"] = PlayerCodecs.isLivePassthroughFormat(
+            activity,
+            audioFormat?.sampleMimeType,
+        )
         map["audioBoost"] = audioBoost
         map["nightMode"] = nightModeEnabled
         map["audioDownmix"] = audioDownmixEnabled

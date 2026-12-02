@@ -60,7 +60,12 @@ class Ac3TranscodeSink(
             Ac3Encoder.pcmBytesPerSample(format.pcmEncoding) > 0
 
     override fun supportsFormat(format: Format): Boolean {
-        if (PlayerCodecs.passthroughFormatWithTranscode(format.sampleMimeType, true)) {
+        val passthrough = PlayerCodecs.passthroughFormatWithTranscode(
+            format.sampleMimeType,
+            transcodeActive = true,
+            transcodeAllFormats = PlayerCodecs.transcodeAllFormatsActive(context),
+        )
+        if (passthrough) {
             return super.supportsFormat(format)
         }
         if (isSupportedPcm(format)) return true
@@ -69,7 +74,12 @@ class Ac3TranscodeSink(
     }
 
     override fun getFormatSupport(format: Format): Int {
-        if (PlayerCodecs.passthroughFormatWithTranscode(format.sampleMimeType, true)) {
+        val passthrough = PlayerCodecs.passthroughFormatWithTranscode(
+            format.sampleMimeType,
+            transcodeActive = true,
+            transcodeAllFormats = PlayerCodecs.transcodeAllFormatsActive(context),
+        )
+        if (passthrough) {
             return super.getFormatSupport(format)
         }
         if (isSupportedPcm(format)) {
@@ -184,6 +194,7 @@ class Ac3TranscodeSink(
 
         transcoding = true
         encoderHandle = handle
+        Ac3Encoder.registerActiveHandle(handle)
         pcmSampleRate = selectedRate
         useIec61937 = selectedIec
         audioTrack = track
@@ -322,6 +333,7 @@ class Ac3TranscodeSink(
             }
             audioTrack = null
             if (encoderHandle != 0L) {
+                Ac3Encoder.unregisterActiveHandle(encoderHandle)
                 Ac3Encoder.nativeClose(encoderHandle)
                 encoderHandle = 0
             }
