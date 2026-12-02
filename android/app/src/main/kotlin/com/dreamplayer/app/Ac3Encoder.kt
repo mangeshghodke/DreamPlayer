@@ -29,7 +29,8 @@ object Ac3Encoder {
 
     external fun nativeOpen(sampleRate: Int, channels: Int, bitRate: Int): Long
     external fun nativeEncode(handle: Long, pcm: ByteArray, samplesPerChannel: Int): ByteArray?
-    external fun nativeFlush(handle: Long): ByteArray?
+    external fun nativeFlush(handle: Long)
+    external fun nativeDrain(handle: Long): ByteArray?
     external fun nativeClose(handle: Long)
 
     /** AC3 bitrate: 640 kbps for multichannel (the AC3 5.1 ceiling), 320 kbps stereo. */

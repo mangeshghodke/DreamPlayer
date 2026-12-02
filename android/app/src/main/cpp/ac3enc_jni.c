@@ -25,6 +25,7 @@
 #define AC3_FRAME_SAMPLES 1536
 
 typedef struct {
+    const AVCodec *codec;
     AVCodecContext *ctx;
     AVFrame *frame;
     AVPacket *pkt;
@@ -32,9 +33,28 @@ typedef struct {
     int32_t *fifo;
     int fifoCap;       /* per-channel capacity in samples */
     int fifoSamples;   /* samples per channel currently buffered */
+    int sampleRate;
     int channels;
+    int bitRate;
     int frameSize;     /* encoder frame size in samples per channel */
 } Ac3Enc;
+
+static int ac3enc_open_codec(Ac3Enc *e) {
+    if (e->ctx) avcodec_free_context(&e->ctx);
+    e->ctx = avcodec_alloc_context3(e->codec);
+    if (!e->ctx) return -1;
+    e->ctx->sample_rate = e->sampleRate;
+    e->ctx->bit_rate = e->bitRate;
+    av_channel_layout_default(&e->ctx->ch_layout, e->channels);
+    e->ctx->sample_fmt = AV_SAMPLE_FMT_S32P; /* ac3_fixed accepts S32P input */
+    int open_ret = avcodec_open2(e->ctx, e->codec, NULL);
+    if (open_ret < 0) {
+        LOGE("avcodec_open2 failed err=%d (rate=%d ch=%d br=%d codec=%s)",
+             open_ret, e->sampleRate, e->channels, e->bitRate, e->codec->name);
+        return open_ret;
+    }
+    return 0;
+}
 
 static void ac3enc_close_ctx(Ac3Enc *e) {
     if (!e) return;
@@ -67,17 +87,11 @@ Java_com_dreamplayer_app_Ac3Encoder_nativeOpen(JNIEnv *env, jclass clazz,
     LOGI("found encoder: name=%s", codec->name);
     Ac3Enc *e = calloc(1, sizeof(Ac3Enc));
     if (!e) return 0;
-    e->ctx = avcodec_alloc_context3(codec);
-    if (!e->ctx) { ac3enc_close_ctx(e); return 0; }
+    e->codec = codec;
+    e->sampleRate = sampleRate;
     e->channels = channels;
-    e->ctx->sample_rate = sampleRate;
-    e->ctx->bit_rate = bitRate;
-    av_channel_layout_default(&e->ctx->ch_layout, channels);
-    e->ctx->sample_fmt = AV_SAMPLE_FMT_S32P; /* ac3_fixed accepts S32P input */
-    int open_ret = avcodec_open2(e->ctx, codec, NULL);
-    if (open_ret < 0) {
-        LOGE("avcodec_open2 failed err=%d (rate=%d ch=%d br=%d codec=%s)",
-             open_ret, sampleRate, channels, bitRate, codec->name);
+    e->bitRate = bitRate;
+    if (ac3enc_open_codec(e) < 0) {
         ac3enc_close_ctx(e);
         return 0;
     }
@@ -137,7 +151,7 @@ Java_com_dreamplayer_app_Ac3Encoder_nativeEncode(JNIEnv *env, jclass clazz,
         int32_t *dst = e->fifo + (size_t)c * e->fifoCap + e->fifoSamples;
         const int16_t *src = (const int16_t *)(in + c * 2);
         for (int i = 0; i < samplesPerChannel; i++) {
-            dst[i] = (int32_t)src[(size_t)i * e->channels] << 16;
+            dst[i] = (int32_t)((uint32_t)(uint16_t)src[(size_t)i * e->channels] << 16);
         }
     }
     e->fifoSamples += samplesPerChannel;
@@ -180,16 +194,23 @@ Java_com_dreamplayer_app_Ac3Encoder_nativeEncode(JNIEnv *env, jclass clazz,
     return result;
 }
 
-JNIEXPORT jbyteArray JNICALL
+JNIEXPORT void JNICALL
 Java_com_dreamplayer_app_Ac3Encoder_nativeFlush(JNIEnv *env, jclass clazz, jlong handle) {
     Ac3Enc *e = (Ac3Enc *)(intptr_t)handle;
-    if (!e) return NULL;
-    uint8_t out[65536]; /* flush drains at most a few frames; 64KB is plenty */
+    if (!e) return;
+    /* ac3_fixed does not implement AV_CODEC_CAP_ENCODER_FLUSH, so sending
+     * NULL puts it permanently into AVERROR_EOF. Reopening ctx resets MDCT
+     * state cleanly on seek without leaving the encoder in EOF. */
+    e->fifoSamples = 0;
+    ac3enc_open_codec(e);
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_com_dreamplayer_app_Ac3Encoder_nativeDrain(JNIEnv *env, jclass clazz, jlong handle) {
+    Ac3Enc *e = (Ac3Enc *)(intptr_t)handle;
+    if (!e || !e->ctx) return NULL;
+    uint8_t out[65536];
     size_t written = 0;
-    /* Drain any buffered frames first, then reset the codec with
-     * avcodec_flush_buffers (NOT send_frame(NULL) which puts the codec
-     * into EOF/draining state permanently - after that, all subsequent
-     * send_frame calls fail with AVERROR_EOF and audio stops forever). */
     if (avcodec_send_frame(e->ctx, NULL) == 0) {
         while (avcodec_receive_packet(e->ctx, e->pkt) == 0) {
             if (written + (size_t)e->pkt->size <= sizeof(out)) {
@@ -199,8 +220,8 @@ Java_com_dreamplayer_app_Ac3Encoder_nativeFlush(JNIEnv *env, jclass clazz, jlong
             av_packet_unref(e->pkt);
         }
     }
-    avcodec_flush_buffers(e->ctx);
     e->fifoSamples = 0;
+    ac3enc_open_codec(e);
     if (written == 0) return NULL;
     jbyteArray result = (*env)->NewByteArray(env, (jsize)written);
     if (result) (*env)->SetByteArrayRegion(env, result, 0, (jsize)written, (const jbyte *)out);

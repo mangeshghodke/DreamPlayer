@@ -254,6 +254,31 @@ class MainActivity : FlutterActivity() {
                         }
                     }.start()
                 }
+                "openAllFilesSettings" -> {
+                    val pkgUri = Uri.fromParts("package", packageName, null)
+                    val intents = buildList {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            add(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkgUri))
+                            add(Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                        }
+                        // Android TV (e.g. DroidTvSettings) omits the All Files Access screen,
+                        // so fall back to the app's Settings page where Permissions live.
+                        add(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri))
+                    }
+                    var launched = false
+                    for (candidate in intents) {
+                        if (candidate.resolveActivity(packageManager) != null) {
+                            try {
+                                startActivity(candidate)
+                                launched = true
+                                break
+                            } catch (_: Exception) {
+                                // Try the next fallback Settings screen.
+                            }
+                        }
+                    }
+                    result.success(launched)
+                }
                 else -> result.notImplemented()
             }
         }

@@ -189,6 +189,9 @@ class Ac3TranscodeSink(
     ): Boolean {
         if (!transcoding) return super.handleBuffer(buffer, presentationTimeUs, sampleCount)
         val track = audioTrack ?: return true
+        if (started && track.playState != AudioTrack.PLAYSTATE_PLAYING) {
+            track.play()
+        }
         // Drain queued IEC bursts non-blockingly first. Returning false when the
         // AudioTrack FIFO is full (e.g. during pre-roll before play() starts)
         // lets ExoPlayer's playback thread finish preparing and call play()
@@ -303,7 +306,10 @@ class Ac3TranscodeSink(
     }
 
     override fun pause() {
-        if (transcoding) audioTrack?.pause() else super.pause()
+        if (transcoding) {
+            started = false
+            audioTrack?.pause()
+        } else super.pause()
     }
 
     override fun flush() {
@@ -311,7 +317,13 @@ class Ac3TranscodeSink(
             pendingWrites.clear()
             pendingOffset = 0
             handledEndOfStream = false
-            audioTrack?.flush()
+            audioTrack?.let { track ->
+                // Android AudioTrack.flush() is a no-op while PLAYSTATE_PLAYING.
+                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    track.pause()
+                }
+                track.flush()
+            }
             if (encoderHandle != 0L) Ac3Encoder.nativeFlush(encoderHandle)
             // Reset position tracking on flush (seek resets the audio clock)
             startMediaTimeUs = C.TIME_UNSET
@@ -324,8 +336,13 @@ class Ac3TranscodeSink(
             pendingWrites.clear()
             pendingOffset = 0
             handledEndOfStream = false
-            audioTrack?.flush()
-            audioTrack?.release()
+            audioTrack?.let { track ->
+                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    track.pause()
+                }
+                track.flush()
+                track.release()
+            }
             audioTrack = null
             if (encoderHandle != 0L) {
                 Ac3Encoder.nativeClose(encoderHandle)
@@ -344,9 +361,9 @@ class Ac3TranscodeSink(
 
     override fun handleDiscontinuity() {
         if (!transcoding) { super.handleDiscontinuity(); return }
-        // Flush partial encoder frame, split on syncwords, enqueue each frame.
+        // Drain partial encoder frame cleanly without leaving codec in EOF.
         if (encoderHandle != 0L) {
-            val tail = Ac3Encoder.nativeFlush(encoderHandle)
+            val tail = Ac3Encoder.nativeDrain(encoderHandle)
             val track = audioTrack
             if (tail != null && track != null) enqueueAc3Frames(track, tail)
         }
@@ -383,7 +400,7 @@ class Ac3TranscodeSink(
         handledEndOfStream = true
         val track = audioTrack
         if (encoderHandle != 0L && track != null) {
-            val tail = Ac3Encoder.nativeFlush(encoderHandle)
+            val tail = Ac3Encoder.nativeDrain(encoderHandle)
             if (tail != null) enqueueAc3Frames(track, tail)
         }
         track?.play()
