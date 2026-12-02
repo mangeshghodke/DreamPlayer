@@ -38,7 +38,12 @@ class Ac3TranscodeSink(
     private var transcoding = false
     private var audioTrack: AudioTrack? = null
     private var encoderHandle: Long = 0
+    private var useIec61937 = true
     private var pcmSampleRate = 48000
+    /** Media time (us) of the first sample written, for position tracking. */
+    private var startMediaTimeUs = C.TIME_UNSET
+    /** Total PCM frames written, for position calculation across seeks/flushes. */
+    private var writtenFrames = 0L
     /** Channels sent to the AC3 encoder (clamped to 6 max - AC3 supports 5.1, not 7.1). */
     private var pcmChannels = 2
     /** Actual input channel count from the decoder (may exceed encoder max). */
@@ -49,18 +54,28 @@ class Ac3TranscodeSink(
     private var started = false
 
     override fun supportsFormat(format: Format): Boolean {
+        // When transcoding, reject compressed bitstream formats (E-AC3/DTS/TrueHD)
+        // so Media3 decodes them to PCM first, then we re-encode to AC3.
+        // AC3 itself passes through untouched via the delegate.
+        if (format.sampleMimeType == MimeTypes.AUDIO_AC3) return super.supportsFormat(format)
         if (format.sampleRate > 0 && format.channelCount > 0 &&
             format.sampleMimeType == MimeTypes.AUDIO_RAW
         ) return true
+        // Reject other compressed formats so they decode to PCM first.
+        if (format.sampleMimeType?.startsWith("audio/") == true &&
+            format.sampleMimeType != MimeTypes.AUDIO_RAW) return false
         return super.supportsFormat(format)
     }
 
     override fun getFormatSupport(format: Format): Int {
+        if (format.sampleMimeType == MimeTypes.AUDIO_AC3) return super.getFormatSupport(format)
         if (format.sampleRate > 0 && format.channelCount > 0 &&
             format.sampleMimeType == MimeTypes.AUDIO_RAW
         ) {
             return AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY
         }
+        if (format.sampleMimeType?.startsWith("audio/") == true &&
+            format.sampleMimeType != MimeTypes.AUDIO_RAW) return AudioSink.SINK_FORMAT_UNSUPPORTED
         return super.getFormatSupport(format)
     }
 
@@ -96,20 +111,37 @@ class Ac3TranscodeSink(
             super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
             return
         }
-        val channelMask = when (pcmChannels) {
-            1 -> AudioFormat.CHANNEL_OUT_MONO
-            2 -> AudioFormat.CHANNEL_OUT_STEREO
-            6 -> AudioFormat.CHANNEL_OUT_5POINT1
-            else -> AudioFormat.CHANNEL_OUT_STEREO
-        }
-        val audioFormat = AudioFormat.Builder()
+        // IEC 61937 transport is always a 2-channel (stereo) carrier regardless
+        // of the actual channel count in the bitstream - Kodi's AESinkAUDIOTRACK
+        // forces CHANNEL_OUT_STEREO for all IEC 61937 formats. Android TV
+        // rejects ENCODING_IEC61937 with CHANNEL_OUT_5POINT1 or MONO.
+        val channelMask = AudioFormat.CHANNEL_OUT_STEREO
+        // Try IEC61937 first (devices that expose it, e.g. Android 11+ with
+        // AUDIO_FORMAT_IEC61937 in audio policy). Fall back to ENCODING_AC3
+        // (raw AC3 frames, Android handles IEC packing in HAL) for devices
+        // like Android 9 boxes that don't expose IEC61937.
+        val audioFormatIec = AudioFormat.Builder()
             .setEncoding(AudioFormat.ENCODING_IEC61937)
             .setSampleRate(pcmSampleRate)
             .setChannelMask(channelMask)
             .build()
-        val minBuf = AudioTrack.getMinBufferSize(
+        val audioFormatAc3 = AudioFormat.Builder()
+            .setEncoding(AudioFormat.ENCODING_AC3)
+            .setSampleRate(pcmSampleRate)
+            .setChannelMask(channelMask)
+            .build()
+        val minBufIec = AudioTrack.getMinBufferSize(
             pcmSampleRate, channelMask, AudioFormat.ENCODING_IEC61937,
         )
+        val minBufAc3 = AudioTrack.getMinBufferSize(
+            pcmSampleRate, channelMask, AudioFormat.ENCODING_AC3,
+        )
+        // Prefer IEC61937 if the device supports it; else raw AC3.
+        val useIec = minBufIec > 0
+        val audioFormat = if (useIec) audioFormatIec else audioFormatAc3
+        val enc = if (useIec) AudioFormat.ENCODING_IEC61937 else AudioFormat.ENCODING_AC3
+        val minBuf = if (useIec) minBufIec else minBufAc3
+        useIec61937 = useIec
         val bufSize = if (minBuf > 0) minBuf * 4 else 32 * 1024
         val track = try {
             AudioTrack.Builder()
@@ -124,20 +156,49 @@ class Ac3TranscodeSink(
                 .setBufferSizeInBytes(bufSize)
                 .build()
         } catch (e: Exception) {
-            // No IEC61937-capable output on this device (e.g. a phone with no
-            // HDMI) - fall back to the normal PCM sink instead of failing.
-            Log.w(TAG, "IEC61937 AudioTrack unavailable (${e.message}) - falling back to PCM sink")
-            if (encoderHandle != 0L) {
-                Ac3Encoder.nativeClose(encoderHandle)
-                encoderHandle = 0
+            // IEC61937 might fail on some devices even if getMinBufferSize
+            // returned >0 - try raw AC3 as fallback.
+            if (useIec) {
+                Log.w(TAG, "IEC61937 AudioTrack failed (${e.message}) - trying ENCODING_AC3")
+                try {
+                    useIec61937 = false
+                    AudioTrack.Builder()
+                        .setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_MEDIA)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                                .build(),
+                        )
+                        .setAudioFormat(audioFormatAc3)
+                        .setTransferMode(AudioTrack.MODE_STREAM)
+                        .setBufferSizeInBytes(if (minBufAc3 > 0) minBufAc3 * 4 else 32 * 1024)
+                        .build()
+                } catch (e2: Exception) {
+                    Log.w(TAG, "ENCODING_AC3 AudioTrack also unavailable (${e2.message}) - falling back to PCM sink")
+                    if (encoderHandle != 0L) {
+                        Ac3Encoder.nativeClose(encoderHandle)
+                        encoderHandle = 0
+                    }
+                    transcoding = false
+                    super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
+                    return
+                }
+            } else {
+                // No IEC61937-capable output on this device (e.g. a phone with no
+                // HDMI) - fall back to the normal PCM sink instead of failing.
+                Log.w(TAG, "AudioTrack unavailable (${e.message}) - falling back to PCM sink")
+                if (encoderHandle != 0L) {
+                    Ac3Encoder.nativeClose(encoderHandle)
+                    encoderHandle = 0
+                }
+                transcoding = false
+                super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
+                return
             }
-            transcoding = false
-            super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
-            return
         }
         audioTrack = track
         audioTrack?.setVolume(volume)
-        Log.i(TAG, "transcoding PCM ${pcmSampleRate}Hz ${pcmChannels}ch -> AC3 IEC61937 (buf=$bufSize)")
+        Log.i(TAG, "transcoding PCM ${pcmSampleRate}Hz ${pcmChannels}ch -> AC3 ${if (useIec) "IEC61937" else "RAW"} (enc=$enc, buf=$bufSize)")
     }
 
     override fun handleBuffer(
@@ -147,10 +208,15 @@ class Ac3TranscodeSink(
     ): Boolean {
         if (!transcoding) return super.handleBuffer(buffer, presentationTimeUs, sampleCount)
         val track = audioTrack ?: return true
+        // Track media time origin for position calculation (DefaultAudioSink
+        // does the same) - playbackHeadPosition resets to 0 on flush, so we
+        // can't rely on it alone across seeks.
+        if (startMediaTimeUs == C.TIME_UNSET) startMediaTimeUs = presentationTimeUs
         val bytes = ByteArray(buffer.remaining())
         buffer.get(bytes)
         val samplesPerChannel = bytes.size / 2 / inputChannels
         if (samplesPerChannel <= 0) return true
+        writtenFrames += samplesPerChannel
         val pcmToEncode = if (inputChannels == pcmChannels) bytes else downmix(bytes, inputChannels, pcmChannels, samplesPerChannel)
         val frames = Ac3Encoder.nativeEncode(encoderHandle, pcmToEncode, samplesPerChannel)
             ?: return true
@@ -171,8 +237,20 @@ class Ac3TranscodeSink(
 
     private fun writeAc3Frame(track: AudioTrack, data: ByteArray, from: Int, to: Int) {
         val frame = data.copyOfRange(from, to)
-        val packed = packAc3Iec61937(frame)
-        track.write(packed, 0, packed.size)
+        if (useIec61937) {
+            // IEC 61937-3 burst period for AC3 = 6144 bytes (1536 stereo
+            // 16-bit samples). Kodi's CAEPackIEC61937 zero-pads every burst
+            // to this size; without padding, frames are sent ~2.4x too fast
+            // and the AVR loses sync.
+            val packed = packAc3Iec61937(frame)
+            val padded = if (packed.size < 6144) {
+                packed.copyOf(6144)
+            } else packed
+            track.write(padded, 0, padded.size)
+        } else {
+            // Raw AC3 mode: Android HAL handles IEC packing. Write raw frame.
+            track.write(frame, 0, frame.size)
+        }
     }
 
     /// Downmixes interleaved s16 PCM from `fromChannels` to `toChannels` by
@@ -213,6 +291,9 @@ class Ac3TranscodeSink(
         if (transcoding) {
             audioTrack?.flush()
             if (encoderHandle != 0L) Ac3Encoder.nativeFlush(encoderHandle)
+            // Reset position tracking on flush (seek resets the audio clock)
+            startMediaTimeUs = C.TIME_UNSET
+            writtenFrames = 0
         } else super.flush()
     }
 
@@ -237,30 +318,41 @@ class Ac3TranscodeSink(
     }
 
     override fun handleDiscontinuity() {
-        if (!transcoding) super.handleDiscontinuity()
-        // encoder FIFO keeps continuity across seeks; flush partial frame
-        if (transcoding && encoderHandle != 0L) {
+        if (!transcoding) { super.handleDiscontinuity(); return }
+        // Flush partial encoder frame, split on syncwords, write each frame.
+        if (encoderHandle != 0L) {
             val tail = Ac3Encoder.nativeFlush(encoderHandle)
             val track = audioTrack
             if (tail != null && track != null) {
-                val packed = packAc3Iec61937(tail)
-                track.write(packed, 0, packed.size)
+                var start = -1
+                var i = 0
+                while (i + 1 < tail.size) {
+                    if (tail[i] == 0x0B.toByte() && tail[i + 1] == 0x77.toByte()) {
+                        if (start >= 0) writeAc3Frame(track, tail, start, i)
+                        start = i
+                    }
+                    i++
+                }
+                if (start >= 0) writeAc3Frame(track, tail, start, tail.size)
             }
         }
     }
 
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
         if (!transcoding) return super.getCurrentPositionUs(sourceEnded)
-        val track = audioTrack ?: return C.TIME_UNSET
-        val frames = track.playbackHeadPosition.toLong() and 0xFFFFFFFFL
-        return if (pcmSampleRate > 0) frames * 1_000_000L / pcmSampleRate else C.TIME_UNSET
+        // Use writtenFrames * sampleRate as the position - playbackHeadPosition
+        // resets to 0 on flush/seek, which breaks A/V sync. This tracks total
+        // frames written since configure, adjusted by the media-time origin.
+        if (pcmSampleRate <= 0) return C.TIME_UNSET
+        val posUs = writtenFrames * 1_000_000L / pcmSampleRate
+        return if (startMediaTimeUs != C.TIME_UNSET) startMediaTimeUs + posUs else posUs
     }
 
     override fun isEnded(): Boolean {
-        // Blocking MODE_STREAM writes pace the track; end-of-stream is driven
-        // by playToEndOfStream(), so report not-ended here.
         if (!transcoding) return super.isEnded()
-        return false
+        // Delegate to the wrapped sink for end-of-stream signaling so Media3
+        // can report EOS and finish playback correctly.
+        return super.isEnded()
     }
 
     override fun hasPendingData(): Boolean {

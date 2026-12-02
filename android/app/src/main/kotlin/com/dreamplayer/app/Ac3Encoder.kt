@@ -40,11 +40,15 @@ object Ac3Encoder {
  * IEC 61937 burst packing for one raw AC3 frame (per IEC 61937-1 and Kodi's
  * `CAEPackIEC61937::PackAC3`):
  *
- *   Pa = 0xF872, Pb = 0x4E1F  (sync words, big-endian on the wire)
+ *   Pa = 0xF872, Pb = 0x4E1F  (sync words)
  *   Pc = 0x0001 | (bsmod << 8) (AC3 data type + bitstream mode from frame byte 5)
- *   Pd = frame size in BITS    (big-endian)
- *   payload = AC3 frame with each 16-bit word byte-swapped (big-endian),
- *             zero-padded to an even byte count.
+ *   Pd = frame size in BITS
+ *
+ * On little-endian Android, AudioTrack(ENCODING_IEC61937) expects native
+ * little-endian 16-bit words throughout (header + payload). Kodi stores the
+ * preamble as native uint16_t (so 0xF872 is [0x72, 0xF8] in memory) and swaps
+ * each payload 16-bit word. We do the same: header little-endian, payload
+ * byte-swapped from the frame's big-endian to little-endian.
  *
  * Pure function so it can be unit-tested on the JVM.
  */
@@ -54,14 +58,15 @@ fun packAc3Iec61937(frame: ByteArray): ByteArray {
     val bits = frame.size * 8
     val padded = frame.size + (frame.size and 1)
     val out = ByteArray(8 + padded)
-    out[0] = 0xF8.toByte()
-    out[1] = 0x72.toByte()
-    out[2] = 0x4E.toByte()
-    out[3] = 0x1F.toByte()
-    out[4] = (type shr 8).toByte()
-    out[5] = type.toByte()
-    out[6] = (bits shr 8).toByte()
-    out[7] = bits.toByte()
+    // Header as native little-endian uint16_t (matching Kodi's AESinkAUDIOTRACK)
+    out[0] = 0x72.toByte() // Pa low
+    out[1] = 0xF8.toByte() // Pa high
+    out[2] = 0x1F.toByte() // Pb low
+    out[3] = 0x4E.toByte() // Pb high
+    out[4] = type.toByte()          // Pc low (LE)
+    out[5] = (type shr 8).toByte()  // Pc high
+    out[6] = bits.toByte()          // Pd low (LE)
+    out[7] = (bits shr 8).toByte()  // Pd high
     var i = 0
     while (i + 1 < frame.size) {
         out[8 + i] = frame[i + 1]

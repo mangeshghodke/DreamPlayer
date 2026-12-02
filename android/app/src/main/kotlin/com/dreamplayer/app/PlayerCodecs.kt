@@ -70,7 +70,13 @@ object PlayerCodecs {
             android.util.Log.i("PlayerCodecs", "AC3 transcode: toggle=ON (debug build, hdmi=${hasHdmiOutput(context)})")
             return true
         }
-        return force || hasHdmiOutput(context)
+        // Release: the user explicitly enabled the toggle, so respect it even
+        // if HDMI detection fails on this box (some devices don't report
+        // TYPE_HDMI correctly). Ac3TranscodeSink falls back to PCM if the
+        // IEC61937 AudioTrack can't be created, so this is safe.
+        val hdmi = hasHdmiOutput(context)
+        android.util.Log.i("PlayerCodecs", "AC3 transcode: toggle=ON, hdmi=$hdmi -> ${force || on}")
+        return force || on
     }
 
     fun isPassthroughFormat(mimeType: String?): Boolean = when (mimeType) {

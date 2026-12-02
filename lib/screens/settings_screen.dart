@@ -2027,14 +2027,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (mounted) setState(() => _audioDownmix = value);
                     },
                   ),
-                  // === Transcode audio to AC3 (issue #70, Android TV only) ===
+                  // === Transcode audio to AC3 (issue #70, Android only) ===
                   // For HDMI receivers that only support plain Dolby Digital
                   // (AC3): everything else (E-AC3/DTS/TrueHD/…) is decoded and
                   // re-encoded to AC3 (Ac3TranscodeSink + libac3enc on Media3;
                   // af=lavcac3enc + audio-spdif=ac3 on MPV - same idea as Kodi's
                   // AEEncoderFFmpeg). AC3 sources still pass through untouched.
-                  // TV-only: it needs an HDMI output, so hidden on phones.
-                  if (defaultTargetPlatform == TargetPlatform.android && isTv)
+                  // Shown on ALL Android devices (not just isTv) because some
+                  // HDMI boxes are not detected as TV by isTvMode; the native
+                  // side checks HDMI at runtime and falls back to PCM if the
+                  // IEC61937 AudioTrack can't be created.
+                  if (defaultTargetPlatform == TargetPlatform.android)
                     SwitchListTile(
                       secondary: const Icon(Icons.cable_outlined),
                       title: const Text('Transcode audio to AC3 (Dolby Digital)'),
@@ -2112,11 +2115,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         if (mounted) setState(() => _nightMode = value);
                       },
                     ),
-                  // === HDMI passthrough (TV only) ===
+                  // === HDMI passthrough (Android only) ===
                   // Bitstream passthrough only makes sense with an HDMI output,
-                  // so this row is hidden on phones (same as the AC3-transcode
-                  // toggle above).
-                  if (defaultTargetPlatform == TargetPlatform.android && isTv)
+                  // but shown on all Android devices (not just isTv) because
+                  // some HDMI boxes are not detected as TV by isTvMode; the
+                  // native side checks HDMI at runtime.
+                  if (defaultTargetPlatform == TargetPlatform.android)
                     SwitchListTile(
                       secondary: const Icon(Icons.surround_sound),
                       title: Text(AppLocalizations.of(context).settingsAudioPassthrough),

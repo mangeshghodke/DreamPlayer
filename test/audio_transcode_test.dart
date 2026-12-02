@@ -57,7 +57,8 @@ void main() {
     test('IEC packer + JNI encoder exist and CMake links the prebuilt ac3-only ffmpeg', () {
       final enc = read('android/app/src/main/kotlin/com/dreamplayer/app/Ac3Encoder.kt');
       expect(enc, contains('fun packAc3Iec61937(frame: ByteArray): ByteArray'));
-      expect(enc, contains('0xF8.toByte()'));
+      // little-endian header (native uint16_t like Kodi): Pa=0xF872 -> [0x72, 0xF8]
+      expect(enc, contains('0x72.toByte()'));
       expect(enc, contains('System.loadLibrary("ac3enc")'));
       expect(enc, contains('AV_CODEC_ID_AC3'));
       final c = read('android/app/src/main/cpp/ac3enc_jni.c');
@@ -121,10 +122,11 @@ void main() {
       expect(tv, contains('Future<bool> hasHdmiAudioOutput()'));
     });
 
-    test('AC3-transcode and passthrough toggles are TV-only in Settings', () {
+    test('AC3-transcode and passthrough toggles shown on all Android (HDMI checked at runtime)', () {
       final s = File('$root/lib/screens/settings_screen.dart').readAsStringSync();
-      // both rows gated on isTv (hidden on phones - they need HDMI)
-      expect(s, contains('if (defaultTargetPlatform == TargetPlatform.android && isTv)'));
+      // rows gated on Android only (not isTv) - some HDMI boxes aren't
+      // detected as TV by isTvMode; native side checks HDMI at runtime.
+      expect(s, contains('if (defaultTargetPlatform == TargetPlatform.android)'));
       expect(s, contains('Transcode audio to AC3 (Dolby Digital)'));
       expect(s, contains('settingsAudioPassthrough'));
     });

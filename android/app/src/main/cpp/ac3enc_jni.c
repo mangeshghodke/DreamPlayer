@@ -129,19 +129,31 @@ Java_com_dreamplayer_app_Ac3Encoder_nativeEncode(JNIEnv *env, jclass clazz,
         }
     }
     /* de-interleave appended at the tail: fifo[ch * fifoCap + sample]
-     * (interleaved s16 input → planar s32 output, sign-extended) */
+     * (interleaved s16 input → planar s32 output). FFmpeg's
+     * AV_SAMPLE_FMT_S32P expects full-scale 32-bit signed integers, so
+     * PCM16 must be shifted left by 16 (Kodi does the same). Without
+     * this the encoder sees ~-96 dBFS input = effective silence. */
     for (int c = 0; c < e->channels; c++) {
         int32_t *dst = e->fifo + (size_t)c * e->fifoCap + e->fifoSamples;
         const int16_t *src = (const int16_t *)(in + c * 2);
         for (int i = 0; i < samplesPerChannel; i++) {
-            dst[i] = src[(size_t)i * e->channels];
+            dst[i] = (int32_t)src[(size_t)i * e->channels] << 16;
         }
     }
     e->fifoSamples += samplesPerChannel;
 
-    /* encode whole frames, shifting each channel's FIFO down */
+    /* encode whole frames, shifting each channel's FIFO down.
+     * Output buffer sized dynamically: at 640 kbps each AC3 frame is
+     * ~2560 bytes; a large handleBuffer call can produce many frames.
+     * The old fixed 8192-byte buffer silently dropped frames beyond 3. */
     size_t written = 0;
-    uint8_t out[8192];
+    size_t maxFrames = (size_t)samplesPerChannel / (size_t)e->frameSize + 2;
+    size_t outCap = maxFrames * 4096 + 8192; /* generous upper bound */
+    uint8_t *out = (uint8_t *)malloc(outCap);
+    if (!out) {
+        (*env)->ReleaseByteArrayElements(env, pcm, in, JNI_ABORT);
+        return NULL;
+    }
     while (e->fifoSamples >= e->frameSize) {
         av_frame_make_writable(e->frame);
         for (int c = 0; c < e->channels; c++) {
@@ -153,17 +165,18 @@ Java_com_dreamplayer_app_Ac3Encoder_nativeEncode(JNIEnv *env, jclass clazz,
         e->fifoSamples -= e->frameSize;
         if (avcodec_send_frame(e->ctx, e->frame) < 0) continue;
         while (avcodec_receive_packet(e->ctx, e->pkt) == 0) {
-            if (written + (size_t)e->pkt->size <= sizeof(out)) {
+            if (written + (size_t)e->pkt->size <= outCap) {
                 memcpy(out + written, e->pkt->data, e->pkt->size);
-                written += e->pkt->size;
+                written += (size_t)e->pkt->size;
             }
             av_packet_unref(e->pkt);
         }
     }
     (*env)->ReleaseByteArrayElements(env, pcm, in, JNI_ABORT);
-    if (written == 0) return NULL;
+    if (written == 0) { free(out); return NULL; }
     jbyteArray result = (*env)->NewByteArray(env, (jsize)written);
     if (result) (*env)->SetByteArrayRegion(env, result, 0, (jsize)written, (const jbyte *)out);
+    free(out);
     return result;
 }
 
@@ -171,17 +184,22 @@ JNIEXPORT jbyteArray JNICALL
 Java_com_dreamplayer_app_Ac3Encoder_nativeFlush(JNIEnv *env, jclass clazz, jlong handle) {
     Ac3Enc *e = (Ac3Enc *)(intptr_t)handle;
     if (!e) return NULL;
-    uint8_t out[8192];
+    uint8_t out[65536]; /* flush drains at most a few frames; 64KB is plenty */
     size_t written = 0;
+    /* Drain any buffered frames first, then reset the codec with
+     * avcodec_flush_buffers (NOT send_frame(NULL) which puts the codec
+     * into EOF/draining state permanently - after that, all subsequent
+     * send_frame calls fail with AVERROR_EOF and audio stops forever). */
     if (avcodec_send_frame(e->ctx, NULL) == 0) {
         while (avcodec_receive_packet(e->ctx, e->pkt) == 0) {
             if (written + (size_t)e->pkt->size <= sizeof(out)) {
                 memcpy(out + written, e->pkt->data, e->pkt->size);
-                written += e->pkt->size;
+                written += (size_t)e->pkt->size;
             }
             av_packet_unref(e->pkt);
         }
     }
+    avcodec_flush_buffers(e->ctx);
     e->fifoSamples = 0;
     if (written == 0) return NULL;
     jbyteArray result = (*env)->NewByteArray(env, (jsize)written);
