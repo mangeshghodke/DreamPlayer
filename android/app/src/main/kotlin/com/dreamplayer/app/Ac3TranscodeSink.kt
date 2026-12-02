@@ -56,20 +56,24 @@ class Ac3TranscodeSink(
     private val pendingWrites = ArrayDeque<ByteArray>()
     private var pendingOffset = 0
 
+    private fun isSupportedPcm16(format: Format): Boolean =
+        format.sampleRate > 0 &&
+            format.channelCount > 0 &&
+            format.sampleMimeType == MimeTypes.AUDIO_RAW &&
+            format.pcmEncoding == C.ENCODING_PCM_16BIT
+
     override fun supportsFormat(format: Format): Boolean {
         // When transcoding, reject unsupported compressed bitstream formats
-        // (E-AC3/TrueHD/...) so Media3 decodes them to PCM first, then we
-        // re-encode to AC3. AC3 and DTS delegate to the underlying sink so they
-        // pass through untouched when supported by the receiver.
+        // (E-AC3/TrueHD/...) so Media3 decodes them to PCM16 first, then we
+        // re-encode to AC3. Reject non-PCM16 raw formats (e.g. PCM_FLOAT from
+        // FfmpegAudioRenderer) so Media3 keeps output at 16-bit integer PCM.
         if (PlayerCodecs.passthroughFormatWithTranscode(format.sampleMimeType, true)) {
             return super.supportsFormat(format)
         }
-        if (format.sampleRate > 0 && format.channelCount > 0 &&
-            format.sampleMimeType == MimeTypes.AUDIO_RAW
-        ) return true
-        // Reject other compressed formats so they decode to PCM first.
-        if (format.sampleMimeType?.startsWith("audio/") == true &&
-            format.sampleMimeType != MimeTypes.AUDIO_RAW) return false
+        if (isSupportedPcm16(format)) return true
+        // Reject float/24/32-bit PCM and other compressed formats so Media3
+        // outputs PCM16 instead.
+        if (format.sampleMimeType?.startsWith("audio/") == true) return false
         return super.supportsFormat(format)
     }
 
@@ -77,13 +81,12 @@ class Ac3TranscodeSink(
         if (PlayerCodecs.passthroughFormatWithTranscode(format.sampleMimeType, true)) {
             return super.getFormatSupport(format)
         }
-        if (format.sampleRate > 0 && format.channelCount > 0 &&
-            format.sampleMimeType == MimeTypes.AUDIO_RAW
-        ) {
+        if (isSupportedPcm16(format)) {
             return AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY
         }
-        if (format.sampleMimeType?.startsWith("audio/") == true &&
-            format.sampleMimeType != MimeTypes.AUDIO_RAW) return AudioSink.SINK_FORMAT_UNSUPPORTED
+        if (format.sampleMimeType?.startsWith("audio/") == true) {
+            return AudioSink.SINK_FORMAT_UNSUPPORTED
+        }
         return super.getFormatSupport(format)
     }
 
@@ -96,9 +99,7 @@ class Ac3TranscodeSink(
         startMediaTimeUs = C.TIME_UNSET
         writtenFrames = 0L
         handledEndOfStream = false
-        val isPcm = inputFormat.sampleMimeType == MimeTypes.AUDIO_RAW &&
-            inputFormat.sampleRate > 0 && inputFormat.channelCount > 0
-        if (!isPcm) {
+        if (!isSupportedPcm16(inputFormat)) {
             transcoding = false
             super.configure(inputFormat, outputStreamOffsetUs, outputPcmSampleRateHint)
             return
@@ -178,7 +179,7 @@ class Ac3TranscodeSink(
         useIec61937 = selectedIec
         audioTrack = track
         audioTrack?.setVolume(volume)
-        Log.i(TAG, "transcoding PCM ${pcmSampleRate}Hz ${pcmChannels}ch -> AC3 ${if (selectedIec) "IEC61937" else "RAW"} (enc=$selectedEnc, buf=$selectedBufSize)")
+        Log.i(TAG, "transcoding PCM ${pcmSampleRate}Hz ${pcmChannels}ch enc=${inputFormat.pcmEncoding} -> AC3 ${if (selectedIec) "IEC61937" else "RAW"} (enc=$selectedEnc, buf=$selectedBufSize)")
     }
 
     override fun handleBuffer(
@@ -212,6 +213,13 @@ class Ac3TranscodeSink(
     }
 
     private fun enqueueAc3Frames(track: AudioTrack, data: ByteArray) {
+        if (!useIec61937) {
+            // Raw AC3 mode: pass encoder packet bytes directly without scanning
+            // for 0x0B77 inside compressed payloads.
+            pendingWrites.addLast(data)
+            drainPending(track)
+            return
+        }
         // The encoder returns concatenated raw AC3 frames; each starts with
         // the 0x0B77 syncword. Split on syncwords and queue IEC-packed bursts.
         var start = -1
