@@ -85,13 +85,16 @@ object PlayerCodecs {
         else -> false
     }
 
-    /// Issue #70: when AC3 transcoding is active, only AC3 itself may pass
-    /// through as a bitstream - everything else (E-AC3/DTS/TrueHD/…) must be
-    /// decoded to PCM so the sink can re-encode it to AC3. A receiver that
-    /// only supports Dolby Digital cannot take the other formats.
+    /// Issue #70: when AC3 transcoding is active, AC3 and DTS pass through as
+    /// native bitstreams (if supported by the receiver) while E-AC3/TrueHD/AAC/PCM
+    /// decode to PCM so Ac3TranscodeSink can re-encode them to AC3.
     /// Pure so it can be unit-tested without a Context.
     fun passthroughFormatWithTranscode(mimeType: String?, transcodeActive: Boolean): Boolean {
-        if (transcodeActive) return mimeType == MimeTypes.AUDIO_AC3
+        if (transcodeActive) {
+            return mimeType == MimeTypes.AUDIO_AC3 ||
+                mimeType == MimeTypes.AUDIO_DTS ||
+                mimeType == MimeTypes.AUDIO_DTS_HD
+        }
         return isPassthroughFormat(mimeType)
     }
 

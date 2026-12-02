@@ -33,9 +33,10 @@ void main() {
       expect(kt, contains('fun transcodeAc3Active(context: Context): Boolean'));
       expect(kt, contains('hasHdmiOutput(context)'));
       expect(kt, contains('audioTranscodeAc3Force')); // test escape hatch
-      // only AC3 passes through when transcoding:
+      // AC3 and DTS can pass through when transcoding:
       expect(kt, contains('fun passthroughFormatWithTranscode('));
-      expect(kt, contains('if (transcodeActive) return mimeType == MimeTypes.AUDIO_AC3'));
+      expect(kt, contains('mimeType == MimeTypes.AUDIO_AC3'));
+      expect(kt, contains('mimeType == MimeTypes.AUDIO_DTS'));
       // selector uses the effective rule
       expect(kt, contains('effectivePassthroughFormat(context, mimeType)'));
     });

@@ -54,10 +54,13 @@ class Ac3TranscodeSink(
     private var started = false
 
     override fun supportsFormat(format: Format): Boolean {
-        // When transcoding, reject compressed bitstream formats (E-AC3/DTS/TrueHD)
-        // so Media3 decodes them to PCM first, then we re-encode to AC3.
-        // AC3 itself passes through untouched via the delegate.
-        if (format.sampleMimeType == MimeTypes.AUDIO_AC3) return super.supportsFormat(format)
+        // When transcoding, reject unsupported compressed bitstream formats
+        // (E-AC3/TrueHD/...) so Media3 decodes them to PCM first, then we
+        // re-encode to AC3. AC3 and DTS delegate to the underlying sink so they
+        // pass through untouched when supported by the receiver.
+        if (PlayerCodecs.passthroughFormatWithTranscode(format.sampleMimeType, true)) {
+            return super.supportsFormat(format)
+        }
         if (format.sampleRate > 0 && format.channelCount > 0 &&
             format.sampleMimeType == MimeTypes.AUDIO_RAW
         ) return true
@@ -68,7 +71,9 @@ class Ac3TranscodeSink(
     }
 
     override fun getFormatSupport(format: Format): Int {
-        if (format.sampleMimeType == MimeTypes.AUDIO_AC3) return super.getFormatSupport(format)
+        if (PlayerCodecs.passthroughFormatWithTranscode(format.sampleMimeType, true)) {
+            return super.getFormatSupport(format)
+        }
         if (format.sampleRate > 0 && format.channelCount > 0 &&
             format.sampleMimeType == MimeTypes.AUDIO_RAW
         ) {

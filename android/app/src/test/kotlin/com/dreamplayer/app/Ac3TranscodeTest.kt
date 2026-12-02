@@ -55,11 +55,12 @@ class Ac3TranscodeTest {
     }
 
     @Test
-    fun `transcode on allows only AC3 to pass through`() {
+    fun `transcode on allows AC3 and DTS to pass through`() {
         assertTrue(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_AC3, true))
+        assertTrue(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_DTS, true))
+        assertTrue(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_DTS_HD, true))
         assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_E_AC3, true))
         assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_E_AC3_JOC, true))
-        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_DTS, true))
         assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_TRUEHD, true))
         assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_AAC, true))
     }
