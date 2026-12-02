@@ -12447,6 +12447,14 @@ class _TvControlButtonState extends State<_TvControlButton> {
           // No focus RING (user decision 2026-11-30, matching Nova / Just
           // Player / mpv-android): just a scale-up + soft tint, so focus is
           // visible without drawing a border over the video.
+          //
+          // Use GestureDetector + Icon instead of IconButton: IconButton
+          // creates its OWN internal FocusNode (via FocusableActionDetector),
+          // so wrapping it in Focus() gives TWO competing focus nodes. D-pad
+          // focus lands on the inner one, but the highlight reads
+          // _node.hasFocus (the outer), so buttons look unfocused and
+          // select/enter keys may not route to onKeyEvent. One focus node
+          // total fixes D-pad traversal + activation on TV.
           return AnimatedScale(
             scale: focused ? 1.12 : 1.0,
             duration: const Duration(milliseconds: 150),
@@ -12458,11 +12466,19 @@ class _TvControlButtonState extends State<_TvControlButton> {
                     ? primary.withValues(alpha: 0.35)
                     : Colors.transparent,
               ),
-              child: IconButton(
-                onPressed: widget.onPressed,
-                iconSize: widget.iconSize,
-                icon: widget.icon,
-                color: widget.color ?? Colors.white,
+              child: GestureDetector(
+                onTap: enabled ? widget.onPressed : null,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: IconTheme.merge(
+                    data: IconThemeData(
+                      size: widget.iconSize,
+                      color: widget.color ?? Colors.white,
+                    ),
+                    child: widget.icon,
+                  ),
+                ),
               ),
             ),
           );
