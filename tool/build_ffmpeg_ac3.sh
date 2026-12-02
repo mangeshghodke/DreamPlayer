@@ -46,6 +46,7 @@ build_abi() {
       --target-os=android --arch="$arch" --cpu=generic \
       --cc="$TOOLCHAIN/$clang" --enable-cross-compile \
       --disable-everything --enable-encoder=ac3_fixed \
+      --enable-decoder=truehd,mlp --enable-parser=mlp \
       --enable-avcodec --enable-avutil --enable-swresample \
       --disable-programs --disable-doc --disable-network \
       --disable-x86asm --disable-asm \
@@ -53,7 +54,6 @@ build_abi() {
       --prefix="$prefix" $extra \
     && make -j"$(nproc)" libavcodec/libavcodec.a libavutil/libavutil.a libswresample/libswresample.a \
     && make install-headers install-libs)
-  rm -f "$prefix/lib/libswresample.a" 2>/dev/null || true
   echo "$FFMPEG_TAG" > "$prefix/.tag"
   rm -rf "$(dirname "$src")"
   ls -la "$prefix/lib"
