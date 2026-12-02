@@ -52,6 +52,9 @@ class Ac3TranscodeSink(
     private var playbackParameters = PlaybackParameters.DEFAULT
     private var skipSilence = false
     private var started = false
+    private var handledEndOfStream = false
+    private val pendingWrites = ArrayDeque<ByteArray>()
+    private var pendingOffset = 0
 
     override fun supportsFormat(format: Format): Boolean {
         // When transcoding, reject unsupported compressed bitstream formats
@@ -89,6 +92,10 @@ class Ac3TranscodeSink(
         outputStreamOffsetUs: Int,
         outputPcmSampleRateHint: IntArray?,
     ) {
+        if (transcoding) reset()
+        startMediaTimeUs = C.TIME_UNSET
+        writtenFrames = 0L
+        handledEndOfStream = false
         val isPcm = inputFormat.sampleMimeType == MimeTypes.AUDIO_RAW &&
             inputFormat.sampleRate > 0 && inputFormat.channelCount > 0
         if (!isPcm) {
@@ -213,6 +220,13 @@ class Ac3TranscodeSink(
     ): Boolean {
         if (!transcoding) return super.handleBuffer(buffer, presentationTimeUs, sampleCount)
         val track = audioTrack ?: return true
+        // Drain queued IEC bursts non-blockingly first. Returning false when the
+        // AudioTrack FIFO is full (e.g. during pre-roll before play() starts)
+        // lets ExoPlayer's playback thread finish preparing and call play()
+        // instead of deadlocking inside AudioTrack.write().
+        if (pendingWrites.isNotEmpty() && !drainPending(track)) {
+            return false
+        }
         // Track media time origin for position calculation (DefaultAudioSink
         // does the same) - playbackHeadPosition resets to 0 on flush, so we
         // can't rely on it alone across seeks.
@@ -225,37 +239,61 @@ class Ac3TranscodeSink(
         val pcmToEncode = if (inputChannels == pcmChannels) bytes else downmix(bytes, inputChannels, pcmChannels, samplesPerChannel)
         val frames = Ac3Encoder.nativeEncode(encoderHandle, pcmToEncode, samplesPerChannel)
             ?: return true
+        enqueueAc3Frames(track, frames)
+        return true
+    }
+
+    private fun enqueueAc3Frames(track: AudioTrack, data: ByteArray) {
         // The encoder returns concatenated raw AC3 frames; each starts with
-        // the 0x0B77 syncword. Split on syncwords and IEC-pack each frame.
+        // the 0x0B77 syncword. Split on syncwords and queue IEC-packed bursts.
         var start = -1
         var i = 0
-        while (i + 1 < frames.size) {
-            if (frames[i] == 0x0B.toByte() && frames[i + 1] == 0x77.toByte()) {
-                if (start >= 0) writeAc3Frame(track, frames, start, i)
+        while (i + 1 < data.size) {
+            if (data[i] == 0x0B.toByte() && data[i + 1] == 0x77.toByte()) {
+                if (start >= 0) queueAc3Frame(data, start, i)
                 start = i
             }
             i++
         }
-        if (start >= 0) writeAc3Frame(track, frames, start, frames.size)
-        return true
+        if (start >= 0) queueAc3Frame(data, start, data.size)
+        drainPending(track)
     }
 
-    private fun writeAc3Frame(track: AudioTrack, data: ByteArray, from: Int, to: Int) {
+    private fun queueAc3Frame(data: ByteArray, from: Int, to: Int) {
         val frame = data.copyOfRange(from, to)
-        if (useIec61937) {
+        val out = if (useIec61937) {
             // IEC 61937-3 burst period for AC3 = 6144 bytes (1536 stereo
             // 16-bit samples). Kodi's CAEPackIEC61937 zero-pads every burst
             // to this size; without padding, frames are sent ~2.4x too fast
             // and the AVR loses sync.
             val packed = packAc3Iec61937(frame)
-            val padded = if (packed.size < 6144) {
-                packed.copyOf(6144)
-            } else packed
-            track.write(padded, 0, padded.size)
+            if (packed.size < 6144) packed.copyOf(6144) else packed
         } else {
             // Raw AC3 mode: Android HAL handles IEC packing. Write raw frame.
-            track.write(frame, 0, frame.size)
+            frame
         }
+        pendingWrites.addLast(out)
+    }
+
+    private fun drainPending(track: AudioTrack): Boolean {
+        while (pendingWrites.isNotEmpty()) {
+            val chunk = pendingWrites.first()
+            val remaining = chunk.size - pendingOffset
+            val written = track.write(chunk, pendingOffset, remaining, AudioTrack.WRITE_NON_BLOCKING)
+            if (written < 0) {
+                Log.w(TAG, "AudioTrack.write failed: $written")
+                pendingWrites.clear()
+                pendingOffset = 0
+                return true
+            }
+            if (written == 0) return false
+            pendingOffset += written
+            if (pendingOffset >= chunk.size) {
+                pendingWrites.removeFirst()
+                pendingOffset = 0
+            }
+        }
+        return true
     }
 
     /// Downmixes interleaved s16 PCM from `fromChannels` to `toChannels` by
@@ -294,6 +332,9 @@ class Ac3TranscodeSink(
 
     override fun flush() {
         if (transcoding) {
+            pendingWrites.clear()
+            pendingOffset = 0
+            handledEndOfStream = false
             audioTrack?.flush()
             if (encoderHandle != 0L) Ac3Encoder.nativeFlush(encoderHandle)
             // Reset position tracking on flush (seek resets the audio clock)
@@ -304,6 +345,9 @@ class Ac3TranscodeSink(
 
     override fun reset() {
         if (transcoding) {
+            pendingWrites.clear()
+            pendingOffset = 0
+            handledEndOfStream = false
             audioTrack?.flush()
             audioTrack?.release()
             audioTrack = null
@@ -324,27 +368,17 @@ class Ac3TranscodeSink(
 
     override fun handleDiscontinuity() {
         if (!transcoding) { super.handleDiscontinuity(); return }
-        // Flush partial encoder frame, split on syncwords, write each frame.
+        // Flush partial encoder frame, split on syncwords, enqueue each frame.
         if (encoderHandle != 0L) {
             val tail = Ac3Encoder.nativeFlush(encoderHandle)
             val track = audioTrack
-            if (tail != null && track != null) {
-                var start = -1
-                var i = 0
-                while (i + 1 < tail.size) {
-                    if (tail[i] == 0x0B.toByte() && tail[i + 1] == 0x77.toByte()) {
-                        if (start >= 0) writeAc3Frame(track, tail, start, i)
-                        start = i
-                    }
-                    i++
-                }
-                if (start >= 0) writeAc3Frame(track, tail, start, tail.size)
-            }
+            if (tail != null && track != null) enqueueAc3Frames(track, tail)
         }
     }
 
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
         if (!transcoding) return super.getCurrentPositionUs(sourceEnded)
+        if (!started) return startMediaTimeUs
         // Use writtenFrames * sampleRate as the position - playbackHeadPosition
         // resets to 0 on flush/seek, which breaks A/V sync. This tracks total
         // frames written since configure, adjusted by the media-time origin.
@@ -355,14 +389,14 @@ class Ac3TranscodeSink(
 
     override fun isEnded(): Boolean {
         if (!transcoding) return super.isEnded()
-        // Delegate to the wrapped sink for end-of-stream signaling so Media3
-        // can report EOS and finish playback correctly.
-        return super.isEnded()
+        return handledEndOfStream && pendingWrites.isEmpty()
     }
 
     override fun hasPendingData(): Boolean {
         if (!transcoding) return super.hasPendingData()
-        return false // writes are synchronous/blocking
+        val track = audioTrack ?: return pendingWrites.isNotEmpty()
+        if (pendingWrites.isNotEmpty()) drainPending(track)
+        return pendingWrites.isNotEmpty()
     }
 
     override fun playToEndOfStream() {
@@ -370,15 +404,14 @@ class Ac3TranscodeSink(
             super.playToEndOfStream()
             return
         }
-        if (encoderHandle != 0L) {
+        handledEndOfStream = true
+        val track = audioTrack
+        if (encoderHandle != 0L && track != null) {
             val tail = Ac3Encoder.nativeFlush(encoderHandle)
-            val track = audioTrack
-            if (tail != null && track != null) {
-                val packed = packAc3Iec61937(tail)
-                track.write(packed, 0, packed.size)
-            }
+            if (tail != null) enqueueAc3Frames(track, tail)
         }
-        audioTrack?.play()
+        track?.play()
+        started = true
     }
 
     override fun setVolume(volume: Float) {
