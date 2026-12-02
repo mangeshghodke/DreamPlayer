@@ -70,17 +70,21 @@ internal object BufferTuning {
                 when {
                     lowRam || totalRamMb < 2048 -> {
                         // Fire TV Stick class: 1 GB RAM - keep tiny.
-                        ringCapacityBytes = 8 * 1024 * 1024
-                        chunkBytes = 512 * 1024
+                        ringCapacityBytes = 4 * 1024 * 1024
+                        chunkBytes = 256 * 1024
                         prefetchThreads = 1
-                        media3TargetBytes = 4 * 1024 * 1024
+                        media3TargetBytes = 2 * 1024 * 1024
                     }
                     heapMb <= 192 -> {
                         // Sony BRAVIA TV class: 192MB heap, 2-3GB RAM.
-                        ringCapacityBytes = 8 * 1024 * 1024
-                        chunkBytes = 512 * 1024
+                        // Minimum buffers: the Flutter engine + Dart VM +
+                        // 4K DV decoder already use ~250 MB of RSS. SMB
+                        // buffers must stay tiny or lowmemorykiller kills
+                        // the app when system free memory drops below ~50 MB.
+                        ringCapacityBytes = 4 * 1024 * 1024
+                        chunkBytes = 256 * 1024
                         prefetchThreads = 1
-                        media3TargetBytes = 4 * 1024 * 1024
+                        media3TargetBytes = 2 * 1024 * 1024
                     }
                     heapMb < 256 -> {
                         ringCapacityBytes = 16 * 1024 * 1024
