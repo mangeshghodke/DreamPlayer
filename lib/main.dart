@@ -28,6 +28,15 @@ import 'utils/tv_helper.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Cap Flutter's decoded-bitmap cache hard. The default is 1000 entries /
+  // 100MB - on a memory-constrained TV (Sony BRAVIA, 3GB RAM) that plus the
+  // 4K DV decoder's native buffers pushes total RSS past the lowmemorykiller
+  // watermark and the app gets SIGKILLed mid-playback. Images are served from
+  // the on-disk cache so a small in-memory decode cache only costs a fast
+  // local disk read on eviction - 8MB / 100 entries is plenty for a grid of
+  // posters.
+  PaintingBinding.instance.imageCache.maximumSize = 100;
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 8 * 1024 * 1024;
   // Crash log FIRST: uncaught Dart errors land in dreamplayer_crash.log
   // (the "App crashed?" note shares it). Nothing else depends on it, so
   // install before the async startup chain.

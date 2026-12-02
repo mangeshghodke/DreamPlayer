@@ -267,6 +267,13 @@ class ImageCacheService {
   /// Number of images in memory cache.
   int get memoryCount => _memory.length;
 
+  /// Drops the in-memory image cache without touching the disk cache.
+  /// Called when the player opens so the home screen's prefetched artwork
+  // does not stay resident during playback.
+  void clearMemoryCache() {
+    _memory.clear();
+  }
+
   /// Format bytes compactly: 412 B / 2.4 KB / 1.8 MB.
   static String formatBytes(int bytes) {
     if (bytes < 1024) return '$bytes B';

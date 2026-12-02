@@ -58,36 +58,53 @@ internal object BufferTuning {
             if (am != null) {
                 val heapMb = am.memoryClass
                 val lowRam = am.isLowRamDevice
+                val memInfo = ActivityManager.MemoryInfo()
+                am.getMemoryInfo(memInfo)
+                val totalRamMb = memInfo.totalMem / (1024L * 1024L)
+                // Ring is a Java ByteArray counted against the HEAP. Total RSS
+                // (Java + native 4K decoder buffers) is what lowmemorykiller
+                // uses. Cap ring at heap/6 and media3 target at heap/8 so we
+                // never exceed safe limits on low-RAM TVs.
+                val maxRingByHeap = (heapMb * 1024L * 1024L) / 6
+                val maxMedia3ByHeap = (heapMb * 1024L * 1024L) / 8
                 when {
-                    lowRam || heapMb <= 192 -> {
-                        ringCapacityBytes = 24 * 1024 * 1024
-                        chunkBytes = 2 * 1024 * 1024
-                        prefetchThreads = 3
-                        media3TargetBytes = 24 * 1024 * 1024
+                    lowRam || totalRamMb < 2048 -> {
+                        // Fire TV Stick class: 1 GB RAM - keep tiny.
+                        ringCapacityBytes = 8 * 1024 * 1024
+                        chunkBytes = 512 * 1024
+                        prefetchThreads = 1
+                        media3TargetBytes = 4 * 1024 * 1024
+                    }
+                    heapMb <= 192 -> {
+                        // Sony BRAVIA TV class: 192MB heap, 2-3GB RAM.
+                        ringCapacityBytes = 8 * 1024 * 1024
+                        chunkBytes = 512 * 1024
+                        prefetchThreads = 1
+                        media3TargetBytes = 4 * 1024 * 1024
                     }
                     heapMb < 256 -> {
-                        ringCapacityBytes = 48 * 1024 * 1024
-                        chunkBytes = 4 * 1024 * 1024
-                        prefetchThreads = 4
-                        media3TargetBytes = 48 * 1024 * 1024
+                        ringCapacityBytes = 16 * 1024 * 1024
+                        chunkBytes = 1 * 1024 * 1024
+                        prefetchThreads = 2
+                        media3TargetBytes = 8 * 1024 * 1024
                     }
                     else -> {
-                        // Large-RAM devices: 96 MiB ring gives ~8s of read-ahead
-                        // at 100 Mbps (12.5 MB/s) - enough for Wi-Fi NAS to
-                        // sustain 4K streaming without stalling the consumer.
-                        // 64 MiB was only ~5s which caused frequent ring-empty
-                        // stalls on large SMB files. 96 MiB fits comfortably
-                        // in the Java heap on 256+ MB devices.
-                        ringCapacityBytes = 96 * 1024 * 1024
-                        chunkBytes = 4 * 1024 * 1024
-                        prefetchThreads = 6
-                        media3TargetBytes = 96 * 1024 * 1024
+                        ringCapacityBytes = 32 * 1024 * 1024
+                        chunkBytes = 2 * 1024 * 1024
+                        prefetchThreads = 3
+                        media3TargetBytes = 16 * 1024 * 1024
                     }
                 }
+                // Final safety: never exceed heap caps regardless of tier.
+                ringCapacityBytes = minOf(ringCapacityBytes, maxRingByHeap.toInt())
+                media3TargetBytes = minOf(media3TargetBytes, maxMedia3ByHeap.toInt())
+                chunkBytes = minOf(chunkBytes, ringCapacityBytes / 2)
+                if (heapMb <= 192) prefetchThreads = minOf(prefetchThreads, 1)
                 Log.i(
                     "BufferTuning",
-                    "heap=${heapMb}MB lowRam=$lowRam -> ring=${ringCapacityBytes / 1048576}MB " +
-                        "chunk=${chunkBytes / 1048576}MB threads=$prefetchThreads " +
+                    "heap=${heapMb}MB lowRam=$lowRam totalRam=${totalRamMb}MB -> " +
+                        "ring=${ringCapacityBytes / 1048576}MB " +
+                        "chunk=${chunkBytes / 1024}KB threads=$prefetchThreads " +
                         "media3Target=${media3TargetBytes / 1048576}MB",
                 )
             }

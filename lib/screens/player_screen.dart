@@ -24,6 +24,8 @@ import '../services/default_engine_store.dart';
 import '../services/exo_player.dart';
 import '../services/media_probe.dart';
 import '../services/thumbnail_store.dart';
+
+import '../services/image_cache_service.dart';
 import '../services/file_browser.dart';
 import '../services/jellyfin_client.dart';
 import '../services/playback_modes.dart';
@@ -841,6 +843,14 @@ class _PlayerScreenState extends State<PlayerScreen>
   @override
   void initState() {
     super.initState();
+    // Release the home screen's in-memory artwork caches before playback
+    // starts. The home screen stays in the nav stack while the player is
+    // open, so its prefetched posters/backdrops/stills/cast (30-100MB on a
+    // big library) would otherwise stay resident in the Dart heap during
+    // 4K playback and push total RSS past the lowmemorykiller watermark
+    // on memory-constrained TVs (Sony BRAVIA, 3GB RAM).
+    ImageCacheService.instance.clearMemoryCache();
+    ThumbnailStore.clearMemoryCache();
     WidgetsBinding.instance.addObserver(this);
     // Keep the system UI mode constant (immersive) for the whole player
     // screen. Toggling immersive/edgeToEdge during the rotation transition
