@@ -68,6 +68,22 @@ internal object BufferTuning {
                 val maxRingByHeap = (heapMb * 1024L * 1024L) / 6
                 val maxMedia3ByHeap = (heapMb * 1024L * 1024L) / 8
                 when {
+                    heapMb <= 192 && totalRamMb >= 2048 -> {
+                        // Sony BRAVIA TV class: 192MB heap, 2-3GB RAM. This
+                        // tier MUST come before the lowRam check - the Sony
+                        // reports isLowRamDevice=true, so the old ordering
+                        // dropped it into the 4MB/1-thread stick tier, and a
+                        // single 256KB-chunk thread only sustains ~2-4 MB/s
+                        // over Wi-Fi while 4K DV peaks at 15-20 MB/s: the
+                        // ring starved (RING EMPTY loop) and playback stuck
+                        // in BUFFERING at the resume point. 24MB ring + 4
+                        // threads + 2MB chunks fits the heap cap (32MB) and
+                        // was verified stable on this TV for 70+ min.
+                        ringCapacityBytes = 24 * 1024 * 1024
+                        chunkBytes = 2 * 1024 * 1024
+                        prefetchThreads = 4
+                        media3TargetBytes = 12 * 1024 * 1024
+                    }
                     lowRam || totalRamMb < 2048 -> {
                         // Fire TV Stick class: 1 GB RAM - keep tiny.
                         ringCapacityBytes = 4 * 1024 * 1024
@@ -76,15 +92,11 @@ internal object BufferTuning {
                         media3TargetBytes = 2 * 1024 * 1024
                     }
                     heapMb <= 192 -> {
-                        // Sony BRAVIA TV class: 192MB heap, 2-3GB RAM.
-                        // Minimum buffers: the Flutter engine + Dart VM +
-                        // 4K DV decoder already use ~250 MB of RSS. SMB
-                        // buffers must stay tiny or lowmemorykiller kills
-                        // the app when system free memory drops below ~50 MB.
-                        ringCapacityBytes = 4 * 1024 * 1024
-                        chunkBytes = 256 * 1024
-                        prefetchThreads = 1
-                        media3TargetBytes = 2 * 1024 * 1024
+                        // 192MB heap but <2GB total RAM: still tight.
+                        ringCapacityBytes = 8 * 1024 * 1024
+                        chunkBytes = 512 * 1024
+                        prefetchThreads = 2
+                        media3TargetBytes = 4 * 1024 * 1024
                     }
                     heapMb < 256 -> {
                         ringCapacityBytes = 16 * 1024 * 1024
@@ -103,7 +115,11 @@ internal object BufferTuning {
                 ringCapacityBytes = minOf(ringCapacityBytes, maxRingByHeap.toInt())
                 media3TargetBytes = minOf(media3TargetBytes, maxMedia3ByHeap.toInt())
                 chunkBytes = minOf(chunkBytes, ringCapacityBytes / 2)
-                if (heapMb <= 192) prefetchThreads = minOf(prefetchThreads, 1)
+                // Only the genuine <2GB-RAM stick class is clamped to one
+                // prefetch thread (libsmb2 handles are thread-safe, so the
+                // BRAVIA tier gets 4 parallel preads - see Kodi/libsmb2 notes
+                // in AGENTS.md).
+                if (totalRamMb < 2048) prefetchThreads = minOf(prefetchThreads, 1)
                 Log.i(
                     "BufferTuning",
                     "heap=${heapMb}MB lowRam=$lowRam totalRam=${totalRamMb}MB -> " +
