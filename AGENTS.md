@@ -2147,6 +2147,21 @@ project's wrapper (9.1.0) - and every `v*` release build failed with "Your proje
 Gradle version (9.1.0) is lower than Flutter's minimum supported version of 9.3.1"
 (run 43388602528). Pinning makes releases reproducible with the local dev toolchain;
 when the Gradle wrapper is bumped, bump the pin in the same commit.
+- **CI: never resolve the NDK (or any runner path) through `${{ env.X }}`**
+  (2026-12-03, killed the first v0.5.9 release run). The step that builds the
+  FFmpeg AC3 encoder passed `NDK_DIR: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973`,
+  but the `env` context only contains keys declared in a workflow/job/step
+  `env:` block - NOT the runner's environment variables - so it evaluated to
+  an empty string, `NDK_DIR` became `/ndk/27.0.12077973`, and ffmpeg's
+  configure died with "C compiler test failed" 5 s into the step (run
+  47158764645; v0.5.8 had passed the same step, so nothing was wrong with the
+  build itself). Resolve such paths **inside the `run:` block** with a normal
+  shell expansion (`${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk/...`),
+  assert the binary exists and fail with a clear message. The one legitimate
+  `${{ env.X }}` use is a value the same job wrote to `$GITHUB_ENV` (the
+  release body's `env.BODY`). Same family as the `secrets` context trap noted
+  in the Discord section: contexts available in one place are not available in
+  another.
 
 ### Fullscreen button was a no-op (issue #45) - the Flutter orientation bitmask
 

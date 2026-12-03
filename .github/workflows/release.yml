@@ -84,9 +84,27 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" >/dev/null
 
       - name: Build minimal FFmpeg (AC3 encoder) into cpp/ac3enc/prebuilt
-        run: ./tool/build_ffmpeg_ac3.sh
-        env:
-          NDK_DIR: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
+        run: |
+          set -euo pipefail
+          # Resolve the NDK in the SHELL, never via a step-level
+          # `env: NDK_DIR: ${{ env.ANDROID_HOME }}/...`: the `env` context only
+          # sees keys declared in a workflow/job/step `env:` block, NOT the
+          # runner's environment variables, so that expression evaluated to an
+          # empty string and NDK_DIR became "/ndk/27.0.12077973" - ffmpeg's
+          # configure then died with "C compiler test failed" and killed the
+          # v0.5.9 release (run 47158764645, 2026-12-03). The v0.5.8 release
+          # passed this step, so only the variable resolution regressed.
+          NDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk/27.0.12077973"
+          if [ ! -d "$NDK_DIR" ]; then
+            NDK_DIR="$(ls -d "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"/ndk/27.* 2>/dev/null | sort -V | tail -1 || true)"
+          fi
+          CLANG="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
+          if [ ! -x "$CLANG" ]; then
+            echo "::error::NDK 27 not found (tried $NDK_DIR, ANDROID_HOME=${ANDROID_HOME:-unset}) - the AC3 encoder cannot be built, so the release cannot ship." >&2
+            exit 1
+          fi
+          echo "Building the AC3 encoder with NDK at $NDK_DIR"
+          NDK_DIR="$NDK_DIR" ./tool/build_ffmpeg_ac3.sh
 
       - name: Build universal release APK
         run: flutter build apk --release --dart-define=OPENSUBTITLES_API_KEY=${{ secrets.OPENSUBTITLES_API_KEY }} --dart-define=SIMKL_CLIENT_ID=${{ secrets.SIMKL_CLIENT_ID }}
