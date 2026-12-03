@@ -4820,7 +4820,7 @@ Full research vs **Infuse 8.5, nPlayer Plus, VLC 3.7/4.0, Outplayer, VidHub, Sen
 | 7 | **Server transcoding quality picker** - long-press Play on Jellyfin/Plex → choose 1080p/720p/low bitrate | Infuse 8.5 | Request optimized stream from server when bandwidth is limited |
 | 8 | **App lock (Face ID / passcode) + per-folder lock** | VLC, SenPlayer, nPlayer | REMOVED by user decision (2026-11-21) after being built - not needed. May return later |
 | 9 | **Extras / deleted scenes / behind-the-scenes on details page** | Infuse 8.4 | TMDB extras + Infuse naming convention (`-trailer`, `-deleted`, `-behindthescenes`, `-featurette`, `-interview`, `-scene`, `-short`, `-other`) |
-| 10 | **Hide spoilers** - blur unwatched episode thumbnails/descriptions | Infuse | DONE (2026-11-19): `HideSpoilersStore` + `EpisodeRow` veil (blur + eye-off icon), wired at the 12 row call sites that track watched state (`plex_screen` left off — it tracks no watched state); details page withholds an unwatched episode's overview + stills gallery; Settings → Appearance → Hide spoilers tile. Settings default off. |
+| 10 | **Hide spoilers** - blur unwatched episode thumbnails/descriptions | Infuse | DONE (2026-11-19): `HideSpoilersStore` + `EpisodeRow` veil (blur + eye-off icon), wired at the 12 row call sites that track watched state (`plex_screen` left off - it tracks no watched state); details page withholds an unwatched episode's overview + stills gallery; Settings → Appearance → Hide spoilers tile. Settings default off. |
 
 **🟡 MEDIUM-VALUE (Phase 3-4 roadmap):**
 
