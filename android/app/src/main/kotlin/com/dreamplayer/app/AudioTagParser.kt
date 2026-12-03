@@ -69,14 +69,21 @@ object AudioTagParser {
             if (data + len > b.size) break
             when (type) {
                 0 -> { // STREAMINFO
+                    // 34 bytes: min/max block size (4) + min/max frame
+                    // size (6), THEN sample rate (20 bits) | channels (3)
+                    // | bit depth (5, +1) | total samples (36) at bytes
+                    // 10..13. Reading data+0..3 returns the BLOCK SIZE as
+                    // the rate (e.g. 0x1000 -> 65537) - that bug shipped
+                    // until 2026-12-03 and broke the HI-RES badge for
+                    // every FLAC on both platforms.
                     if (len >= 18) {
-                        val rate = ((b[data].toInt() and 0xFF) shl 12) or
-                            ((b[data + 1].toInt() and 0xFF) shl 4) or
-                            ((b[data + 2].toInt() and 0xFF) ushr 4)
+                        val rate = ((b[data + 10].toInt() and 0xFF) shl 12) or
+                            ((b[data + 11].toInt() and 0xFF) shl 4) or
+                            ((b[data + 12].toInt() and 0xFF) ushr 4)
                         r.sampleRate = rate
-                        r.channels = (((b[data + 2].toInt() and 0xFF) ushr 1) and 0x07) + 1
-                        r.bits = ((((b[data + 2].toInt() and 0xFF) and 0x01) shl 4) or
-                            ((b[data + 3].toInt() and 0xFF) ushr 4)) + 1
+                        r.channels = (((b[data + 12].toInt() and 0xFF) ushr 1) and 0x07) + 1
+                        r.bits = ((((b[data + 12].toInt() and 0xFF) and 0x01) shl 4) or
+                            ((b[data + 13].toInt() and 0xFF) ushr 4)) + 1
                     }
                 }
                 4 -> parseVorbisComment(b, data, len, r)

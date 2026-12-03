@@ -219,13 +219,19 @@ void main() {
       expect(whole, contains('audioArtist'));
     });
 
-    test('audio info sheet omits redundant rows, keeps format/quality', () {
-      // user request 2026-11-29: bitrate/channels/sample rate/bit depth are
-      // redundant with the codec pill + Quality badge
-      expect(player.contains("label: 'Sample rate'"), isFalse);
-      expect(player.contains("label: 'Bit depth'"), isFalse);
-      expect(player.contains("label: 'Bitrate'"), isFalse);
-      expect(player.contains("label: 'Channels'"), isFalse);
+    test('audio info sheet lists sample rate, bit depth and bitrate', () {
+      // user request 2026-12-03: the "i" sheet must show sampling rate, bit
+      // depth and overall bit rate for audio files (reverses the 2026-11-29
+      // "redundant" removal - the live-stats rows don't exist on the iOS
+      // engine, so the probe values with live fallbacks are the sheet source)
+      expect(player.contains("label: 'Sample rate'"), isTrue);
+      expect(player.contains("label: 'Bit depth'"), isTrue);
+      expect(player.contains("label: 'Bit rate'"), isTrue);
+      // probe-first with a live fallback, so they work on every platform
+      expect(player.contains('_audioProbe?.audioSampleRate ?? audioSampleRateHz'),
+          isTrue);
+      expect(player.contains('_audioProbe?.audioBits'), isTrue);
+      expect(player.contains('_audioProbe?.audioBitrate'), isTrue);
       expect(player.contains("label: 'Format / codec'"), isTrue);
       expect(player.contains('audioQualityBadges('), isTrue);
     });

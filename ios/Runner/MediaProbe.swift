@@ -708,10 +708,16 @@ enum AudioFileTags {
             if data + len > b.count { break }
             switch type {
             case 0: // STREAMINFO
+                // 34 bytes: min/max block size (4) + min/max frame size
+                // (6), THEN sample rate (20 bits) | channels (3) |
+                // bit depth (5, +1) | total samples (36) at bytes 10..13.
+                // Reading data+0..3 returns the BLOCK SIZE as the rate
+                // (e.g. 0x1000 -> 65537) - that bug shipped until
+                // 2026-12-03 and broke the HI-RES badge for every FLAC.
                 if len >= 18 {
-                    p.sampleRate = (Int(b[data]) << 12) | (Int(b[data + 1]) << 4) | (Int(b[data + 2]) >> 4)
-                    p.channels = ((Int(b[data + 2]) >> 1) & 0x07) + 1
-                    p.bits = (((Int(b[data + 2]) & 0x01) << 4) | (Int(b[data + 3]) >> 4)) + 1
+                    p.sampleRate = (Int(b[data + 10]) << 12) | (Int(b[data + 11]) << 4) | (Int(b[data + 12]) >> 4)
+                    p.channels = ((Int(b[data + 12]) >> 1) & 0x07) + 1
+                    p.bits = (((Int(b[data + 12]) & 0x01) << 4) | (Int(b[data + 13]) >> 4)) + 1
                 }
             case 4: // VORBIS_COMMENT (little-endian)
                 parseVorbisComment(b, data, len, &p)

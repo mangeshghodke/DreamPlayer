@@ -6939,15 +6939,50 @@ if (mounted) setState(_applySwipeValue);
                       : '$ext ($codec)';
             }(),
           ),
-          // Sample rate / bit depth / bitrate / channels are deliberately NOT
-          // listed here - redundant with the codec pill + Quality badge
-          // (user request 2026-11-29).
-          ...audioQualityBadges(
-            mimeOrCodec: _audioProbe!.audioMime,
-            sampleRate: _audioProbe!.audioSampleRate,
-            bits: _audioProbe!.audioBits,
-          ).map((b) => (label: 'Quality', value: b)),
         ],
+        // Sample rate / bit depth / overall bitrate (user request 2026-12-03:
+        // the "i" sheet must list them for audio files - these were dropped on
+        // 2026-11-29 as "redundant", and the live-stats rows above do not
+        // exist on the iOS engine). Probe first, live engine values as the
+        // fallback, so the rows show on every platform/source.
+        (
+          label: 'Sample rate',
+          value: () {
+            final r = _audioProbe?.audioSampleRate ?? audioSampleRateHz;
+            if (r == null || r <= 0) return 'Unknown';
+            if (r >= 1000) {
+              final khz = r / 1000;
+              // 44100 -> "44.1 kHz", 48000 -> "48 kHz", 96000 -> "96 kHz"
+              final decimals = r % 1000 == 0 ? 0 : 1;
+              return '${khz.toStringAsFixed(decimals)} kHz';
+            }
+            return '$r Hz';
+          }(),
+        ),
+        (
+          label: 'Bit depth',
+          value: () {
+            final b = _audioProbe?.audioBits;
+            return b != null && b > 0 ? '$b-bit' : 'Unknown';
+          }(),
+        ),
+        (
+          label: 'Bit rate',
+          value: () {
+            final probe = _audioProbe?.audioBitrate;
+            if (probe != null && probe > 0) return formatBitrate(probe / 1000.0);
+            final live = audioBitrateKbps;
+            if (live != null && live > 0) return formatBitrate(live);
+            return 'Unknown';
+          }(),
+        ),
+        // Quality badges (Lossless / Hi-Res) - the pill shows one word, the
+        // sheet lists them.
+        ...audioQualityBadges(
+          mimeOrCodec: _audioProbe?.audioMime ?? _liveAudioCodec,
+          sampleRate: _audioProbe?.audioSampleRate,
+          bits: _audioProbe?.audioBits,
+        ).map((b) => (label: 'Quality', value: b)),
         (label: 'File location', value: video.path ?? video.uri ?? sourceUrl),
       ],
       if (_transcodeActive ||
