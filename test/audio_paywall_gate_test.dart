@@ -98,6 +98,10 @@ void main() {
       await tester.pumpWidget(wrap(const SettingsScreen()));
       await openAudioSection(tester);
 
+      // PR #74 added the AC3 transcode + volume rows above night mode, so the
+      // switch can sit below the fold at the test viewport - scroll to it first.
+      await tester.scrollUntilVisible(nightSwitch(tester), 100);
+      await tester.pumpAndSettle();
       await tester.tap(nightSwitch(tester));
       await tester.pumpAndSettle();
 
@@ -132,6 +136,8 @@ void main() {
       await tester.pumpWidget(wrap(const SettingsScreen()));
       await openAudioSection(tester);
 
+      await tester.scrollUntilVisible(nightSwitch(tester), 100);
+      await tester.pumpAndSettle();
       await tester.tap(nightSwitch(tester));
       // The paywall sheet ticks a timer every second, so pump explicitly
       // instead of pumpAndSettle (which would never settle).
@@ -155,6 +161,8 @@ void main() {
       await tester.pumpWidget(wrap(const SettingsScreen()));
       await openAudioSection(tester);
 
+      await tester.scrollUntilVisible(nightSwitch(tester), 100);
+      await tester.pumpAndSettle();
       await tester.tap(nightSwitch(tester));
       await tester.pumpAndSettle();
 

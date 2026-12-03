@@ -46,6 +46,7 @@ build_abi() {
       --target-os=android --arch="$arch" --cpu=generic \
       --cc="$TOOLCHAIN/$clang" --enable-cross-compile \
       --disable-everything --enable-encoder=ac3_fixed \
+      --enable-decoder=truehd,mlp --enable-parser=mlp \
       --enable-avcodec --enable-avutil --enable-swresample \
       --disable-programs --disable-doc --disable-network \
       --disable-x86asm --disable-asm \
@@ -53,14 +54,23 @@ build_abi() {
       --prefix="$prefix" $extra \
     && make -j"$(nproc)" libavcodec/libavcodec.a libavutil/libavutil.a libswresample/libswresample.a \
     && make install-headers install-libs)
-  rm -f "$prefix/lib/libswresample.a" 2>/dev/null || true
   echo "$FFMPEG_TAG" > "$prefix/.tag"
   rm -rf "$(dirname "$src")"
   ls -la "$prefix/lib"
 }
 
-build_abi aarch64 arm64-v8a aarch64-linux-android21-clang ""
-build_abi arm armeabi-v7a armv7a-linux-androideabi21-clang "--cpu=armv7-a --enable-neon --extra-cflags=-mfloat-abi=softfp"
+FFMPEG_ABIS="${FFMPEG_ABIS:-arm64-v8a armeabi-v7a}"
+
+case " $FFMPEG_ABIS " in
+  *" arm64-v8a "*)
+    build_abi aarch64 arm64-v8a aarch64-linux-android21-clang ""
+    ;;
+esac
+case " $FFMPEG_ABIS " in
+  *" armeabi-v7a "*)
+    build_abi arm armeabi-v7a armv7a-linux-androideabi21-clang "--cpu=armv7-a --enable-neon --extra-cflags=-mfloat-abi=softfp"
+    ;;
+esac
 
 echo "done."
-ls -la "$OUT"/*/lib
+ls -la "$OUT"/*/lib || true

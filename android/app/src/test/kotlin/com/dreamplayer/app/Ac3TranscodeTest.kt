@@ -1,5 +1,6 @@
 package com.dreamplayer.app
 
+import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,13 +56,24 @@ class Ac3TranscodeTest {
     }
 
     @Test
-    fun `transcode on allows only AC3 to pass through`() {
+    fun `transcode on allows AC3 and DTS to pass through`() {
         assertTrue(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_AC3, true))
+        assertTrue(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_DTS, true))
+        assertTrue(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_DTS_HD, true))
         assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_E_AC3, true))
         assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_E_AC3_JOC, true))
-        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_DTS, true))
         assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_TRUEHD, true))
         assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_AAC, true))
+    }
+
+    @Test
+    fun `transcode all formats disables passthrough even for AC3 and DTS`() {
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_AC3, true, true))
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_DTS, true, true))
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_DTS_HD, true, true))
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_E_AC3, true, true))
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_TRUEHD, true, true))
+        assertFalse(PlayerCodecs.passthroughFormatWithTranscode(MimeTypes.AUDIO_AAC, true, true))
     }
 
     @Test
@@ -70,5 +82,49 @@ class Ac3TranscodeTest {
         assertEquals(640_000, Ac3Encoder.bitRateFor(8))
         assertEquals(320_000, Ac3Encoder.bitRateFor(2))
         assertEquals(320_000, Ac3Encoder.bitRateFor(1))
+    }
+
+    @Test
+    fun `pcmBytesPerSample accepts all linear and float encodings`() {
+        assertEquals(1, Ac3Encoder.pcmBytesPerSample(C.ENCODING_PCM_8BIT))
+        assertEquals(2, Ac3Encoder.pcmBytesPerSample(C.ENCODING_PCM_16BIT))
+        assertEquals(2, Ac3Encoder.pcmBytesPerSample(C.ENCODING_PCM_16BIT_BIG_ENDIAN))
+        assertEquals(3, Ac3Encoder.pcmBytesPerSample(C.ENCODING_PCM_24BIT))
+        assertEquals(3, Ac3Encoder.pcmBytesPerSample(C.ENCODING_PCM_24BIT_BIG_ENDIAN))
+        assertEquals(4, Ac3Encoder.pcmBytesPerSample(C.ENCODING_PCM_32BIT))
+        assertEquals(4, Ac3Encoder.pcmBytesPerSample(C.ENCODING_PCM_32BIT_BIG_ENDIAN))
+        assertEquals(4, Ac3Encoder.pcmBytesPerSample(C.ENCODING_PCM_FLOAT))
+        assertEquals(0, Ac3Encoder.pcmBytesPerSample(C.ENCODING_AC3))
+    }
+
+    @Test
+    fun `candidateAc3SampleRates preserves 32-44-48k with 48k fallback and resamples others to 48k`() {
+        assertEquals(listOf(48_000), Ac3Encoder.candidateAc3SampleRates(48_000))
+        assertEquals(listOf(44_100, 48_000), Ac3Encoder.candidateAc3SampleRates(44_100))
+        assertEquals(listOf(32_000, 48_000), Ac3Encoder.candidateAc3SampleRates(32_000))
+        assertEquals(listOf(48_000), Ac3Encoder.candidateAc3SampleRates(96_000))
+        assertEquals(listOf(48_000), Ac3Encoder.candidateAc3SampleRates(192_000))
+        assertEquals(listOf(48_000), Ac3Encoder.candidateAc3SampleRates(24_000))
+    }
+
+    @Test
+    fun `computeVolumeGains combines master amplification, trims and mutes`() {
+        val def = Ac3Encoder.computeVolumeGains(0f, false, 0f, false, 0f, false, 0f, false)
+        assertEquals(1f, def.front, 1e-4f)
+        assertEquals(1f, def.center, 1e-4f)
+        assertEquals(1f, def.surround, 1e-4f)
+        assertEquals(1f, def.lfe, 1e-4f)
+
+        val g = Ac3Encoder.computeVolumeGains(6f, false, -6f, false, 6f, false, 0f, true)
+        assertEquals(1f, g.front, 1e-2f)     // +6 + (-6) = 0 dB
+        assertEquals(3.981f, g.center, 1e-2f) // +12 dB
+        assertEquals(0f, g.surround, 1e-5f)   // muted
+        assertEquals(1.995f, g.lfe, 1e-2f)    // +6 dB
+
+        val allMuted = Ac3Encoder.computeVolumeGains(12f, true, 6f, false, 6f, false, 6f, false)
+        assertEquals(0f, allMuted.front, 1e-5f)
+        assertEquals(0f, allMuted.center, 1e-5f)
+        assertEquals(0f, allMuted.surround, 1e-5f)
+        assertEquals(0f, allMuted.lfe, 1e-5f)
     }
 }

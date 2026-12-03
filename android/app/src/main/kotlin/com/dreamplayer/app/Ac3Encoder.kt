@@ -1,6 +1,15 @@
 package com.dreamplayer.app
 
 import android.util.Log
+import androidx.media3.common.C
+import kotlin.math.pow
+
+data class Ac3VolumeGains(
+    val front: Float = 1f,
+    val center: Float = 1f,
+    val surround: Float = 1f,
+    val lfe: Float = 1f,
+)
 
 /**
  * JNI wrapper around the minimal FFmpeg build that contains only the AC3
@@ -13,6 +22,10 @@ import android.util.Log
 object Ac3Encoder {
     private const val TAG = "Ac3Encoder"
     private var libLoaded = false
+    @Volatile
+    var currentGains = Ac3VolumeGains()
+        private set
+    private var activeHandle: Long = 0L
 
     @Synchronized
     fun ensureLoaded(): Boolean {
@@ -27,13 +40,106 @@ object Ac3Encoder {
         }
     }
 
-    external fun nativeOpen(sampleRate: Int, channels: Int, bitRate: Int): Long
+    external fun nativeOpen(
+        inSampleRate: Int,
+        inChannels: Int,
+        inEncoding: Int,
+        outSampleRate: Int,
+        outChannels: Int,
+        bitRate: Int,
+    ): Long
     external fun nativeEncode(handle: Long, pcm: ByteArray, samplesPerChannel: Int): ByteArray?
-    external fun nativeFlush(handle: Long): ByteArray?
+    external fun nativeFlush(handle: Long)
+    external fun nativeDrain(handle: Long): ByteArray?
+    external fun nativeSetGains(
+        handle: Long,
+        frontGain: Float,
+        centerGain: Float,
+        surroundGain: Float,
+        lfeGain: Float,
+    )
     external fun nativeClose(handle: Long)
+
+    fun computeVolumeGains(
+        allDb: Float,
+        allMuted: Boolean,
+        frontDb: Float,
+        frontMuted: Boolean,
+        centerDb: Float,
+        centerMuted: Boolean,
+        surroundDb: Float,
+        surroundMuted: Boolean,
+    ): Ac3VolumeGains {
+        val master = if (allMuted) 0f else 10.0.pow(allDb.coerceIn(0f, 30f) / 20.0).toFloat()
+        return Ac3VolumeGains(
+            front = master * (if (frontMuted) 0f else 10.0.pow(frontDb.coerceIn(-12f, 12f) / 20.0).toFloat()),
+            center = master * (if (centerMuted) 0f else 10.0.pow(centerDb.coerceIn(-12f, 12f) / 20.0).toFloat()),
+            surround = master * (if (surroundMuted) 0f else 10.0.pow(surroundDb.coerceIn(-12f, 12f) / 20.0).toFloat()),
+            lfe = master,
+        )
+    }
+
+    @Synchronized
+    fun setVolumeConfig(
+        allDb: Float,
+        allMuted: Boolean,
+        frontDb: Float,
+        frontMuted: Boolean,
+        centerDb: Float,
+        centerMuted: Boolean,
+        surroundDb: Float,
+        surroundMuted: Boolean,
+    ) {
+        val g = computeVolumeGains(
+            allDb, allMuted,
+            frontDb, frontMuted,
+            centerDb, centerMuted,
+            surroundDb, surroundMuted,
+        )
+        currentGains = g
+        if (activeHandle != 0L && libLoaded) {
+            nativeSetGains(activeHandle, g.front, g.center, g.surround, g.lfe)
+        }
+    }
+
+    @Synchronized
+    fun registerActiveHandle(handle: Long) {
+        activeHandle = handle
+        if (handle != 0L && libLoaded) {
+            val g = currentGains
+            nativeSetGains(handle, g.front, g.center, g.surround, g.lfe)
+        }
+    }
+
+    @Synchronized
+    fun unregisterActiveHandle(handle: Long) {
+        if (activeHandle == handle) {
+            activeHandle = 0L
+        }
+    }
 
     /** AC3 bitrate: 640 kbps for multichannel (the AC3 5.1 ceiling), 320 kbps stereo. */
     fun bitRateFor(channels: Int): Int = if (channels > 2) 640_000 else 320_000
+
+    /** Bytes per PCM sample for encodings supported by [Ac3TranscodeSink], or 0 if unsupported. */
+    fun pcmBytesPerSample(pcmEncoding: Int): Int = when (pcmEncoding) {
+        C.ENCODING_PCM_8BIT -> 1
+        C.ENCODING_PCM_16BIT, C.ENCODING_PCM_16BIT_BIG_ENDIAN -> 2
+        C.ENCODING_PCM_24BIT, C.ENCODING_PCM_24BIT_BIG_ENDIAN -> 3
+        C.ENCODING_PCM_32BIT, C.ENCODING_PCM_32BIT_BIG_ENDIAN, C.ENCODING_PCM_FLOAT -> 4
+        else -> 0
+    }
+
+    /**
+     * AC-3 only allows 32 / 44.1 / 48 kHz. Prefer the native rate when valid
+     * with a 48 kHz fallback; all other rates (e.g. 24/88.2/96/192 kHz)
+     * resample cleanly to 48 kHz via libswresample.
+     */
+    fun candidateAc3SampleRates(inputSampleRate: Int): List<Int> = when (inputSampleRate) {
+        32_000, 44_100 -> listOf(inputSampleRate, 48_000)
+        48_000 -> listOf(48_000)
+        else -> listOf(48_000)
+    }
 }
 
 /**
