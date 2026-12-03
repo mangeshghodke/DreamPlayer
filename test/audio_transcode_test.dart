@@ -193,10 +193,13 @@ void main() {
       expect(cmake, contains('add_library(ac3enc SHARED ac3enc_jni.c truehd_jni.c)'));
       // Regression pin (2026-12-03): Media3 already splits TrueHD into
       // per-sample access units; routing them through FFmpeg's MLP
-      // av_parser_parse2 emitted ZERO packets, so the decoder never ran and
-      // TrueHD files hung in BUFFERING forever. Samples must go straight to
-      // avcodec_send_packet.
-      final truehd = read('android/app/src/main/cpp/truehd_jni.c');
+      // parser emitted ZERO packets, so the decoder never ran and TrueHD
+      // files hung in BUFFERING forever. Samples must go straight to
+      // avcodec_send_packet. Comments are stripped so the note in the header
+      // about WHY the parser was removed cannot satisfy or break the pin.
+      final truehdRaw = read('android/app/src/main/cpp/truehd_jni.c');
+      final truehd =
+          truehdRaw.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '').replaceAll(RegExp(r'//[^\n]*'), '');
       expect(truehd, contains('decode_one_packet(d, (const uint8_t *)in, length'));
       expect(truehd, isNot(contains('av_parser_parse2')));
       expect(cmake, contains('target_link_libraries(ac3enc avcodec swresample avutil'));

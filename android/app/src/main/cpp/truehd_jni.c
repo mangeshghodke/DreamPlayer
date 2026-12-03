@@ -1,13 +1,19 @@
 /*
- * truehd_jni.c - FFmpeg AVCodecParser + TrueHD/MLP decoder JNI for Media3.
+ * truehd_jni.c - TrueHD/MLP decoder JNI for Media3.
  *
- * Media3's MatroskaExtractor/Mp4Extractor uses TrueHdSampleRechunker, which
- * packs 10-16 TrueHD access units into a single DecoderInputBuffer. nextlib's
- * FfmpegAudioDecoder sends that chunk in one avcodec_send_packet() call without
- * av_parser_parse2() and also mis-handles TrueHD reset state, failing with
- * AVERROR_INVALIDDATA. Running FFmpeg's mlp_parser (av_parser_parse2) before
- * avcodec_send_packet() splits chunks cleanly into individual access units
- * and preserves full 16/24-bit PCM across 2/5.1/7.1 and 48/96/192 kHz.
+ * Media3's extractors hand the renderer complete per-sample access units
+ * (one DecoderInputBuffer per access unit, ~4-40 KB), so samples go straight
+ * into avcodec_send_packet() - the same way FFmpeg's own demuxers feed this
+ * decoder. The decoder resyncs on the syncword itself. Output is PCM (S32 or
+ * S16, resampled to the requested rate via swresample) across 2/5.1/7.1 and
+ * 48/96/192 kHz.
+ *
+ * REGRESSION NOTE (2026-12-03): an earlier revision ran the samples through
+ * FFmpeg's mlp_parser with av_parser_parse2() first. For already-split access
+ * units that parser emits ZERO packets, so the decoder never saw a frame,
+ * the sink never configured and Media3 hung in BUFFERING forever. Do not
+ * reintroduce a parser layer here without checking logcat for
+ * "decode: in=...B outLen=..." growth.
  */
 #include <jni.h>
 #include <stdint.h>
