@@ -9,6 +9,7 @@ platform and carried engine/implementation detail.
 
 ## Rules for this file
 
+- **Never claim USB DAC high-resolution / bit-perfect output.** The iOS path sets the audio session but never requests a sample rate, so Core Audio mixes to the route's default (~44.1 kHz) and a 24-bit/96 kHz FLAC is resampled - say "decodes hi-res formats", not "hi-res output to USB DACs", until `setPreferredSampleRate` is implemented and verified on a device with a DAC.
 - **Never name another platform.** No "Android", no "on Android it's...".
   Every iOS user has an Android phone; it is not a comparison they asked for.
 - **No engine names.** "MPV", "libmpv", "Media3", "ExoPlayer" are Android

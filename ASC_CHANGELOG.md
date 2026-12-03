@@ -16,7 +16,7 @@ that copying a block for App Store Connect can never pick up a stray note:
 
 | Version | Characters (limit 4000) |
 |---|---|
-| 0.5.9 | 3506 |
+| 0.5.9 | 3648 |
 | 0.5.8 | 732 |
 | 0.5.7 | 1446 |
 | 0.5.6 | 2607 |
@@ -46,7 +46,7 @@ Changed:
 • The playback stats panel moved to the top-right and shows the audio decoder next to the video decoder. Speed and position were removed from it - the seek bar already shows the position.
 • The info (i) panel is now a full media details view: exact resolution, duration, video and audio codecs, frame rate, bitrates, sample rate, channel layout and both decoders.
 • The music codec badge moved below the video area, just above the progress bar, and is smaller.
-• Music files always use the built-in audio engine, which also gives USB DACs true high-resolution output.
+• Music files always use the built-in audio engine, which decodes hi-res formats such as 24-bit/96 kHz FLAC (the system mixes them to the current output route's rate, the same as every other iOS music app).
 
 Fixed:
 • Playing a music file from a network share no longer crashes the app.

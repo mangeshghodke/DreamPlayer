@@ -69,6 +69,34 @@ class MediaProbeResult {
       audioLyrics: m['audioLyrics'] as String?,
     );
   }
+
+  /// Fills only the slots that are still null - used by the pure-Dart header
+  /// parser fallback when the native probe could not report bit depth (iOS
+  /// FLAC over http, WebDAV/Jellyfin on either platform).
+  MediaProbeResult copyWith({
+    int? audioSampleRate,
+    int? audioBits,
+    int? audioChannels,
+  }) {
+    return MediaProbeResult(
+      durationMs: durationMs,
+      width: width,
+      height: height,
+      videoMime: videoMime,
+      audioMime: audioMime,
+      audioChannels: audioChannels ?? this.audioChannels,
+      audioLanguage: audioLanguage,
+      fps: fps,
+      bitrate: bitrate,
+      audioSampleRate: audioSampleRate ?? this.audioSampleRate,
+      audioBits: audioBits ?? this.audioBits,
+      audioBitrate: audioBitrate,
+      audioTitle: audioTitle,
+      audioArtist: audioArtist,
+      audioAlbum: audioAlbum,
+      audioLyrics: audioLyrics,
+    );
+  }
 }
 
 class MediaProbe {

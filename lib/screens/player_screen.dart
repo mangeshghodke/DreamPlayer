@@ -101,6 +101,7 @@ import '../utils/lrc_lyrics.dart';
 import '../utils/media_extensions.dart';
 import '../utils/playback_stats.dart';
 import '../utils/remote_head_fetch.dart';
+import '../utils/audio_head_parse.dart';
 import 'player_error.dart';
 import '../services/entitlements.dart';
 import 'paywall_sheet.dart';
@@ -595,6 +596,13 @@ class _PlayerScreenState extends State<PlayerScreen>
           resumeKey: video.resumeKey,
         );
       }
+      // Header fallback: the native probe reports bit depth only on some
+      // routes (Android's KEY_PCM_ENCODING is PCM-only, iOS's AVFoundation
+      // cannot demux FLAC, and the http(s) probe paths parse no header on
+      // either platform) - a 24-bit FLAC over WebDAV/Jellyfin or on iPad then
+      // showed "LOSSLESS" instead of "HI-RES LOSSLESS" (user report
+      // 2026-12-03). Parse the file head in pure Dart and fill the gaps.
+      r = await _enrichAudioHead(r, video);
       if (mounted && r != null) {
         final probe = r;
         AppDebugLog.mark('probeAudioFile: result title=${probe.audioTitle} '
@@ -632,6 +640,59 @@ class _PlayerScreenState extends State<PlayerScreen>
       AppDebugLog.mark('probeAudioFile: EXC $e');
     }
     if (r == null) AppDebugLog.mark('probeAudioFile: result null');
+  }
+
+  /// Reads up to [_headProbeBytes] bytes of the file's head (local path or
+  /// http(s) with the saved auth headers) and parses the container header in
+  /// pure Dart (`parseAudioHeadInfo`). Fills ONLY the probe's missing sample
+  /// rate / bit depth / channels. Best-effort: any failure returns the probe
+  /// unchanged. SMB/WebDAV handled natively already; this closes the
+  /// http(s) + iOS-FLAC bit-depth gap for the HI-RES badge.
+  Future<MediaProbeResult?> _enrichAudioHead(
+      MediaProbeResult? probe, VideoItem video) async {
+    if (probe != null && probe.audioBits != null && probe.audioSampleRate != null) {
+      return probe;
+    }
+    try {
+      List<int>? head;
+      final uri = video.uri;
+      final path = video.path;
+      if (path != null && !path.contains('://')) {
+        final f = File(path);
+        if (f.existsSync()) {
+          head = await f.openRead(0, 65536).first;
+        }
+      } else if (uri != null && uri.startsWith('http')) {
+        final tmp = await fetchHeadTailTempFile(
+          uri,
+          headers: video.httpHeaders,
+          allowSelfSigned: video.allowSelfSigned,
+          tailBytes: 0,
+        );
+        if (tmp != null) {
+          head = await tmp.openRead(0, 65536).first;
+          try {
+            tmp.deleteSync();
+            tmp.parent.deleteSync();
+          } catch (_) {}
+        }
+      }
+      if (head == null) return probe;
+      final info = parseAudioHeadInfo(head, path ?? uri);
+      if (info == null || info.isEmpty) return probe;
+      AppDebugLog.mark(
+        'probeAudioFile: head parse rate=${info.sampleRate} bits=${info.bits} '
+        'ch=${info.channels}',
+      );
+      return (probe ?? const MediaProbeResult()).copyWith(
+        audioSampleRate: info.sampleRate,
+        audioBits: info.bits,
+        audioChannels: info.channels,
+      );
+    } catch (e) {
+      AppDebugLog.mark('probeAudioFile: head parse EXC $e');
+      return probe;
+    }
   }
 
   HdrFormat _liveHdr = HdrFormat.sdr;
