@@ -608,7 +608,8 @@ class _PlayerScreenState extends State<PlayerScreen>
         AppDebugLog.mark('probeAudioFile: result title=${probe.audioTitle} '
             'artist=${probe.audioArtist} album=${probe.audioAlbum} '
             'lyricsLen=${probe.audioLyrics?.length ?? 0} '
-            'mime=${probe.audioMime} rate=${probe.audioSampleRate}');
+            'mime=${probe.audioMime} rate=${probe.audioSampleRate} '
+            'bits=${probe.audioBits}');
         final raw = probe.audioLyrics;
         setState(() {
           _audioProbe = probe;
@@ -677,9 +678,17 @@ class _PlayerScreenState extends State<PlayerScreen>
           } catch (_) {}
         }
       }
-      if (head == null) return probe;
+      if (head == null) {
+        AppDebugLog.mark('probeAudioFile: head parse skipped - no readable '
+            'head (path=$path uri=${uri?.substring(0, uri.length.clamp(0, 40))})');
+        return probe;
+      }
       final info = parseAudioHeadInfo(head, path ?? uri);
-      if (info == null || info.isEmpty) return probe;
+      if (info == null || info.isEmpty) {
+        AppDebugLog.mark('probeAudioFile: head parse found nothing in '
+            '${head.length}B (compressed codec or unusual container)');
+        return probe;
+      }
       AppDebugLog.mark(
         'probeAudioFile: head parse rate=${info.sampleRate} bits=${info.bits} '
         'ch=${info.channels}',
