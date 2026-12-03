@@ -76,13 +76,17 @@ internal object BufferTuning {
                         // single 256KB-chunk thread only sustains ~2-4 MB/s
                         // over Wi-Fi while 4K DV peaks at 15-20 MB/s: the
                         // ring starved (RING EMPTY loop) and playback stuck
-                        // in BUFFERING at the resume point. 24MB ring + 4
-                        // threads + 2MB chunks fits the heap cap (32MB) and
-                        // was verified stable on this TV for 70+ min.
-                        ringCapacityBytes = 24 * 1024 * 1024
-                        chunkBytes = 2 * 1024 * 1024
-                        prefetchThreads = 4
-                        media3TargetBytes = 12 * 1024 * 1024
+                        // in BUFFERING at the resume point. This TV also has
+                        // NO swap and a LMK that walks the whole oom list when
+                        // the min watermark is breached (it killed the
+                        // launcher/GMS/Sony services before our 415MB-playing
+                        // app on 2026-12-03), so the ring/media3 target stay
+                        // small: 3 threads still fill ~7-10 MB/s measured,
+                        // and every MB we don't use delays the spiral.
+                        ringCapacityBytes = 20 * 1024 * 1024
+                        chunkBytes = 1 * 1024 * 1024
+                        prefetchThreads = 3
+                        media3TargetBytes = 8 * 1024 * 1024
                     }
                     lowRam || totalRamMb < 2048 -> {
                         // Fire TV Stick class: 1 GB RAM - keep tiny.
