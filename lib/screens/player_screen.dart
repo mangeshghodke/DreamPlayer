@@ -6973,6 +6973,16 @@ if (mounted) setState(_applySwipeValue);
             if (probe != null && probe > 0) return formatBitrate(probe / 1000.0);
             final live = audioBitrateKbps;
             if (live != null && live > 0) return formatBitrate(live);
+            // Overall bitrate from file size / duration - the average, and
+            // the only source that works where the format probe cannot read
+            // the header (FLAC over SMB on iOS, WebDAV/Jellyfin). Both
+            // values are always known once playback starts.
+            final size = video.sizeBytes ?? 0;
+            final durMs = _duration.inMilliseconds;
+            if (size > 0 && durMs > 0) {
+              final kbps = size * 8 / durMs;
+              return formatBitrate(kbps);
+            }
             return 'Unknown';
           }(),
         ),
