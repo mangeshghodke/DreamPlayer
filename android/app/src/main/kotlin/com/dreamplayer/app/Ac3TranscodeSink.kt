@@ -52,6 +52,19 @@ class Ac3TranscodeSink(
     private var handledEndOfStream = false
     private val pendingWrites = ArrayDeque<ByteArray>()
     private var pendingOffset = 0
+    /** Consecutive handleBuffer callbacks the AudioTrack failed to drain. */
+    private var failStreak = 0
+    /** Configure args retained so a mid-stream fallback can re-arm the delegate. */
+    private var lastInputFormat: Format? = null
+    /** handleBuffer call counter for first-calls diagnostics. */
+    private var bufferCalls = 0
+    private var lastOutputStreamOffsetUs = 0
+    private var lastOutputPcmSampleRateHint: IntArray? = null
+
+    companion object {
+        /** ~2 s of stuck audio at the renderer callback rate -> give up on AC3. */
+        private const val AUDIO_DEADLOCK_FAILURES = 60
+    }
 
     private fun isSupportedPcm(format: Format): Boolean =
         format.sampleRate > 0 &&
@@ -102,10 +115,23 @@ class Ac3TranscodeSink(
         outputStreamOffsetUs: Int,
         outputPcmSampleRateHint: IntArray?,
     ) {
+        if (!isSupportedPcm(inputFormat)) {
+            android.util.Log.i(
+                TAG,
+                "configure: delegating (not PCM): ${inputFormat.sampleMimeType} " +
+                    "${inputFormat.sampleRate}Hz/${inputFormat.channelCount}ch enc=${inputFormat.pcmEncoding}",
+            )
+        }
         if (transcoding) reset()
         startMediaTimeUs = C.TIME_UNSET
         writtenFrames = 0L
         handledEndOfStream = false
+        failStreak = 0
+        pendingWrites.clear()
+        pendingOffset = 0
+        lastInputFormat = inputFormat
+        lastOutputStreamOffsetUs = outputStreamOffsetUs
+        lastOutputPcmSampleRateHint = outputPcmSampleRateHint
         val bps = Ac3Encoder.pcmBytesPerSample(inputFormat.pcmEncoding)
         if (!isSupportedPcm(inputFormat) || bps <= 0) {
             transcoding = false
@@ -214,10 +240,27 @@ class Ac3TranscodeSink(
     ): Boolean {
         if (!transcoding) return super.handleBuffer(buffer, presentationTimeUs, sampleCount)
         val track = audioTrack ?: return true
-        if (started && track.playState != AudioTrack.PLAYSTATE_PLAYING) {
+        bufferCalls++
+        if (bufferCalls <= 10 || bufferCalls % 500 == 0) {
+            Log.i(
+                TAG,
+                "handleBuffer#$bufferCalls rem=${buffer.remaining()} pos=$presentationTimeUs " +
+                    "playState=${track.playState} started=$started pending=${pendingWrites.size}",
+            )
+        }
+        // Self-start the track: Media3 only calls play() after the renderer
+        // enters STATE_STARTED, which happens AFTER readiness - if configure()
+        // ran after that first play() call (or play() did not happen at all
+        // because the player was still buffering), `started` stayed false and
+        // the track never drained, which deadlocked the whole player
+        // (audio renderer never ready -> stuck in BUFFERING with video frames
+        // already in the SurfaceView).
+        if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
             track.play()
+            started = true
         }
         if (pendingWrites.isNotEmpty() && !drainPending(track)) {
+            checkAudioDeadlock(presentationTimeUs)
             return false
         }
         val remaining = buffer.remaining()
@@ -234,7 +277,68 @@ class Ac3TranscodeSink(
         val frames = Ac3Encoder.nativeEncode(encoderHandle, bytes, samplesPerChannel)
             ?: return true
         enqueueAc3Frames(track, frames)
+        // Track/encoder are healthy: reset the deadlock watchdog.
+        failStreak = 0
         return true
+    }
+
+    /**
+     * Safety net: if the AC3 AudioTrack stops draining (some TV HALs accept an
+     * ENCODING_AC3 track that never consumes - or the AVR rejects the
+     * bitstream), pending writes grow and the audio renderer retries the same
+     * buffer forever, freezing the whole player in BUFFERING. After a bounded
+     * number of failed drains, drop to the normal PCM delegate so playback
+     * always continues.
+     */
+    private fun checkAudioDeadlock(presentationTimeUs: Long) {
+        val pendingBytes = pendingWrites.sumOf { it.size.toLong() }
+        failStreak++
+        if (failStreak == 1 || failStreak == 20 || failStreak == 60) {
+            Log.w(
+                TAG,
+                "AudioTrack not draining: pending=${pendingBytes}B failStreak=$failStreak " +
+                    "playState=${audioTrack?.playState} pos=$presentationTimeUs",
+            )
+        }
+        if (failStreak >= AUDIO_DEADLOCK_FAILURES) {
+            Log.e(TAG, "AC3 track appears dead - falling back to the PCM delegate sink")
+            fallbackToPcm()
+        }
+    }
+
+    private fun fallbackToPcm() {
+        val track = audioTrack
+        pendingWrites.clear()
+        pendingOffset = 0
+        audioTrack = null
+        started = false
+        transcoding = false
+        failStreak = 0
+        try {
+            if (encoderHandle != 0L) {
+                Ac3Encoder.unregisterActiveHandle(encoderHandle)
+                Ac3Encoder.nativeClose(encoderHandle)
+                encoderHandle = 0
+            }
+            track?.let {
+                if (it.playState == AudioTrack.PLAYSTATE_PLAYING) it.pause()
+                it.flush()
+                it.release()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "error releasing dead AC3 track: ${e.message}")
+        }
+        lastInputFormat?.let { format ->
+            try {
+                super.configure(
+                    format,
+                    lastOutputStreamOffsetUs,
+                    lastOutputPcmSampleRateHint,
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "PCM delegate configure failed too: ${e.message}")
+            }
+        }
     }
 
     private fun enqueueAc3Frames(track: AudioTrack, data: ByteArray) {
@@ -292,6 +396,7 @@ class Ac3TranscodeSink(
         if (transcoding) {
             audioTrack?.play()
             started = true
+            Log.i(TAG, "play() -> track started, playState=${audioTrack?.playState}")
         } else super.play()
     }
 
@@ -307,6 +412,7 @@ class Ac3TranscodeSink(
             pendingWrites.clear()
             pendingOffset = 0
             handledEndOfStream = false
+            failStreak = 0
             audioTrack?.let { track ->
                 if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
                     track.pause()
@@ -324,6 +430,7 @@ class Ac3TranscodeSink(
             pendingWrites.clear()
             pendingOffset = 0
             handledEndOfStream = false
+            failStreak = 0
             audioTrack?.let { track ->
                 if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
                     track.pause()
@@ -355,12 +462,15 @@ class Ac3TranscodeSink(
             val track = audioTrack
             if (tail != null && track != null) enqueueAc3Frames(track, tail)
         }
+        failStreak = 0
     }
 
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
         if (!transcoding) return super.getCurrentPositionUs(sourceEnded)
-        if (!started) return startMediaTimeUs
         if (inputSampleRate <= 0) return C.TIME_UNSET
+        // The media clock must keep advancing from the first written frame,
+        // even before play() reached us - DefaultAudioSink does the same and
+        // Media3 refuses to leave BUFFERING while the audio clock is frozen.
         val posUs = writtenFrames * 1_000_000L / inputSampleRate
         return if (startMediaTimeUs != C.TIME_UNSET) startMediaTimeUs + posUs else posUs
     }
@@ -372,9 +482,15 @@ class Ac3TranscodeSink(
 
     override fun hasPendingData(): Boolean {
         if (!transcoding) return super.hasPendingData()
-        val track = audioTrack ?: return pendingWrites.isNotEmpty()
-        if (pendingWrites.isNotEmpty()) drainPending(track)
-        return pendingWrites.isNotEmpty()
+        if (handledEndOfStream) {
+            // Draining the tail after EOS: ready until the AC3 queue empties.
+            return pendingWrites.isNotEmpty()
+        }
+        // During playback there is always audio in flight (written, not yet
+        // played) once we have consumed any buffer - this mirrors
+        // DefaultAudioSink.hasDataToPlay and is what keeps MediaCodecAudioRenderer
+        // "ready" so the player can leave BUFFERING and advance the clock.
+        return writtenFrames > 0
     }
 
     override fun playToEndOfStream() {

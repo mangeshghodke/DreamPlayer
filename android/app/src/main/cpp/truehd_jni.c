@@ -39,13 +39,10 @@ typedef struct {
     int swrSrcRate;
     int lastChannels;
     int lastSampleRate;
+    int debugCalls;
 } TrueHdDec;
 
 static int truehd_open_codec(TrueHdDec *d) {
-    if (d->parser) {
-        av_parser_close(d->parser);
-        d->parser = NULL;
-    }
     if (d->ctx) avcodec_free_context(&d->ctx);
     if (d->swr) swr_free(&d->swr);
     d->swrSrcFmt = AV_SAMPLE_FMT_NONE;
@@ -55,11 +52,6 @@ static int truehd_open_codec(TrueHdDec *d) {
     d->ctx = avcodec_alloc_context3(d->codec);
     if (!d->ctx) return -1;
     if (avcodec_open2(d->ctx, d->codec, NULL) < 0) {
-        avcodec_free_context(&d->ctx);
-        return -1;
-    }
-    d->parser = av_parser_init(AV_CODEC_ID_TRUEHD);
-    if (!d->parser) {
         avcodec_free_context(&d->ctx);
         return -1;
     }
@@ -216,32 +208,19 @@ Java_com_dreamplayer_app_TrueHdNative_nativeDecode(JNIEnv *env, jclass clazz,
     if (input != NULL && length > 0) {
         jbyte *in = (*env)->GetByteArrayElements(env, input, NULL);
         if (!in) return NULL;
-        const uint8_t *bytes = (const uint8_t *)in;
-        int offset = 0;
-        while (offset < length) {
-            uint8_t *pktData = NULL;
-            int pktSize = 0;
-            int consumed = av_parser_parse2(
-                d->parser, d->ctx, &pktData, &pktSize,
-                bytes + offset, length - offset,
-                AV_NOPTS_VALUE, AV_NOPTS_VALUE, 0);
-            if (consumed < 0 || (consumed == 0 && pktSize == 0)) break;
-            offset += consumed;
-            if (pktSize > 0 && pktData) {
-                decode_one_packet(d, pktData, pktSize, &outBuf, &outLen, &outCap);
-            }
+        /* Media3's MatroskaExtractor already splits the stream into complete
+         * per-sample TrueHD access units (~4-40 KB each), so the FFmpeg MLP
+         * parser layer is unnecessary - and broken here (it emitted 0 packets
+         * for every chunk, so the decoder never saw a frame). Feed the sample
+         * straight to the decoder, which resyncs on the syncword itself. */
+        decode_one_packet(d, (const uint8_t *)in, length, &outBuf, &outLen, &outCap);
+        if (d->debugCalls < 30 || (d->debugCalls % 500) == 0) {
+            LOGI("decode: in=%dB outLen=%zu ch=%d sr=%d",
+                 length, outLen, d->lastChannels, d->lastSampleRate);
         }
+        d->debugCalls++;
         (*env)->ReleaseByteArrayElements(env, input, in, JNI_ABORT);
-    }
-
-    if (isEos) {
-        uint8_t *pktData = NULL;
-        int pktSize = 0;
-        av_parser_parse2(d->parser, d->ctx, &pktData, &pktSize, NULL, 0,
-                         AV_NOPTS_VALUE, AV_NOPTS_VALUE, 0);
-        if (pktSize > 0 && pktData) {
-            decode_one_packet(d, pktData, pktSize, &outBuf, &outLen, &outCap);
-        }
+    } else if (isEos) {
         decode_one_packet(d, NULL, 0, &outBuf, &outLen, &outCap);
     }
 

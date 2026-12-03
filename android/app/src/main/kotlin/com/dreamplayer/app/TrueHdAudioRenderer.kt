@@ -109,6 +109,15 @@ class TrueHdDecoder(
         if (infoScratch[0] > 0) channelCount = infoScratch[0]
         if (infoScratch[1] > 0) sampleRate = infoScratch[1]
 
+        debugCalls++
+        if (debugCalls <= 20 || debugCalls % 500 == 0) {
+            android.util.Log.i(
+                "TrueHdDecoder",
+                "decode#$debugCalls in=$len eos=${inputBuffer.isEndOfStream} out=${pcm.size} " +
+                    "ch=$channelCount sr=$sampleRate",
+            )
+        }
+
         val out = outputBuffer.init(inputBuffer.timeUs, pcm.size)
         if (pcm.isNotEmpty()) {
             out.put(pcm)
@@ -116,6 +125,8 @@ class TrueHdDecoder(
         out.flip()
         return null
     }
+
+    private var debugCalls = 0
 
     override fun release() {
         super.release()
@@ -187,4 +198,46 @@ class TrueHdAudioRenderer(
 
     override fun getOutputFormat(decoder: TrueHdDecoder): Format =
         Util.getPcmFormat(decoder.outputEncoding, decoder.channelCount, decoder.sampleRate)
+
+    private var renderCount = 0
+
+    override fun onEnabled(joining: Boolean, mayRenderStartOfStream: Boolean) {
+        android.util.Log.i("TrueHdAudioRenderer", "onEnabled joining=$joining")
+        super.onEnabled(joining, mayRenderStartOfStream)
+    }
+
+    override fun onDisabled() {
+        android.util.Log.i("TrueHdAudioRenderer", "onDisabled")
+        super.onDisabled()
+    }
+
+    override fun onPositionReset(
+        positionUs: Long,
+        joining: Boolean,
+        sampleStreamIsResetToKeyFrame: Boolean,
+    ) {
+        android.util.Log.i("TrueHdAudioRenderer", "onPositionReset pos=$positionUs")
+        super.onPositionReset(positionUs, joining, sampleStreamIsResetToKeyFrame)
+    }
+
+    override fun onStarted() {
+        android.util.Log.i("TrueHdAudioRenderer", "onStarted")
+        super.onStarted()
+    }
+
+    override fun onStopped() {
+        android.util.Log.i("TrueHdAudioRenderer", "onStopped")
+        super.onStopped()
+    }
+
+    override fun render(positionUs: Long, elapsedRealtimeMs: Long) {
+        renderCount++
+        if (renderCount <= 10 || renderCount % 500 == 0) {
+            android.util.Log.i(
+                "TrueHdAudioRenderer",
+                "render#$renderCount pos=$positionUs state=${getState()} ready=$isReady ended=$isEnded",
+            )
+        }
+        super.render(positionUs, elapsedRealtimeMs)
+    }
 }
