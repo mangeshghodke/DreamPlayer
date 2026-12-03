@@ -1,6 +1,7 @@
 package com.dreamplayer.app
 
 import android.util.Log
+import androidx.media3.common.C
 
 /**
  * JNI wrapper around the minimal FFmpeg build that contains only the AC3
@@ -27,13 +28,41 @@ object Ac3Encoder {
         }
     }
 
-    external fun nativeOpen(sampleRate: Int, channels: Int, bitRate: Int): Long
+    external fun nativeOpen(
+        inSampleRate: Int,
+        inChannels: Int,
+        inEncoding: Int,
+        outSampleRate: Int,
+        outChannels: Int,
+        bitRate: Int,
+    ): Long
     external fun nativeEncode(handle: Long, pcm: ByteArray, samplesPerChannel: Int): ByteArray?
-    external fun nativeFlush(handle: Long): ByteArray?
+    external fun nativeFlush(handle: Long)
+    external fun nativeDrain(handle: Long): ByteArray?
     external fun nativeClose(handle: Long)
 
     /** AC3 bitrate: 640 kbps for multichannel (the AC3 5.1 ceiling), 320 kbps stereo. */
     fun bitRateFor(channels: Int): Int = if (channels > 2) 640_000 else 320_000
+
+    /** Bytes per PCM sample for encodings supported by [Ac3TranscodeSink], or 0 if unsupported. */
+    fun pcmBytesPerSample(pcmEncoding: Int): Int = when (pcmEncoding) {
+        C.ENCODING_PCM_8BIT -> 1
+        C.ENCODING_PCM_16BIT, C.ENCODING_PCM_16BIT_BIG_ENDIAN -> 2
+        C.ENCODING_PCM_24BIT, C.ENCODING_PCM_24BIT_BIG_ENDIAN -> 3
+        C.ENCODING_PCM_32BIT, C.ENCODING_PCM_32BIT_BIG_ENDIAN, C.ENCODING_PCM_FLOAT -> 4
+        else -> 0
+    }
+
+    /**
+     * AC-3 only allows 32 / 44.1 / 48 kHz. Prefer the native rate when valid
+     * with a 48 kHz fallback; all other rates (e.g. 24/88.2/96/192 kHz)
+     * resample cleanly to 48 kHz via libswresample.
+     */
+    fun candidateAc3SampleRates(inputSampleRate: Int): List<Int> = when (inputSampleRate) {
+        32_000, 44_100 -> listOf(inputSampleRate, 48_000)
+        48_000 -> listOf(48_000)
+        else -> listOf(48_000)
+    }
 }
 
 /**

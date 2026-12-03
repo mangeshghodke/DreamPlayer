@@ -177,6 +177,12 @@ class DreamRenderersFactory(private val appContext: Context) : DefaultRenderersF
             out,
         )
         try {
+            out.add(TrueHdAudioRenderer(appContext, eventHandler, eventListener, audioSink))
+            Log.i("DreamRenderersFactory", "Loaded TrueHdAudioRenderer.")
+        } catch (e: Exception) {
+            Log.w("DreamRenderersFactory", "TrueHdAudioRenderer unavailable.", e)
+        }
+        try {
             out.add(FfmpegAudioRenderer(eventHandler, eventListener, audioSink))
             Log.i("DreamRenderersFactory", "Loaded FfmpegAudioRenderer.")
         } catch (e: Exception) {

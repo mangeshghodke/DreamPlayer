@@ -1,8 +1,11 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+const _deviceChannel = MethodChannel('dreamplayer/device');
 
 /// Requests every runtime permission the app needs at first open, so a
 /// video never has to open behind a permission dialog.
@@ -50,7 +53,12 @@ Future<void> requestStartupPermissions(BuildContext context) async {
     );
     await prefs.setBool(flag, true);
     if (open == true) {
-      await Permission.manageExternalStorage.request();
+      final opened =
+          await _deviceChannel.invokeMethod<bool>('openAllFilesSettings') ??
+              false;
+      if (!opened) {
+        await openAppSettings();
+      }
     }
   } catch (_) {
     // Permissions are best-effort at startup; the video-open flow re-asks.
