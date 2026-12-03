@@ -17,6 +17,16 @@ A video player app supporting:
 
 ## Current status
 
+- **Android release v0.5.9 published (2026-12-03, run 47160728325)** on GitHub
+  Releases: universal + arm64-v8a + armeabi-v7a + x86_64 APKs, all signed with
+  the permanent DreamPlayer certificate (`2FF29762…`), versionCode 54 (over
+  v0.5.8's 50, so every existing install updates in place). The first attempt
+  (run 47158764645) failed in the FFmpeg AC3-encoder step because the NDK path
+  was resolved through `${{ env.ANDROID_HOME }}` - see the CI trap note below.
+  The audio cycle in this release (metadata from every source, Mpv∞-style
+  music playback, TrueHD decode, AC-3 volume controls, SMB low-memory tuning)
+  is also on TestFlight as 0.5.9+16; iOS stays ahead by the sheet/FLAC fixes
+  that are cross-platform Dart anyway.
 - **TestFlight build 14 (0.5.8+14) live (2026-11-21, CI run 44881119856, "UPLOAD SUCCEEDED")**, then build 15 (0.5.8+15, run 45117713882) adds audio file playback. Carries Phase 2 #9 extras + #10 hide spoilers, with Chromecast REMOVED (user decision 2026-11-21, commit 8de0399 deleted all Cast code/Podfile/pbxproj/CI-pod-step). Build 13 (0.5.8+13, run 44577626648) was the last build with Cast.
 - **Competitor-gap Phase 2 - #9 extras DONE (2026-11-19)**: TMDB "Behind the
   Scenes"/"Featurette"/"Clip"/"Bloopers" videos render in an Extras card on
