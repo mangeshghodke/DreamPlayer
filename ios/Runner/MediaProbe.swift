@@ -498,6 +498,7 @@ final class MediaProbe: NSObject {
             if let l = parsed.tags["lyrics"] { out["audioLyrics"] = l }
             if let r = parsed.sampleRate { out["audioSampleRate"] = r }
             if let b = parsed.bits { out["audioBits"] = b }
+            if let d = parsed.durationMs, d > 0 { out["durationMs"] = d }
             if let c = parsed.channels { out["audioChannels"] = c }
             if lower.hasSuffix(".flac") { out["audioMime"] = "audio/flac" }
             let assetOut = await probeAsset(AVURLAsset(url: URL(fileURLWithPath: filePath)))
@@ -670,6 +671,7 @@ enum AudioFileTags {
         var sampleRate: Int?
         var bits: Int?
         var channels: Int?
+        var durationMs: Int?
     }
 
     static func isSupported(_ path: String) -> Bool {
@@ -718,6 +720,18 @@ enum AudioFileTags {
                     p.sampleRate = (Int(b[data + 10]) << 12) | (Int(b[data + 11]) << 4) | (Int(b[data + 12]) >> 4)
                     p.channels = ((Int(b[data + 12]) >> 1) & 0x07) + 1
                     p.bits = (((Int(b[data + 12]) & 0x01) << 4) | (Int(b[data + 13]) >> 4)) + 1
+                    // Total samples: 36 bits spanning bytes 13..17 (the low
+                    // nibble of 13 plus bytes 14..17). With the sample rate
+                    // that gives the duration - the probe's only duration
+                    // source for FLAC, because AVAsset cannot read FLAC, and
+                    // the info sheet's Bit rate row needs a duration to
+                    // compute the overall bitrate (user report 2026-12-03).
+                    let totalSamples =
+                        (Int(b[data + 13] & 0x0F) << 32) | (Int(b[data + 14]) << 24) |
+                        (Int(b[data + 15]) << 16) | (Int(b[data + 16]) << 8) | Int(b[data + 17])
+                    if let rate = p.sampleRate, rate > 0, totalSamples > 0 {
+                        p.durationMs = Int((Double(totalSamples) * 1000.0 / Double(rate)).rounded())
+                    }
                 }
             case 4: // VORBIS_COMMENT (little-endian)
                 parseVorbisComment(b, data, len, &p)

@@ -6803,6 +6803,13 @@ if (mounted) setState(_applySwipeValue);
     _showControls();
     final video = _current;
     final l = AppLocalizations.of(context);
+    // The audio probe runs at open but takes ~1 s over SMB/WebDAV (head
+    // fetch) - if the sheet is opened before it lands, every probe-backed row
+    // (Sample rate / Bit depth / Bit rate / tags) showed "Unknown". Re-run it
+    // once so the sheet is complete (it no-ops fast when already loaded).
+    if (_isAudioOnly && _audioProbe == null) {
+      await _probeAudioFile(video);
+    }
     // Resolve a few helpers outside the rows list to keep the literal tidy.
     final sourceLabel = _sourceLabel(video);
     final sourceUrl = (video.uri?.isNotEmpty == true)
@@ -6969,16 +6976,21 @@ if (mounted) setState(_applySwipeValue);
         (
           label: 'Bit rate',
           value: () {
-            final probe = _audioProbe?.audioBitrate;
+            // 1. the probe's audio-track bitrate, 2. the probe's container
+            // (overall) bitrate, 3. the live engine stat, 4. computed from
+            // file size / duration - the average, and the source that works
+            // where nothing else does (FLAC over SMB on iOS, WebDAV, Jellyfin).
+            final probe = _audioProbe?.audioBitrate ?? _audioProbe?.bitrate;
             if (probe != null && probe > 0) return formatBitrate(probe / 1000.0);
             final live = audioBitrateKbps;
             if (live != null && live > 0) return formatBitrate(live);
-            // Overall bitrate from file size / duration - the average, and
-            // the only source that works where the format probe cannot read
-            // the header (FLAC over SMB on iOS, WebDAV/Jellyfin). Both
-            // values are always known once playback starts.
             final size = video.sizeBytes ?? 0;
-            final durMs = _duration.inMilliseconds;
+            // Duration: the engine value, falling back to the probe's (the
+            // engine duration has not arrived yet in the first seconds of
+            // buffering, which is when the row said "Unknown").
+            final durMs = _duration.inMilliseconds > 0
+                ? _duration.inMilliseconds
+                : (_audioProbe?.durationMs ?? 0);
             if (size > 0 && durMs > 0) {
               final kbps = size * 8 / durMs;
               return formatBitrate(kbps);
