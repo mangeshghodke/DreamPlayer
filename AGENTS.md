@@ -107,6 +107,28 @@ A video player app supporting:
   on iOS). Same rows added to the ⋮ "Video info" sheet. Pure helpers in
   `lib/utils/audio_format_info.dart`. Pinned by
   `test/audio_playback_ui_test.dart` (26 tests).
+- **FLAC STREAMINFO offsets - the bug that hid bit depth on BOTH platforms
+  (2026-12-03, found from the device `app_debug.log`)**. Both native FLAC
+  parsers (`AudioTagParser.kt`, `MediaProbe.swift` `parseFlac`) read
+  STREAMINFO bytes `data+0..3` - that is the min/max BLOCK SIZE - instead of
+  `data+10..13`, where the 20-bit sample rate, 3-bit channel count and 5-bit
+  bit depth actually live. Every FLAC therefore reported the block size as
+  its sample rate (the device log shows 65537 / 30720 / 73729 for real
+  tracks) and a garbage bit depth, so the HI-RES LOSSLESS badge never fired
+  and the info sheet's rows read Unknown. Offsets fixed on both platforms,
+  pinned byte-exact by `AudioTagParserStreamInfoTest.kt` (JVM) and covered
+  for iOS by `ios_native_check.py`. `parseFlac` also now derives the
+  duration from STREAMINFO's 36-bit total-samples field (bytes 13..17,
+  low nibble of 13 plus 14..17) - the only duration source for FLAC on iOS,
+  where AVAsset cannot read the container. A pure-Dart fallback parser
+  (`lib/utils/audio_head_parse.dart`, FLAC/WAV/AIFF) covers anything the
+  native probe cannot reach, and the info sheet's Bit rate row chains probe
+  audio bitrate -> probe container bitrate -> live engine stat -> file
+  size / duration (engine duration, then probe duration), so it never says
+  Unknown for a real file. Quality is ONE row, the same label the pill
+  shows (`audioCodecBadge`: HI-RES LOSSLESS / LOSSLESS / codec name) - the
+  badge LIST (`audioQualityBadges`) must never be mapped to sheet rows
+  again, that is what showed "Lossless" AND "Hi-Res" as two rows.
 - **Embedded audio metadata works from EVERY source (2026-11-27, user report:
   "file plays from smb but no metadata is fetched from within the file")**.
   The 2026-11-24 probe/artwork was local-only: `ThumbnailStore.artFor` gated
