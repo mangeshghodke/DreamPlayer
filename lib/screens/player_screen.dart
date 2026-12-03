@@ -6986,13 +6986,24 @@ if (mounted) setState(_applySwipeValue);
             return 'Unknown';
           }(),
         ),
-        // Quality badges (Lossless / Hi-Res) - the pill shows one word, the
-        // sheet lists them.
-        ...audioQualityBadges(
-          mimeOrCodec: _audioProbe?.audioMime ?? _liveAudioCodec,
-          sampleRate: _audioProbe?.audioSampleRate,
-          bits: _audioProbe?.audioBits,
-        ).map((b) => (label: 'Quality', value: b)),
+        // ONE Quality row, the same word the pill shows (user report 2026-12-03:
+        // hi-res files listed "Lossless" AND "Hi-Res" as two rows).
+        // audioCodecBadge returns exactly one label per file: "HI-RES
+        // LOSSLESS" (lossless at >=96 kHz or >=24-bit/>=48 kHz), "LOSSLESS"
+        // (any other lossless codec - which is why 24-bit/44.1 kHz masters
+        // say LOSSLESS, per the Hi-Res Audio bar) or the clean codec name
+        // for lossy formats ("AAC", "MP3"). Omitted only when nothing is
+        // known about the file.
+        ...() {
+          final q = audioCodecBadge(
+            mimeOrCodec: _audioProbe?.audioMime ?? _liveAudioCodec,
+            sampleRate: _audioProbe?.audioSampleRate,
+            bits: _audioProbe?.audioBits,
+          );
+          return q.isNotEmpty
+              ? <({String label, String value})>[(label: 'Quality', value: q)]
+              : <({String label, String value})>[];
+        }(),
         (label: 'File location', value: video.path ?? video.uri ?? sourceUrl),
       ],
       if (_transcodeActive ||

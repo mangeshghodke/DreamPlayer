@@ -233,7 +233,12 @@ void main() {
       expect(player.contains('_audioProbe?.audioBits'), isTrue);
       expect(player.contains('_audioProbe?.audioBitrate'), isTrue);
       expect(player.contains("label: 'Format / codec'"), isTrue);
-      expect(player.contains('audioQualityBadges('), isTrue);
+      // ONE Quality row: audioCodecBadge ("HI-RES LOSSLESS" / "LOSSLESS" /
+      // the codec name), never the two-row badge list (user report
+      // 2026-12-03: hi-res files listed Lossless AND Hi-Res).
+      expect(player.contains('final q = audioCodecBadge('), isTrue);
+      expect(player.contains("(label: 'Quality', value: q)"), isTrue);
+      expect(player.contains('audioQualityBadges('), isFalse);
     });
 
     test('unseekable Media3 items (fragmented m4a) reopen at the seek target', () {
@@ -352,7 +357,9 @@ void main() {
       // sheet lists the full audio properties (tags + format rows).
       expect(player.contains('audioCodecBadge('), isTrue);
       expect(player, isNot(contains('audioBadgeLabels(')));
-      expect(player.contains('audioQualityBadges('), isTrue);
+      // Quality is ONE row (audioCodecBadge), not the badge list - the list
+      // form was what made hi-res files show Lossless AND Hi-Res (2026-12-03).
+      expect(player.contains('final q = audioCodecBadge('), isTrue);
       // one Title row only: embedded tag title wins, file name not repeated
       expect(player.contains('audioTagTitle ?? video.title'), isTrue);
       expect(player.contains("(label: 'Title', value: t)"), isFalse);
