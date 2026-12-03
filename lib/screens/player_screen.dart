@@ -368,6 +368,12 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// is (then `select` toggles play/pause).
   final FocusScopeNode _playerFocusScopeNode = FocusScopeNode();
   final FocusNode _playPauseFocusNode = FocusNode();
+  /// The 10-second-back button in the centre transport row. It takes the
+  /// DEFAULT focus when the file has chapters (the next/previous buttons
+  /// share that row and are the reason the cluster is visible) - issue #40
+  /// follow-up: a viewer who just opened a chaptered file is one D-pad press
+  /// away from "back 10 s", not from pause.
+  final FocusNode _seekBackFocusNode = FocusNode();
 
   Timer? _hideTimer;
 
@@ -5635,6 +5641,7 @@ Future<void> _offerVc1Mpv() async {
     });
     _playerFocusScopeNode.dispose();
     _playPauseFocusNode.dispose();
+    _seekBackFocusNode.dispose();
     super.dispose();
   }
 
@@ -5658,11 +5665,19 @@ Future<void> _offerVc1Mpv() async {
     if (_isTv && !wasVisible) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _controlsVisible) {
-          _playPauseFocusNode.requestFocus();
+          _transportDefaultFocusNode.requestFocus();
         }
       });
     }
   }
+
+  /// Which transport button gets focus when the controls are revealed. When
+  /// the file has chapters (the next/previous cluster is beside play/pause)
+  /// this is the 10-second-back button, so "back 10 s" is one D-pad press
+  /// away on a movie someone is skipping through an opening with; otherwise
+  /// play/pause.
+  FocusNode get _transportDefaultFocusNode =>
+      (_isTv && _chapters.length > 1) ? _seekBackFocusNode : _playPauseFocusNode;
 
   void _restartHideTimer() {
     _hideTimer?.cancel();
@@ -11022,6 +11037,14 @@ if (mounted) setState(_applySwipeValue);
                       // gesture); phones use the double-tap-to-seek gesture.
                       if (_isTv) ...[
                         _TvControlButton(
+                          focusNode: _seekBackFocusNode,
+                          // Default focus lives here when chapters are loaded
+                          // (see _transportDefaultFocusNode). The flip happens
+                          // both when the file already has chapters at open and
+                          // when they arrive mid-playback: the chapter buttons
+                          // being prepended to this row rebuilds the children,
+                          // and Focus re-requests on an autofocus false->true.
+                          autofocus: _chapters.length > 1,
                           onPressed: !_backendReady
                               ? null
                               : () => _seekBy(const Duration(seconds: -10)),
@@ -11036,7 +11059,7 @@ if (mounted) setState(_applySwipeValue);
                         focusNode: _playPauseFocusNode,
                         onPressed: !_backendReady ? null : _togglePlayPause,
                         iconSize: 72,
-                        autofocus: true,
+                        autofocus: _chapters.length <= 1,
                         alwaysShowHighlight: !_isTv,
                         icon: Icon(
                           _completed

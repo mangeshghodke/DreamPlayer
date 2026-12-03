@@ -2925,7 +2925,15 @@ deliberately scoped:
   pinned by `test/player_transport_order_test.dart`, which reads the cluster
   out of `player_screen.dart` and asserts the five markers appear in
   sequence - the player screen needs a live platform view, so the row cannot
-  be pumped as a widget.
+  be pumped as a widget. **Default focus (2026-12-03, user request): when the
+  file HAS chapters, the revealed controls land on the 10-second-back button
+  (`_seekBackFocusNode`), not play/pause** - someone opening a chaptered film
+  is usually about to skip something. Both paths are covered: chapters
+  already known at open (autofocus set from the first build) and chapters
+  arriving mid-playback (the buttons being prepended rebuilds the row and the
+  autofocus false->true flip re-requests focus; `_onExoEvent` ends in a
+  setState so the row does rebuild). Play/pause keeps autofocus when there
+  are no chapters. Pinned in the same test file.
 - **The gesture is a DOUBLE-TAP on the bar, deliberately not the horizontal
   swipe.** That swipe is ±90 s scrub (`±90 s per screen width`); silently
   changing what it means would break it for every video with no chapters.
