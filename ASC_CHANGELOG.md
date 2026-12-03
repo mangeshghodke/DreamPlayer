@@ -16,7 +16,7 @@ that copying a block for App Store Connect can never pick up a stray note:
 
 | Version | Characters (limit 4000) |
 |---|---|
-| 0.5.9 | 3648 |
+| 0.5.9 | 3798 |
 | 0.5.8 | 732 |
 | 0.5.7 | 1446 |
 | 0.5.6 | 2607 |
@@ -58,6 +58,7 @@ Fixed:
 • The music info panel no longer names the wrong engine on this device.
 • The spinning disc while playing music is now smooth on busy screens.
 • Cover art for MP4/M4A files now shows on more devices.
+• High-resolution music files (for example 24-bit FLAC or WAV) now show the "Hi-Res" badge while playing - previously they showed as Lossless only.
 
 ---
 
