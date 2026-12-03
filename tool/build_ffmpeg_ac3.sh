@@ -59,8 +59,18 @@ build_abi() {
   ls -la "$prefix/lib"
 }
 
-build_abi aarch64 arm64-v8a aarch64-linux-android21-clang ""
-build_abi arm armeabi-v7a armv7a-linux-androideabi21-clang "--cpu=armv7-a --enable-neon --extra-cflags=-mfloat-abi=softfp"
+FFMPEG_ABIS="${FFMPEG_ABIS:-arm64-v8a armeabi-v7a}"
+
+case " $FFMPEG_ABIS " in
+  *" arm64-v8a "*)
+    build_abi aarch64 arm64-v8a aarch64-linux-android21-clang ""
+    ;;
+esac
+case " $FFMPEG_ABIS " in
+  *" armeabi-v7a "*)
+    build_abi arm armeabi-v7a armv7a-linux-androideabi21-clang "--cpu=armv7-a --enable-neon --extra-cflags=-mfloat-abi=softfp"
+    ;;
+esac
 
 echo "done."
-ls -la "$OUT"/*/lib
+ls -la "$OUT"/*/lib || true

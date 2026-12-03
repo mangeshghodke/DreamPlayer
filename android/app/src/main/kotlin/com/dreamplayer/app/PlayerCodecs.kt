@@ -79,6 +79,17 @@ object PlayerCodecs {
         return force || on
     }
 
+    /// Optional toggle under "Transcode audio to AC3": when ON, decode native
+    /// AC-3 / DTS / DTS-HD to PCM too so Ac3TranscodeSink applies volume
+    /// amplification & per-channel trims to all media formats.
+    fun transcodeAllFormatsActive(context: Context): Boolean {
+        if (!transcodeAc3Active(context)) return false
+        val prefs = context.getSharedPreferences(
+            "FlutterSharedPreferences", Context.MODE_PRIVATE,
+        )
+        return prefs.getBoolean("flutter.dreamplayer.audioTranscodeAllFormats", false)
+    }
+
     fun isPassthroughFormat(mimeType: String?): Boolean = when (mimeType) {
         MimeTypes.AUDIO_AC3, MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC,
         MimeTypes.AUDIO_DTS, MimeTypes.AUDIO_DTS_HD, MimeTypes.AUDIO_TRUEHD -> true
@@ -86,11 +97,17 @@ object PlayerCodecs {
     }
 
     /// Issue #70: when AC3 transcoding is active, AC3 and DTS pass through as
-    /// native bitstreams (if supported by the receiver) while E-AC3/TrueHD/AAC/PCM
-    /// decode to PCM so Ac3TranscodeSink can re-encode them to AC3.
-    /// Pure so it can be unit-tested without a Context.
-    fun passthroughFormatWithTranscode(mimeType: String?, transcodeActive: Boolean): Boolean {
+    /// native bitstreams by default while E-AC3/TrueHD/AAC/PCM decode to PCM so
+    /// Ac3TranscodeSink can re-encode them to AC3. When [transcodeAllFormats]
+    /// is true, ALL formats (including AC3 and DTS) decode to PCM so volume
+    /// amplification applies universally. Pure so it can be unit-tested.
+    fun passthroughFormatWithTranscode(
+        mimeType: String?,
+        transcodeActive: Boolean,
+        transcodeAllFormats: Boolean = false,
+    ): Boolean {
         if (transcodeActive) {
+            if (transcodeAllFormats) return false
             return mimeType == MimeTypes.AUDIO_AC3 ||
                 mimeType == MimeTypes.AUDIO_DTS ||
                 mimeType == MimeTypes.AUDIO_DTS_HD
@@ -99,7 +116,25 @@ object PlayerCodecs {
     }
 
     fun effectivePassthroughFormat(context: Context, mimeType: String?): Boolean =
-        passthroughFormatWithTranscode(mimeType, transcodeAc3Active(context))
+        passthroughFormatWithTranscode(
+            mimeType = mimeType,
+            transcodeActive = transcodeAc3Active(context),
+            transcodeAllFormats = transcodeAllFormatsActive(context),
+        )
+
+    /// Whether [mimeType] actually travels as an untouched compressed bitstream
+    /// given live passthrough + transcode preferences.
+    fun isLivePassthroughFormat(context: Context, mimeType: String?): Boolean {
+        if (mimeType == null) return false
+        val transcodeLive = transcodeAc3Active(context)
+        val transcodeAllLive = transcodeAllFormatsActive(context)
+        if (transcodeLive) {
+            if (transcodeAllLive) return false
+            val canPass = effectivePassthroughFormat(context, mimeType)
+            return canPass && (passthroughEnabled(context) || mimeType == MimeTypes.AUDIO_AC3)
+        }
+        return passthroughEnabled(context) && isPassthroughFormat(mimeType)
+    }
 
     /// OkHttp HTTP data source factory. When [allowSelfSigned] is set the
     /// client trusts any certificate (per-server opt-in for self-signed WebDAV
@@ -142,6 +177,7 @@ object PlayerCodecs {
             val modeLive = decoderMode(context)
             val passthroughLive = passthroughEnabled(context)
             val transcodeLive = transcodeAc3Active(context)
+            val transcodeAllLive = transcodeAllFormatsActive(context)
             val isVideo = mimeType?.startsWith("video/") == true
             fun filterByMode(list: List<androidx.media3.exoplayer.mediacodec.MediaCodecInfo>): List<androidx.media3.exoplayer.mediacodec.MediaCodecInfo> = when (modeLive) {
                 "hw" -> list.filterNot { isSoftwareVideoDecoder(it.name) }
@@ -157,13 +193,21 @@ object PlayerCodecs {
                 // DefaultAudioSink routes them to AudioTrack passthrough mode.
                 // Checked BEFORE the FFmpeg-audio branch on purpose: on a TV
                 // this must stay a raw bitstream, not get decoded to PCM.
-                // Issue #70: with AC3 transcoding active only AC3 passes through
+                // Issue #70: with AC3 transcoding active only AC3/DTS pass through
                 // (see effectivePassthroughFormat) - the rest is decoded and
                 // re-encoded to AC3 by Ac3TranscodeSink.
                 passthroughLive && effectivePassthroughFormat(context, mimeType) -> emptyList()
                 // Same rule when only transcoding is on (passthrough toggle off):
-                // AC3 bitstreams may still pass through; everything else decodes.
-                transcodeLive && mimeType == MimeTypes.AUDIO_AC3 -> emptyList()
+                // AC3 bitstreams may still pass through unless transcodeAllLive is ON.
+                transcodeLive && !transcodeAllLive && mimeType == MimeTypes.AUDIO_AC3 -> emptyList()
+                // When transcode-all-formats is active, bypass vendor/MediaCodec AC3/DTS
+                // wrappers so FfmpegAudioRenderer decodes them cleanly into PCM for
+                // Ac3TranscodeSink (Volume Amplification + re-encode).
+                transcodeLive && transcodeAllLive && (
+                    mimeType == MimeTypes.AUDIO_AC3 ||
+                        mimeType == MimeTypes.AUDIO_DTS ||
+                        mimeType == MimeTypes.AUDIO_DTS_HD
+                    ) -> emptyList()
                 mimeType == MimeTypes.AUDIO_E_AC3 || mimeType == MimeTypes.AUDIO_E_AC3_JOC ->
                     MediaCodecSelector.DEFAULT.getDecoderInfos(
                         mimeType,

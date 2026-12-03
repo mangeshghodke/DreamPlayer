@@ -2,6 +2,14 @@ package com.dreamplayer.app
 
 import android.util.Log
 import androidx.media3.common.C
+import kotlin.math.pow
+
+data class Ac3VolumeGains(
+    val front: Float = 1f,
+    val center: Float = 1f,
+    val surround: Float = 1f,
+    val lfe: Float = 1f,
+)
 
 /**
  * JNI wrapper around the minimal FFmpeg build that contains only the AC3
@@ -14,6 +22,10 @@ import androidx.media3.common.C
 object Ac3Encoder {
     private const val TAG = "Ac3Encoder"
     private var libLoaded = false
+    @Volatile
+    var currentGains = Ac3VolumeGains()
+        private set
+    private var activeHandle: Long = 0L
 
     @Synchronized
     fun ensureLoaded(): Boolean {
@@ -39,7 +51,72 @@ object Ac3Encoder {
     external fun nativeEncode(handle: Long, pcm: ByteArray, samplesPerChannel: Int): ByteArray?
     external fun nativeFlush(handle: Long)
     external fun nativeDrain(handle: Long): ByteArray?
+    external fun nativeSetGains(
+        handle: Long,
+        frontGain: Float,
+        centerGain: Float,
+        surroundGain: Float,
+        lfeGain: Float,
+    )
     external fun nativeClose(handle: Long)
+
+    fun computeVolumeGains(
+        allDb: Float,
+        allMuted: Boolean,
+        frontDb: Float,
+        frontMuted: Boolean,
+        centerDb: Float,
+        centerMuted: Boolean,
+        surroundDb: Float,
+        surroundMuted: Boolean,
+    ): Ac3VolumeGains {
+        val master = if (allMuted) 0f else 10.0.pow(allDb.coerceIn(0f, 30f) / 20.0).toFloat()
+        return Ac3VolumeGains(
+            front = master * (if (frontMuted) 0f else 10.0.pow(frontDb.coerceIn(-12f, 12f) / 20.0).toFloat()),
+            center = master * (if (centerMuted) 0f else 10.0.pow(centerDb.coerceIn(-12f, 12f) / 20.0).toFloat()),
+            surround = master * (if (surroundMuted) 0f else 10.0.pow(surroundDb.coerceIn(-12f, 12f) / 20.0).toFloat()),
+            lfe = master,
+        )
+    }
+
+    @Synchronized
+    fun setVolumeConfig(
+        allDb: Float,
+        allMuted: Boolean,
+        frontDb: Float,
+        frontMuted: Boolean,
+        centerDb: Float,
+        centerMuted: Boolean,
+        surroundDb: Float,
+        surroundMuted: Boolean,
+    ) {
+        val g = computeVolumeGains(
+            allDb, allMuted,
+            frontDb, frontMuted,
+            centerDb, centerMuted,
+            surroundDb, surroundMuted,
+        )
+        currentGains = g
+        if (activeHandle != 0L && libLoaded) {
+            nativeSetGains(activeHandle, g.front, g.center, g.surround, g.lfe)
+        }
+    }
+
+    @Synchronized
+    fun registerActiveHandle(handle: Long) {
+        activeHandle = handle
+        if (handle != 0L && libLoaded) {
+            val g = currentGains
+            nativeSetGains(handle, g.front, g.center, g.surround, g.lfe)
+        }
+    }
+
+    @Synchronized
+    fun unregisterActiveHandle(handle: Long) {
+        if (activeHandle == handle) {
+            activeHandle = 0L
+        }
+    }
 
     /** AC3 bitrate: 640 kbps for multichannel (the AC3 5.1 ceiling), 320 kbps stereo. */
     fun bitRateFor(channels: Int): Int = if (channels > 2) 640_000 else 320_000

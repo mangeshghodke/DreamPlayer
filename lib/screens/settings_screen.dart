@@ -43,6 +43,7 @@ import '../services/mpv_interpolation_store.dart';
 import '../services/mpv_user_config.dart';
 import '../services/file_browser.dart';
 import '../services/app_icon_service.dart';
+import '../widgets/ac3_volume_controls.dart';
 import '../services/app_updater.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/crash_report_note.dart';
@@ -104,6 +105,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _spatialAudio = false;
   bool _audioDownmix = false;
   bool _audioTranscodeAc3 = false;
+  bool _audioTranscodeAllFormats = false;
+  Ac3VolumeConfig _ac3Volume = Ac3VolumeConfig.defaults;
   bool _simklConnected = false;
   DateTime? _simklLastSync;
   String? _osUsername;
@@ -1098,6 +1101,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // Not paywall-gated (unlike the DSP trio above): see the row comment.
       final downmix = await AudioDownmixStore.load();
       final transcodeAc3 = await AudioTranscodeStore.load();
+      final transcodeAll = await AudioTranscodeAllStore.load();
+      final ac3Vol = await Ac3VolumeStore.load();
       if (mounted) {
         setState(() {
           _nightMode = night;
@@ -1105,6 +1110,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _spatialAudio = spatial;
           _audioDownmix = downmix;
           _audioTranscodeAc3 = transcodeAc3;
+          _audioTranscodeAllFormats = transcodeAll;
+          _ac3Volume = ac3Vol;
         });
       }
     } catch (_) {}
@@ -2050,6 +2057,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         await AudioTranscodeStore.save(value);
                         if (mounted) setState(() => _audioTranscodeAc3 = value);
                       },
+                    ),
+                  if (defaultTargetPlatform == TargetPlatform.android)
+                    SwitchListTile(
+                      secondary: const Icon(Icons.all_inclusive),
+                      title: const Text('Apply transcode to all formats'),
+                      subtitle: Text(
+                        _audioTranscodeAc3
+                            ? 'Also decode AC-3 & DTS/DTS-HD to PCM so Volume Amplification applies to all media.'
+                            : 'Enable "Transcode audio to AC3" above first.',
+                      ),
+                      value: _audioTranscodeAllFormats,
+                      onChanged: _audioTranscodeAc3
+                          ? (value) async {
+                              await AudioTranscodeAllStore.save(value);
+                              if (mounted) {
+                                setState(
+                                    () => _audioTranscodeAllFormats = value);
+                              }
+                            }
+                          : null,
+                    ),
+                  if (defaultTargetPlatform == TargetPlatform.android)
+                    ExpansionTile(
+                      leading: const Icon(Icons.tune),
+                      title: const Text('AC-3 Volume Amplification & Channels'),
+                      subtitle: Text(_ac3Volume.summaryLabel()),
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      children: [
+                        Ac3VolumeControls(
+                          config: _ac3Volume,
+                          transcodeAllFormats:
+                              _audioTranscodeAc3 && _audioTranscodeAllFormats,
+                          statusNote: _audioTranscodeAc3
+                              ? null
+                              : 'Enable "Transcode audio to AC3" above for these gains to take effect.',
+                          onChanged: (next) async {
+                            setState(() => _ac3Volume = next);
+                            await Ac3VolumeStore.save(next);
+                          },
+                        ),
+                      ],
                     ),
                   // === Volume Boost / Night Mode (both engines) ===
                   // MPV only: an mpv engine property. Defaults off so the two

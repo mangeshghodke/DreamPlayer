@@ -43,6 +43,7 @@ import '../services/sidecar_subtitle_service.dart';
 import '../services/spatial_audio_store.dart';
 import '../services/audio_art_style_store.dart';
 import '../services/audio_downmix_store.dart';
+import '../services/audio_transcode_store.dart';
 import '../services/ios_upscale_store.dart';
 import '../services/mpv_pip.dart';
 import '../services/mpv_surface_view.dart';
@@ -93,6 +94,7 @@ import '../widgets/gesture_warning_pill.dart';
 import '../widgets/stats_hud.dart';
 import '../widgets/tv_mouse_pointer.dart';
 import '../widgets/vinyl_disc.dart';
+import '../widgets/ac3_volume_controls.dart';
 import '../utils/audio_format_info.dart';
 import '../services/lrclib_client.dart';
 import '../utils/lrc_lyrics.dart';
@@ -748,6 +750,9 @@ class _PlayerScreenState extends State<PlayerScreen>
   double? _lastPushedSystemVolume;
   bool _nightMode = false;
   bool _audioDownmix = false;
+  bool _audioTranscodeEnabled = false;
+  bool _audioTranscodeAllFormats = false;
+  Ac3VolumeConfig _ac3Volume = Ac3VolumeConfig.defaults;
 
   int _subtitleDelayMs = 0;
   bool _autoPlayNext = false;
@@ -1045,6 +1050,9 @@ class _PlayerScreenState extends State<PlayerScreen>
         // Not paywall-gated: downmix applies to any 5.1/7.1 file, including
         // free SDR playback, so the saved value is used uncorrected.
         _audioDownmix = await AudioDownmixStore.load();
+        _audioTranscodeEnabled = Platform.isAndroid && await AudioTranscodeStore.load();
+        _audioTranscodeAllFormats = Platform.isAndroid && await AudioTranscodeAllStore.load();
+        _ac3Volume = await Ac3VolumeStore.load();
         _subtitleDelayMs = (await SubtitleStyle.load()).delayMs;
         _decoderMode = await DecoderModeStore.load();
       } catch (_) {}
@@ -1081,6 +1089,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         await exo.setAudioBoost(_audioBoost);
         await exo.setNightMode(_nightMode);
         await exo.setAudioDownmix(_audioDownmix);
+        await exo.setAc3VolumeConfig(_ac3Volume);
         // iOS: push the effective bass level too. The native side reads the
         // pref itself (Android parity), but a lapsed entitlement has to reach
         // the engine as 0 - the push also persists that correction. Android
@@ -1375,6 +1384,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       _exo?.setSpeed(_playbackSpeed);
       _exo?.setAudioBoost(_audioBoost);
       _exo?.setNightMode(_nightMode);
+      _exo?.setAc3VolumeConfig(_ac3Volume);
       // After `open`, so the lock-screen title and artwork change together.
       // A cached miss deliberately clears the previous title/poster.
       _pushNowPlayingMetadata();
@@ -4697,6 +4707,7 @@ Future<void> _offerVc1Mpv() async {
       _exo?.setSpeed(_playbackSpeed);
       _exo?.setAudioBoost(_audioBoost);
       _exo?.setNightMode(_nightMode);
+      _exo?.setAc3VolumeConfig(_ac3Volume);
       _ioRetries = 0;
     } catch (e) {
       // Reopen itself failed - surface the error so the user gets feedback
@@ -4783,6 +4794,7 @@ Future<void> _offerVc1Mpv() async {
       _exo?.setFitMode(_fitMode);
       _exo?.setAudioBoost(_audioBoost);
       _exo?.setNightMode(_nightMode);
+      _exo?.setAc3VolumeConfig(_ac3Volume);
     } catch (_) {
       _setTerminalError(directError);
     }
@@ -7771,6 +7783,7 @@ if (mounted) setState(_applySwipeValue);
     bool expandSleep = false;
     bool expandAB = false;
     bool expandAudioDelay = false;
+    bool expandAc3Volume = false;
     bool expandChapters = false;
     bool expandSubtitleDelay = false;
     bool expandDecoder = false;
@@ -8074,6 +8087,46 @@ if (mounted) setState(_applySwipeValue);
                               ),
                             ),
                           ],
+                        ),
+                      ),
+                    const Divider(color: Colors.white12, height: 1),
+                    _tvListTile(
+                      leading: Icon(
+                        Icons.tune,
+                        color: _ac3Volume.isDefault || _liveAudioPassthrough || !_audioTranscodeEnabled
+                            ? Colors.white70
+                            : const Color(0xFF7C8BFF),
+                      ),
+                      title: const Text('Volume Amplification & Channels', style: TextStyle(color: Colors.white)),
+                      subtitle: Text(
+                        !_audioTranscodeEnabled
+                            ? 'Off (enable Transcode audio to AC3 in Settings)'
+                            : _liveAudioPassthrough
+                                ? 'Bypassed (native AC-3 / DTS passthrough)'
+                                : _ac3Volume.summaryLabel(),
+                        style: const TextStyle(color: Colors.white54, fontSize: 12),
+                      ),
+                      trailing: Icon(expandAc3Volume ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
+                      onTap: () => setSheet(() => expandAc3Volume = !expandAc3Volume),
+                    ),
+                    if (expandAc3Volume)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        child: Ac3VolumeControls(
+                          config: _ac3Volume,
+                          darkSurface: true,
+                          transcodeAllFormats: _audioTranscodeEnabled && _audioTranscodeAllFormats,
+                          statusNote: !_audioTranscodeEnabled
+                              ? 'Enable "Transcode audio to AC3" in Settings → Audio for this to apply.'
+                              : (_liveAudioPassthrough
+                                  ? 'Bypassed on native AC-3 / DTS passthrough (enable "Apply transcode to all formats" in Settings → Audio to amplify).'
+                                  : null),
+                          onChanged: (next) {
+                            setState(() => _ac3Volume = next);
+                            setSheet(() {});
+                            _exo?.setAc3VolumeConfig(next);
+                            if (!_inTests) unawaited(Ac3VolumeStore.save(next));
+                          },
                         ),
                       ),
                     const Divider(color: Colors.white12, height: 1),

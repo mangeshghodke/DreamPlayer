@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/video_item.dart';
+import 'audio_transcode_store.dart';
 import 'subtitle_fonts.dart';
 import 'subtitle_style.dart';
 
@@ -617,6 +618,11 @@ abstract class PlaybackController {
   /// is unaffected (processors only see decoded PCM).
   Future<void> setAudioDownmix(bool enabled);
 
+  /// Sets Kodi-style Volume Amplification (all channels) and individual
+  /// Front/Center/Surround trims + mutes for AC-3 transcoded audio on Android.
+  /// Direct AC-3/DTS passthrough bitstreams are unaffected.
+  Future<void> setAc3VolumeConfig(Ac3VolumeConfig config);
+
   /// iOS-only: request the MetalFX upscale stage (SDR SD/720p/1080p video).
   /// Android answers a logged no-op so the call never throws.
   Future<void> setUpscale(bool enabled);
@@ -892,6 +898,10 @@ class ExoPlayerController implements PlaybackController {
   @override
   Future<void> setAudioDownmix(bool enabled) =>
       _send('setAudioDownmix', {'enabled': enabled});
+
+  @override
+  Future<void> setAc3VolumeConfig(Ac3VolumeConfig config) =>
+      _send('setAc3VolumeConfig', config.toChannelArgs());
 
   @override
   Future<void> setUpscale(bool enabled) =>

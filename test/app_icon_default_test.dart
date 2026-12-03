@@ -79,6 +79,12 @@ void main() {
       expect(mark!.group(1), 'true', reason: 'AltMark must be the default-enabled alias');
       expect(wordmark!.group(1), 'false', reason: 'AltDefault (wordmark) is now an alternate');
     });
+
+    test('ACTION_VIEW is declared only once on MainActivity (not duplicated on aliases)', () {
+      final count = 'android.intent.action.VIEW'.allMatches(manifest).length;
+      expect(count, 1,
+          reason: 'Duplicating ACTION_VIEW onto aliases causes external players like Nuvio to list DreamPlayer twice');
+    });
   });
 
   group('Android runtime', () {
