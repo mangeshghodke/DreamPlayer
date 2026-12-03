@@ -14,19 +14,16 @@ Paste-ready release notes for the **What's New** field in App Store Connect
 Character counts are kept in a table here rather than inside a version block, so
 that copying a block for App Store Connect can never pick up a stray note:
 
-| Version | Build | Characters (limit 4000) |
-|---|---|---|
-| 0.5.9 | 10 | 488 |
-| 0.5.9 | 2 | 2874 |
-| 0.5.9 | 1 | 1346 |
-| 0.5.8 | 15 | 732 |
-| 0.5.8 | 14 | 1672 |
-| 0.5.7 | 7 | 1446 |
-| 0.5.6 | 15 | 2607 |
-| 0.5.5 | 71 | 3761 |
-| 0.5.4 | 56 | 1756 |
-| 0.5.2 | 51 | 1549 |
-| 0.5.1 | 36 | 3833 |
+| Version | Characters (limit 4000) |
+|---|---|
+| 0.5.9 | 3506 |
+| 0.5.8 | 732 |
+| 0.5.7 | 1446 |
+| 0.5.6 | 2607 |
+| 0.5.5 | 3761 |
+| 0.5.4 | 1756 |
+| 0.5.2 | 1549 |
+| 0.5.1 | 3833 |
 
 A count is the length of the text you would paste - the block from its "New:"
 or "Fixed:" line down to its last character, including the final newline - so
@@ -34,60 +31,33 @@ it can be reproduced with a plain character count after any edit.
 
 ---
 
-## 0.5.9 (build 10)
-
-Fixed:
-• Playing a music file from a network share (SMB) no longer crashes the app.
-• Embedded cover art now appears on the player's disc for FLAC and other music files played from a network share - previously only some formats showed art.
-• Song title, artist and album now appear for MP4/M4A music files played from a network share - previously only the file name was shown.
-• The app no longer freezes briefly at launch when the library contains many music files from a network share.
-
----
-
-## 0.5.9 (build 5)
-
-Fixed:
-• Music files now reliably show their embedded cover art, song title, artist, album and lyrics on iPhone/iPad, including files played from a network share. The previous build read the tags through a metadata key API that changed in the latest iOS, so the tags were not found; tags are now matched by their raw file keys, which is stable across iOS versions.
-
----
-
-## 0.5.9 (build 2)
+## 0.5.9
 
 New:
-• Music files played from a network share (SMB, WebDAV, Jellyfin, DLNA) now show their embedded cover art on the player's disc, plus the song's title, artist and album from the file's own tags - no online lookup needed. FTP and self-signed servers are supported too.
-• While playing a music file, the player now looks like a music app: one codec badge (AAC, Lossless, Hi-Res) at the top, the controls (shuffle, previous, play/pause, next, repeat) at the bottom under the progress bar, and the notification and lock screen show the song's own title and cover art instead of the file name. The info panel lists full audio properties: title, artist, album, format, sample rate, bitrate, channels, file size and location. In landscape, the disc moves to the right half of the screen and the song details stay on the left.
-• A button in the top bar switches between the vinyl disc and a plain cover-art display.
-• Music files always use the built-in audio engine, which also supports true high-resolution output to USB DACs.
-• Tapping a music file now plays it right away instead of opening an empty details page. Movies and series still open their details page first.
-• While playing music, the codec badge (AAC, Lossless, Hi-Res) moved below the video area, just above the progress bar, and is smaller - it shows only the codec in use.
-• The info panel while playing music is now a tidy "Audio info" sheet: song title, artist, album, format, sample rate, bit depth, bitrate, channels, file size and location, each on its own card. It shows one title only (the song's own tag), and the picture settings button is hidden for music.
+• Music files now show their embedded cover art, song title, artist and album straight from the file - on any source (internal storage, network shares, FTP), with no online lookup. The notification and lock screen show the song's own title and artwork instead of the file name.
+• While a music file plays the player looks like a music app: one codec badge (AAC, Lossless, Hi-Res), the transport buttons (shuffle, previous, play/pause, next, repeat) under the progress bar, and a spinning vinyl disc using the album art - or a plain cover card, switchable from the top bar. In landscape the disc sits on the right half and the song details on the left.
+• Synced lyrics: songs that carry them show the current line under the title, following playback. A top-bar button opens the full lyric sheet - centered on the current line, past lines fade out, words highlight as they are sung, and tapping a line jumps to it. Long lines wrap instead of being cut off. With no embedded lyrics the app looks them up online automatically (free LRCLIB service, no account needed).
+• The info panel while playing music is a tidy "Audio info" sheet: title, artist, album, format, quality, duration, lyrics and file location.
+• Tapping a music file now plays it right away. Movies and series still open their details page first.
+• New setting "Check online metadata before playback" (Settings → Metadata): turn it off to skip the online lookup and start playback straight away. On by default.
 
-Fixed:
-• Files in plain PCM/WAV format no longer show an unreadable "RAW" codec badge - they show PCM or WAV and count as lossless.
-• Music files on a network share (SMB) now show their song title, artist, album and cover art on iPad too - the share's streaming link previously hid the file's own tags.
-• The info panel while playing music no longer says "Media3" as the engine on iPhone/iPad - it now correctly names the built-in player engine used on this device.
-• Music files in FLAC, WAV and MP3 format now show their embedded song title, artist, album and cover art on iPhone/iPad too (previously only MP4/M4A showed tags there), including files on network shares.
-• Songs with embedded synced lyrics now show them while playing: the current line is highlighted under the song title and follows the playback position. The info panel lists whether lyrics are synced.
-• Fixed: the progress bar now works on music files that are reported as non-seekable (for example some Dolby Atmos .m4a files) - seeking no longer restarts the song.
-• Music playback now uses one dedicated engine on this device, so seeking in music files always works, including formats that report as non-seekable.
-• The music info panel shows only the essentials (title, artist, album, format, quality, duration, lyrics, file location) instead of repeating bitrate, channels and sample rate.
-• A lyrics button in the top bar swaps the cover art for the full lyric sheet in the middle of the screen, over a blurred full-screen copy of the album art. Words fade in one by one as they are sung (karaoke style), long lines wrap instead of being cut off, the list opens at the line you are currently at and glides smoothly to each new line, lines you have passed fade out while upcoming lines fade in, the song title hides while lyrics are shown, and tapping any line jumps the song to that line. In landscape the lyrics sit on the left and the album art on the right; the blurred album art now fills the background of the whole music screen, and long song titles scroll automatically instead of being cut off.
-• If a song has no lyrics embedded in the file, the app now looks them up online automatically (free LRCLIB service, no account needed), and the lyrics button appears whenever lyrics are found.
-
----
-
-## 0.5.9 (build 1)
-
-New:
-• On-screen badges during playback are now two tidy lines: resolution (8K, 4K, QHD, FHD, HD or SD), HDR format, video codec and audio codec on the first line; the video and audio decoder (hardware or software) below them on the second line. Resolution, codec and decoder badges are on by default now, so they no longer go missing on phones.
-• The playback stats panel moved to the right side of the screen and now also shows the audio decoder next to the video decoder, so you can see at a glance whether audio is decoded in hardware or software. Speed and position were removed from it - the seek bar already shows the position.
+Changed:
+• On-screen badges are now two tidy lines: resolution, HDR format, video codec and audio codec on the first line; hardware or software decoders below them. Resolution, codec and decoder badges are on by default, so they no longer go missing on phones.
+• The playback stats panel moved to the top-right and shows the audio decoder next to the video decoder. Speed and position were removed from it - the seek bar already shows the position.
 • The info (i) panel is now a full media details view: exact resolution, duration, video and audio codecs, frame rate, bitrates, sample rate, channel layout and both decoders.
+• The music codec badge moved below the video area, just above the progress bar, and is smaller.
+• Music files always use the built-in audio engine, which also gives USB DACs true high-resolution output.
 
 Fixed:
-• Audio channel layouts now display correctly for every layout - Dolby Atmos shows 7.1.4 instead of 16.0, and 7-channel audio shows 6.1 instead of 7.0.
-• Dolby Vision titles now keep their video codec badge visible instead of it disappearing once playback starts.
-• Audio codec names render cleanly (TrueHD shows as TrueHD, not a raw internal label).
-• The info panel no longer shows 0 kbps when a file has no reported bitrate, and channel counts show just the layout (5.1, 7.1) without a redundant number.
+• Playing a music file from a network share no longer crashes the app.
+• Music files reliably show cover art, title, artist, album and lyrics on iPhone and iPad - including files on network shares, and including FLAC, WAV and MP3 files, which previously showed no tags at all.
+• The app no longer freezes briefly at launch when the library holds many music files from a network share.
+• Files in plain PCM/WAV format no longer show an unreadable "RAW" badge - they show PCM or WAV.
+• The progress bar now works on music files that report as non-seekable (for example some Dolby Atmos .m4a files) - seeking no longer restarts the song.
+• Audio channel layouts display correctly for every layout: Dolby Atmos shows 7.1.4 instead of 16.0, and 7-channel audio shows 6.1 instead of 7.0. Codec names also render cleanly (TrueHD, not a raw internal label), the info panel no longer shows 0 kbps when a file has no reported bitrate, and Dolby Vision titles keep their video codec badge.
+• The music info panel no longer names the wrong engine on this device.
+• The spinning disc while playing music is now smooth on busy screens.
+• Cover art for MP4/M4A files now shows on more devices.
 
 ---
 
