@@ -72,3 +72,6 @@ login.json
 android/app/src/main/cpp/ac3enc/prebuilt/
 # Widget Preview related
 .widget_preview/
+
+# superpowers plan workspaces (ledger/briefs, git-ignored scratch)
+.superpowers/

@@ -7,7 +7,6 @@ import 'package:dream_player/services/aniskip_store.dart';
 import 'package:dream_player/services/introdb_client.dart';
 import 'package:dream_player/services/introdb_app_client.dart';
 import 'package:dream_player/services/skip_segment_prefetch.dart';
-import 'package:dream_player/utils/skip_segments.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -41,7 +40,7 @@ void main() {
     await seedEpisode(2);
     await seedEpisode(3);
     var calls = 0;
-    final counting = () => FakeHttpClient((m, u) {
+    FakeHttpClient counting() => FakeHttpClient((m, u) {
           calls++;
           throw const SocketException('should never be called');
         });
