@@ -3064,8 +3064,26 @@ the decoration.
   `recap|previously`, `ending|end|credits?|ed`; the intro/recap segment runs to
   the NEXT chapter's start, the credits segment is the LAST credits-named
   chapter), then remote segments for the kinds chapters don't label
-  (`SkipSegments.merge`). Two remote sources, merged per kind with TheIntroDB
-  winning (`_mergeRemoteSegments`):
+  (`SkipSegments.merge`). Three remote sources, merged per kind with the
+  earliest one that has data for that kind winning (`_mergeRemoteSegments`):
+  - **api.introdb.app** (`IntroDbAppClient`, since 2026-12-04 / issue #75) -
+    `GET https://api.introdb.app/segments?imdb_id=tt0944947&season=1&episode=1`
+    (`is_movie=true` for movies). **Reads are NOT rate-limited** ("reads
+    aren't metered per user" - api.introdb.app/errors-and-limits; only
+    /submit is limited, 100/h per account) and `/segments` **never 404s**: an
+    all-null segment set is its "nothing to skip" answer. Keyed by IMDb id,
+    so it needs a bridge: ONE TMDB `/tv|/movie/{id}/external_ids` call per
+    show (the Settings-entered TMDB key), cached in `AniskipStore` under
+    `introdbapp:imdb:<providerKey>` - the same shape AniSkip uses for its MAL
+    id. Response is flat `intro`/`recap`/`outro`/`post_credits` objects with
+    `start_ms`/`end_ms`; mapping is intro→intro, recap→recap,
+    outro→credits, post_credits→a second credits segment (a null end is
+    dropped - never observed live, defensive). Measured live 2026-12-04:
+    GoT S01E01 outro 3631500–3699500, Inception outro, The Office S02E01
+    intro 0–31000 + outro. **The two IntroDBs' coverage is complementary per
+    kind** (GoT S01E01's intro exists only on theintrodb.org), which is why
+    this one was ADDED to the chain instead of replacing it - and being first,
+    it keeps .org's ~30/window for the kinds only it has.
   - **TheIntroDB v4** (`IntroDbClient`, since issue #60's follow-up) -
     `GET api.theintrodb.org/v4/media?tmdb_id=<id>[&season=&episode=]` (both =
     TV, neither = movie). **KEYLESS by default** (30 req/window anonymous);
@@ -3086,7 +3104,33 @@ the decoration.
     data. Verified live 2026-11-04 (One Piece MAL 21 ep 1; Demon Slayer
     MAL 38000).
   - The old opt-in `IntroDb` (dart-define `INTRODB_BASE_URL`) remains as a
-    last-resort fallback when both remote sources come back empty.
+    last-resort fallback when all remote sources come back empty.
+- **Issue #75 - the offline pill, and the caching trap that made it look
+  broken (2026-12-04).** Skip segments were only ever fetched for the episode
+  being PLAYED, at playback time, so an offline play of any other episode of
+  the series had nothing cached and showed no pill. Two fixes:
+  - **A folder-scoped prefetch** (`SkipSegmentPrefetch.season` +
+    `episodeNumbersForPrefetch`, wired from `_maybeRemoteSkipLookup`): when a
+    source ANSWERS for the playing episode, the rest of that folder's
+    same-season episodes are fetched one at a time (skipping anything already
+    cached - negatives included). Scope is the folder the user plays from, on
+    purpose: an episode the folder does not hold cannot be played offline, and
+    the whole-season TMDB list would spend the APIs' budgets on episodes the
+    user may never own (user decision 2026-12-04). Latched per show+season for
+    the life of the player screen.
+  - **"Answered null" vs "nothing to skip" is a contract every client now
+    keeps** - and getting it wrong was the second half of the bug. AniSkip's
+    AniList bridge returned null both for "not an anime" AND for a transport
+    failure, and theintrodb.org cached a negative on any non-200, so ONE
+    offline or rate-limited first play permanently marked that episode as
+    "no skip data" (a later online play read the cache and never re-asked).
+    Now: a transport failure / 429 / 5xx / no IMDb bridge returns null and
+    writes NOTHING; only a definitive negative (404 `no_submissions`,
+    all-null `/segments` body, "not an anime") is cached.
+  - **The prefetch's only "we are online" signal is a non-null answer**:
+    `_mergeRemoteSegments` returns whether any source answered and the
+    prefetch starts on it, so an offline play spends no timeouts on siblings.
+    Inside the run, every source answering null for an episode stops it.
 - **Cache:** `AniskipStore` (`dreamplayer.aniskip` JSON) - per-episode
   segments AND negatives, plus the MAL id - so SMB/USB/offline playback needs
   no network after one online resolve. Mode pref: `dreamplayer.skipSegmentsMode`

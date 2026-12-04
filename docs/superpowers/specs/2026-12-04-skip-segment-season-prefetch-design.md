@@ -1,7 +1,7 @@
 # Skip segments: season prefetch, offline-safe caching, second IntroDB (issue #75)
 
 Date: 2026-12-04
-Status: approach approved
+Status: shipped (2026-12-04, commits on main after 851dfe5)
 
 ## Intent
 
