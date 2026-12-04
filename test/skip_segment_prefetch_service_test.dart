@@ -18,6 +18,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// same chain the player merges), and the only signal available for "we are
 /// offline" is every source answering null, which is also when it must stop.
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    // the store memo outlives a prefs reset (that is the point of it), so a
+    // case that starts from an empty cache must clear it explicitly
+    AniskipStore.resetForTest();
+  });
+
   const providerKey = 'tmdb:tv:1399';
   const bridgeKey = 'introdbapp:imdb:$providerKey';
 
@@ -80,6 +87,54 @@ void main() {
     // one episode attempted, one request - episode 3 was never asked
     expect(appCalls, 1);
     expect(await AniskipStore.cached('introdb:ep:tmdb:1399:S01E03'), isNull);
+  });
+
+  test('a 429 mid-run does not poison and does not stop the run', () async {
+    SharedPreferences.setMockInitialValues({});
+    await AniskipStore.saveImdbId(bridgeKey, 'tt1399');
+    // TheIntroDB rate-limits episode 2 (the ~30/window anonymous budget) and
+    // answers episode 3 normally: no negative may be written for 2, and the
+    // run must continue to 3.
+    final org = IntroDbClient(
+        httpClient: FakeHttpClient((m, u) {
+      final episode = u.queryParameters['episode'];
+      if (episode == '2') {
+        return (status: 429, body: '{"error":"Rate limit exceeded"}');
+      }
+      return (
+        status: 200,
+        body:
+            '{"type":"tv","season":1,"episode":3,"intro":[{"start_ms":1000,"end_ms":50000}]}'
+      );
+    }));
+    await SkipSegmentPrefetch.season(
+      tmdbTvId: 1399,
+      providerKey: providerKey,
+      title: 'Game of Thrones',
+      season: 1,
+      episodes: const [2, 3],
+      // .app answers episode 2 ("nobody timed this"), then goes offline -
+      // so episode 2 has one answering source and the run continues.
+      appClient: IntroDbAppClient(
+          httpClient: FakeHttpClient((m, u) {
+        if (u.queryParameters['episode'] == '2') {
+          return (
+            status: 200,
+            body:
+                '{"intro":null,"recap":null,"outro":null,"post_credits":null}'
+          );
+        }
+        throw const SocketException('offline');
+      })),
+      orgClient: org,
+      aniskipClient: AniskipClient(httpClient: const ThrowingHttpClient()),
+    );
+    // episode 2: rate-limited on .org, nothing cached - a later play re-asks
+    expect(await AniskipStore.cached('introdb:ep:tmdb:1399:S01E02'), isNull);
+    // episode 3: the answer landed
+    expect(
+        (await AniskipStore.cached('introdb:ep:tmdb:1399:S01E03'))!.found,
+        isTrue);
   });
 
   test('a definitive negative keeps the run going to the next episode',

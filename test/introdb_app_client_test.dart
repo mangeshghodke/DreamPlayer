@@ -17,6 +17,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// The IMDb id is bridged from the TMDB id with ONE
 /// `/tv|/movie/{id}/external_ids` call per show, cached like AniSkip's MAL id.
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    // the store memo outlives a prefs reset, so each case starts clean
+    AniskipStore.resetForTest();
+  });
+
   group('parseSegmentsResponse (live bodies, 2026-12-04)', () {
     test('outro maps to credits, intro and recap stay null', () {
       final segs = IntroDbAppClient.parseSegmentsResponse(
@@ -63,6 +69,13 @@ void main() {
           IntroDbAppClient.parseSegmentsResponse(
               '{"outro":{"start_ms":100,"end_ms":null}}'),
           isEmpty);
+    });
+
+    test('a null start_ms defaults to 0 (like theintrodb.org)', () {
+      final segs = IntroDbAppClient.parseSegmentsResponse(
+          '{"intro":{"start_ms":null,"end_ms":30000}}');
+      expect(segs.single.startMs, 0);
+      expect(segs.single.endMs, 30000);
     });
 
     test('garbage yields no segments', () {

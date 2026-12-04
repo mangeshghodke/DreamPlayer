@@ -1059,6 +1059,12 @@ class JellyfinClient {
       uri: streamUrl(server, item),
       resumeKey: resumeKey(server, item),
       duration: item.duration,
+      // Structured season/episode numbers: a Jellyfin item's title IS the
+      // episode name, so the name has no SxxEyy to parse. Without these the
+      // player label and the season skip-segment prefetch both fall back to
+      // a name that cannot yield a number (issue #75).
+      seasonNumber: item.parentIndexNumber,
+      episodeNumber: item.indexNumber,
       resolution: item.resolution,
       allowSelfSigned: server.allowSelfSigned,
       jellyfinServerId: server.urlHost,

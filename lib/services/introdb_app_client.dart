@@ -68,8 +68,11 @@ class IntroDbAppClient {
       if (seg is! Map) return;
       final start = seg['start_ms'];
       final end = seg['end_ms'];
-      if (start is! num || end is! num) return;
-      final startMs = start.toInt();
+      if (end is! num) return;
+      // A null start means "from 0" (the same reading theintrodb.org's
+      // parser applies); only a null END is unusable - there is no "skip to
+      // here" target.
+      final startMs = start is num ? start.toInt() : 0;
       final endMs = end.toInt();
       if (endMs <= startMs) return;
       out.add(SkipSegment(startMs: startMs, endMs: endMs, kind: kind));

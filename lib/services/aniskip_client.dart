@@ -65,6 +65,12 @@ class AniskipClient {
       episode: episode,
       durationMs: durationMs,
     );
+    if (segments == null) {
+      // The skip-times call itself failed (429, 5xx, offline) - the same
+      // "no answer, so nothing is cached" rule the bridge follows above
+      // (issue #75). A null here used to be written as the false negative.
+      return null;
+    }
     await AniskipStore.save(key, segments);
     return segments;
   }

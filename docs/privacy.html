@@ -115,9 +115,10 @@
 
     <h2 id="third-party">3. Third-party services</h2>
     <p>
-      The App can optionally connect to the following services, and
-      <strong>only when you choose to use them</strong>. Each is off until you
-      configure it.
+      The App connects to the following services. TMDB, TheTVDB, OpenSubtitles and
+      SIMKL are used only when you configure them; the skip-timestamp services
+      below are looked up automatically during playback (you can turn skip
+      segments off entirely in Settings → Player).
     </p>
     <ul>
       <li>
@@ -135,6 +136,16 @@
         <strong>OpenSubtitles</strong> - searches for and downloads subtitle files.
         Only the video filename or hash, and your OpenSubtitles credentials if you
         choose to sign in, are sent.
+      </li>
+      <li>
+        <strong>Skip-timestamp databases</strong> (api.introdb.app,
+        theintrodb.org, AniSkip) - when the App plays a TV episode or movie it
+        looks up community-marked intro, recap and end-credit timings so the Skip
+        button can appear. The show's TMDB id plus the season and episode number
+        are sent to these services; api.introdb.app is keyed by IMDb id, so the
+        App first asks TMDB for the matching IMDb id of the show. The results are
+        cached on your device so playback works offline. No account, no personal
+        data, and no Apple ID or advertising identifier is sent.
       </li>
       <li>
         <strong>SIMKL</strong> - optional watched-history sync. If you connect an

@@ -213,6 +213,30 @@ void main() {
       expect(video.playbackSource, PlaybackSource.jellyfin);
     });
 
+    test('videoItem carries the structured season/episode numbers', () {
+      // issue #75 + the player label: a Jellyfin episode's TITLE is the
+      // episode name ("Pilot"), so the numbers must travel with the item -
+      // without them the sibling prefetch and resolvedPlayerEpisode both
+      // fall back to parsing a name that has no SxxEyy in it.
+      const server = JellyfinServer(
+        name: 'Home',
+        url: 'http://192.168.1.16:8096',
+        token: 'tok123',
+        userId: 'u1',
+      );
+      const item = JellyfinItem(
+        id: 'ep1',
+        name: 'Pilot',
+        mediaType: 'Video',
+        runTimeTicks: 4200000000,
+        indexNumber: 1,
+        parentIndexNumber: 1,
+      );
+      final video = JellyfinClient().videoItem(server, item);
+      expect(video.seasonNumber, 1);
+      expect(video.episodeNumber, 1);
+    });
+
     test('folder items are not playable', () {
       final item = JellyfinItem.fromJson({
         'Id': 'lib',

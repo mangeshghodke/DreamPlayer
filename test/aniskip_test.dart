@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'fake_http_client.dart';
 
 import 'package:dream_player/services/aniskip_client.dart';
@@ -11,6 +13,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    AniskipStore.resetForTest();
   });
 
   group('parseAniSkipResponse', () {
@@ -109,6 +112,38 @@ void main() {
       expect(pos.segments, segs);
     });
 
+    test('a save is readable immediately and persists after the debounce',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      await AniskipStore.save(
+          AniskipStore.episodeKey(1399, 1, 1),
+          [SkipSegment(startMs: 0, endMs: 1000, kind: SkipSegmentKind.intro)]);
+      // the in-memory memo answers at once - the prefetch's cache checks
+      // must not pay a full JSON decode per episode
+      final cached =
+          await AniskipStore.cached(AniskipStore.episodeKey(1399, 1, 1));
+      expect(cached!.found, isTrue);
+      // and the debounced write lands on its own
+      await AniskipStore.flush();
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+          prefs.getString(AniskipStore.prefsKey), contains('aniskip:ep:tmdb'));
+    });
+
+    test('a burst of saves collapses into the latest state', () async {
+      SharedPreferences.setMockInitialValues({});
+      for (var ep = 1; ep <= 5; ep++) {
+        await AniskipStore.save(AniskipStore.episodeKey(1399, 1, ep),
+            [SkipSegment(startMs: 0, endMs: ep * 1000, kind: SkipSegmentKind.intro)]);
+      }
+      await AniskipStore.flush();
+      final prefs = await SharedPreferences.getInstance();
+      final decoded = jsonDecode(prefs.getString(AniskipStore.prefsKey)!) as Map;
+      expect(decoded.length, 5);
+      expect(decoded['aniskip:ep:tmdb:tv:1399:S01E05']['segments'][0]['endMs'],
+          5000);
+    });
+
     test('episodeKey shape', () {
       expect(AniskipStore.episodeKey(94605, 1, 5), 'aniskip:ep:tmdb:tv:94605:S01E05');
       expect(AniskipStore.episodeKey(1399, 12, 123), 'aniskip:ep:tmdb:tv:1399:S12E123');
@@ -154,6 +189,27 @@ group('segmentsForEpisode caching (issue #75 poisoning fix)', () {
     final c =
         await AniskipStore.cached(AniskipStore.episodeKey(1399, 2, 3));
     expect(c!.found, isFalse);
+  });
+
+  test('a 429 from AniSkip (warm bridge) returns null and caches nothing',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    // the MAL bridge is warm, so this reaches the skip-times call itself -
+    // the leg that used to cache the false negative
+    await AniskipStore.saveMalId(AniskipStore.malKey('tmdb:tv:21'), 21);
+    final client = AniskipClient(
+        httpClient: FakeHttpClient(
+            (m, u) => (status: 429, body: '{"error":"Rate limit exceeded"}')));
+    final r = await client.segmentsForEpisode(
+      tmdbTvId: 21,
+      providerKey: 'tmdb:tv:21',
+      title: 'One Piece',
+      season: 1,
+      episode: 2,
+    );
+    expect(r, isNull);
+    expect(await AniskipStore.cached(AniskipStore.episodeKey(21, 1, 2)),
+        isNull);
   });
 
   test('a cached episode performs no network request', () async {
