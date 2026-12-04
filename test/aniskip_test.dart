@@ -1,3 +1,5 @@
+import 'fake_http_client.dart';
+
 import 'package:dream_player/services/aniskip_client.dart';
 import 'package:dream_player/services/aniskip_store.dart';
 import 'package:dream_player/utils/skip_segments.dart';
@@ -118,4 +120,57 @@ void main() {
       expect(await AniskipStore.cachedMalId('aniskip:mal:tmdb:tv:94605'), 38000);
     });
   });
+
+
+group('segmentsForEpisode caching (issue #75 poisoning fix)', () {
+  test('transport failure returns null and writes no cache entry', () async {
+    SharedPreferences.setMockInitialValues({});
+    final client = AniskipClient(httpClient: ThrowingHttpClient());
+    final r = await client.segmentsForEpisode(
+      tmdbTvId: 1399,
+      providerKey: 'tmdb:tv:1399',
+      title: 'Game of Thrones',
+      season: 2,
+      episode: 3,
+    );
+    expect(r, isNull);
+    expect(await AniskipStore.cached(AniskipStore.episodeKey(1399, 2, 3)),
+        isNull);
+  });
+
+  test('definitive absence (not an anime) caches the negative', () async {
+    SharedPreferences.setMockInitialValues({});
+    final client = AniskipClient(
+        httpClient: FakeHttpClient((m, u) =>
+            (status: 200, body: '{"data":{"Page":{"media":[]}}}')));
+    final r = await client.segmentsForEpisode(
+      tmdbTvId: 1399,
+      providerKey: 'tmdb:tv:1399',
+      title: 'Game of Thrones',
+      season: 2,
+      episode: 3,
+    );
+    expect(r, isEmpty);
+    final c =
+        await AniskipStore.cached(AniskipStore.episodeKey(1399, 2, 3));
+    expect(c!.found, isFalse);
+  });
+
+  test('a cached episode performs no network request', () async {
+    SharedPreferences.setMockInitialValues({});
+    await AniskipStore.saveMalId(AniskipStore.malKey('tmdb:tv:21'), 21);
+    await AniskipStore.save(
+        AniskipStore.episodeKey(21, 1, 1),
+        [SkipSegment(startMs: 0, endMs: 1000, kind: SkipSegmentKind.intro)]);
+    final client = AniskipClient(httpClient: ThrowingHttpClient());
+    final r = await client.segmentsForEpisode(
+      tmdbTvId: 21,
+      providerKey: 'tmdb:tv:21',
+      title: 'One Piece',
+      season: 1,
+      episode: 1,
+    );
+    expect(r!.single.kind, SkipSegmentKind.intro);
+  });
+});
 }

@@ -49,7 +49,13 @@ class AniskipClient {
     final cached = await AniskipStore.cached(key);
     if (cached != null) return cached.segments;
 
-    final malId = await resolveMalId(providerKey: providerKey, title: title);
+    final mal = await _resolveMalLookup(providerKey: providerKey, title: title);
+    if (mal.failed) {
+      // Offline / timeout / non-200: no answer, so nothing is cached and the
+      // next play (online) retries from scratch (issue #75).
+      return null;
+    }
+    final malId = mal.id;
     if (malId == null) {
       await AniskipStore.save(key, null);
       return const [];
@@ -67,10 +73,24 @@ class AniskipClient {
   Future<int?> resolveMalId({
     required String providerKey,
     required String title,
+  }) async =>
+      (await _resolveMalLookup(providerKey: providerKey, title: title)).id;
+
+  /// [resolveMalId] with the failure signal kept (issue #75).
+  ///
+  /// `body == null` means the request could not run at all - offline, DNS
+  /// failure, timeout, non-200 - and that MUST NOT be cached as "this title
+  /// is not an anime": an offline first play used to write exactly that
+  /// negative, and every later play of that episode (online included) then
+  /// showed no skip data. Only a real AniList answer (including "no anime
+  /// matched") is definitive.
+  Future<({int? id, bool failed})> _resolveMalLookup({
+    required String providerKey,
+    required String title,
   }) async {
     final malKey = AniskipStore.malKey(providerKey);
     final cached = await AniskipStore.cachedMalId(malKey);
-    if (cached != null) return cached;
+    if (cached != null) return (id: cached, failed: false);
     final body = await _post(
       anilistUrl,
       jsonEncode({
@@ -78,9 +98,10 @@ class AniskipClient {
             '{ Page(perPage: 8) { media(search: ${jsonEncode(title)}, type: ANIME, sort: SEARCH_MATCH) { idMal title { romaji } } } }',
       }),
     );
-    final malId = body == null ? null : parseAniListMalId(body, title);
+    if (body == null) return (id: null, failed: true);
+    final malId = parseAniListMalId(body, title);
     if (malId != null) await AniskipStore.saveMalId(malKey, malId);
-    return malId;
+    return (id: malId, failed: false);
   }
 
   /// AniSkip v2 skip-times for one episode. Null on network/parse failure,
