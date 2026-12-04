@@ -95,7 +95,10 @@ class IntroDbClient {
         return const [];
       }
       if (res.statusCode != 200) {
-        await AniskipStore.save(key, null);
+        // A rate limit (429) or a server error is NOT "the community has
+        // nothing here" - caching it as that negative permanently disabled
+        // the pill for every episode whose first lookup was throttled
+        // (issue #75). Only the 404 above is definitive.
         return null;
       }
       final segs = parseMediaResponse(body, durationMs: durationMs);
