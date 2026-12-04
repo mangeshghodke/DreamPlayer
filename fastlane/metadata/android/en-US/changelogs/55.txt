@@ -1,0 +1,3 @@
+- Skip intro/recap button now works offline for any episode of a series
+- A failed skip-timestamp lookup no longer disables the button
+- New community skip source with no read rate limit

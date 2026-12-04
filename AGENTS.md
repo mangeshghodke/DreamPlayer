@@ -27,6 +27,12 @@ A video player app supporting:
   music playback, TrueHD decode, AC-3 volume controls, SMB low-memory tuning)
   is also on TestFlight as 0.5.9+16; iOS stays ahead by the sheet/FLAC fixes
   that are cross-platform Dart anyway.
+- **Next version is 0.6.0 (user decision 2026-12-04)**: the issue #75 skip-segment
+  work (offline pill for any episode, no more false negatives, the api.introdb.app
+  source) lives in `## 0.6.0` in CHANGELOG.md, NOT in the already-published
+  0.5.9. `pubspec.yaml` is `0.6.0+17` and the hand-pinned Android `versionCode`
+  is 55 (must stay above v0.5.9's 54). A release is not tagged yet - the
+  dev-testing branch carries the work for on-device verification first.
 - **TestFlight build 14 (0.5.8+14) live (2026-11-21, CI run 44881119856, "UPLOAD SUCCEEDED")**, then build 15 (0.5.8+15, run 45117713882) adds audio file playback. Carries Phase 2 #9 extras + #10 hide spoilers, with Chromecast REMOVED (user decision 2026-11-21, commit 8de0399 deleted all Cast code/Podfile/pbxproj/CI-pod-step). Build 13 (0.5.8+13, run 44577626648) was the last build with Cast.
 - **Competitor-gap Phase 2 - #9 extras DONE (2026-11-19)**: TMDB "Behind the
   Scenes"/"Featurette"/"Clip"/"Bloopers" videos render in an Extras card on

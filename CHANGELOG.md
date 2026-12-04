@@ -6,6 +6,14 @@ pulled into the GitHub Release body automatically by `.github/workflows/release.
 This file is **Android-only** - it feeds the GitHub Releases (APKs). iOS changes are
 documented in `.github/release_notes_ios.md` and `ASC_CHANGELOG.md`.
 
+## 0.6.0
+
+### Fixed
+
+- **The skip intro/recap button now works offline for ANY episode of a series, not just one that was played while online** (issue #75): while online, the player now prefetches the skip timestamps of the other episodes in the same folder (one season at a time, skipping anything already cached), so going offline and playing Episode 2 shows the pill the same way Episode 1 did. A new community source (api.introdb.app, whose reads are not rate-limited) is asked first, alongside the existing ones, and the results are merged per segment kind.
+- **A failed skip-timestamp lookup no longer disables the button for good**: an offline or throttled first play used to be cached as "this episode has no skip data", so even a later online play showed nothing. Only a definitive "nothing to skip" answer is cached now.
+
+
 ## 0.5.9
 
 ### Added
@@ -34,8 +42,6 @@ documented in `.github/release_notes_ios.md` and `ASC_CHANGELOG.md`.
 
 ### Fixed
 
-- **The skip intro/recap button now works offline for ANY episode of a series, not just one that was played while online** (issue #75): while online, the player now prefetches the skip timestamps of the other episodes in the same folder (one season at a time, skipping anything already cached), so going offline and playing Episode 2 shows the pill the same way Episode 1 did. A new community source (api.introdb.app, whose reads are not rate-limited) is asked first, alongside the existing ones, and the results are merged per segment kind.
-- **A failed skip-timestamp lookup no longer disables the button for good**: an offline or throttled first play used to be cached as "this episode has no skip data", so even a later online play showed nothing. Only a definitive "nothing to skip" answer is cached now.
 - **TrueHD files hung in buffering forever, and AC-3 transcode could freeze playback** (issue #70 follow-up, Android): the new TrueHD renderer fed Media3's already-split access units through an extra parser that emitted nothing, so no audio ever decoded (E-AC-3 was unaffected) - access units now go straight to the decoder. The transcode AudioTrack also starts itself when samples arrive, and falls back to PCM decode if the device never drains it (some TV HALs accept an AC-3 track they never consume). Pinned in `test/audio_transcode_test.dart`.
 - **SMB: 4K stalled on low-memory TVs, and startup on a 31 GB file took ~77 s** (Android): the Sony BRAVIA VH22 was classified into the smallest buffer tier (4 MB ring, one thread), which cannot fill a 4K Wi-Fi stream - device-class tuning gives it a 20 MB ring, 1 MB chunks and 3 threads. End-of-file cue probes no longer reset the ring on every back-seek, and seek offsets no longer overflow on multi-GB files.
 - **FLAC files reported a wrong sample rate and no bit depth, and the audio info sheet was missing its rows** (both platforms, 2026-12-03): the FLAC STREAMINFO parser read the block-size bytes instead of bytes 10..13, so every FLAC reported garbage rates and no bit depth - the HI-RES badge never appeared. The info (i) sheet now lists Sample rate (`44.1 kHz`), Bit depth and Bit rate (probe, then live stats, then file size / duration), with a single Quality row. Pinned in `test/audio_playback_ui_test.dart` + `AudioTagParserStreamInfoTest.kt`.
