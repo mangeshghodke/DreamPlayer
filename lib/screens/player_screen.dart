@@ -64,6 +64,9 @@ import '../services/aniskip_client.dart';
 import '../services/aniskip_store.dart';
 import '../services/skip_pill_autohide_store.dart';
 import '../services/introdb_client.dart';
+import '../services/introdb_app_client.dart';
+import '../services/skip_segment_prefetch.dart';
+import '../utils/skip_segment_prefetch.dart' show episodeNumbersForPrefetch;
 import '../utils/skip_segments.dart';
 import '../utils/episode_label.dart';
 import '../utils/gesture_safety.dart';
@@ -754,6 +757,11 @@ class _PlayerScreenState extends State<PlayerScreen>
   // one remote fetch in flight, at most one legacy-IntroDB fallback.
   bool _remoteSkipInFlight = false;
   bool _introDbFallbackFired = false;
+
+  /// Show+season pairs whose folder-scoped skip-segment prefetch already ran
+  /// on this player screen (issue #75), so re-opening an episode does not
+  /// re-fetch a season that is already cached.
+  final Set<String> _skipPrefetchLatch = <String>{};
 
   /// Skip intro/recap/credits mode (Settings → Player), loaded per open.
   SkipMode _skipMode = SkipMode.prompt;
@@ -8963,9 +8971,19 @@ if (mounted) setState(_applySwipeValue);
       }
       _remoteSkipLookedUp = true;
       _remoteSkipInFlight = true;
-      // TheIntroDB v4 first (TMDB-keyed, covers live-action TV), AniSkip
-      // second (MAL-keyed, anime). Both cached per episode.
+      // api.introdb.app first (reads not rate-limited), TheIntroDB v4 second
+      // (TMDB-keyed, covers live-action TV), AniSkip third (MAL-keyed,
+      // anime). All three are cached per episode; the merge takes the first
+      // source that has data for each segment kind, so .org's anonymous
+      // window is only spent on kinds .app lacks (issue #75).
       unawaited(_mergeRemoteSegments([
+        IntroDbAppClient().mediaSegments(
+          tmdbTvId: tmdbId,
+          providerKey: meta.movie.providerKey,
+          kind: meta.movie.kind,
+          season: ep.season,
+          episode: ep.episode,
+        ),
         IntroDbClient().mediaSegments(
             tmdbId: tmdbId,
             season: ep.season,
@@ -8979,27 +8997,49 @@ if (mounted) setState(_applySwipeValue);
           episode: ep.episode,
           durationMs: durMs,
         ),
-      ]));
+      ]).then((answered) {
+        // A non-null answer from any source is the only honest "we are
+        // online" signal - start the season prefetch on it, so an offline
+        // play never spends a timeout per sibling on a dead network.
+        if (answered) {
+          _prefetchSeasonSkipSegments(meta: meta, tmdbId: tmdbId, ep: ep);
+        }
+      }));
     } else {
-      // Movie: TheIntroDB is TMDB-keyed and covers movies directly.
+      // Movie: api.introdb.app and TheIntroDB are both TMDB-keyed and cover
+      // movies directly; AniSkip has no movie endpoint (it is MAL-keyed).
       _remoteSkipLookedUp = true;
       _remoteSkipInFlight = true;
       unawaited(_mergeRemoteSegments([
+        IntroDbAppClient().mediaSegments(
+          tmdbTvId: tmdbId,
+          providerKey: meta.movie.providerKey,
+          kind: meta.movie.kind,
+          isMovie: true,
+        ),
         IntroDbClient().mediaSegments(tmdbId: tmdbId, durationMs: durMs),
       ]));
     }
   }
 
   /// Fetch several remote segment lists and merge them per kind - earlier
-  /// sources win (TheIntroDB first, AniSkip second). Falls back to the legacy
-  /// opt-in IntroDB define when every source comes back empty/failed.
-  Future<void> _mergeRemoteSegments(
+  /// sources win (api.introdb.app first, TheIntroDB second, AniSkip third).
+  /// Falls back to the legacy opt-in IntroDB define when every source comes
+  /// back empty/failed.
+  ///
+  /// Returns whether at least one source ANSWERED (a non-null result) - the
+  /// only honest "we are online" signal available for the season prefetch,
+  /// which must not spend timeouts on siblings when the device is offline
+  /// (issue #75).
+  Future<bool> _mergeRemoteSegments(
       List<Future<List<SkipSegment>?>> futures) async {
+    var answered = false;
     try {
       final results = await Future.wait(futures);
-      if (!mounted) return;
+      if (!mounted) return false;
       final merged = <SkipSegment>[];
       for (final r in results) {
+        if (r != null) answered = true;
         if (r == null) continue;
         for (final kind in SkipSegmentKind.values) {
           if (merged.any((s) => s.kind == kind)) continue;
@@ -9019,11 +9059,66 @@ if (mounted) setState(_applySwipeValue);
       } else {
         _introDbFallback();
       }
+      return answered;
     } catch (_) {
       if (mounted) _introDbFallback();
+      return false;
     } finally {
       _remoteSkipInFlight = false;
     }
+  }
+
+  /// Prefetch the skip segments of the rest of the folder's episodes while
+  /// online (issue #75), so an OFFLINE play of any of them still shows the
+  /// pill.
+  ///
+  /// Scope is the folder being played from - an episode the folder does not
+  /// hold cannot be played offline, so fetching its timestamps would spend
+  /// the community APIs' budgets on nothing. Latched per show+season for the
+  /// life of this player screen (a folder that later gains episodes
+  /// prefetches them on its next open), and fire-and-forget: it must never
+  /// block, slow or alter playback.
+  void _prefetchSeasonSkipSegments({
+    required TmdMeta meta,
+    required int tmdbId,
+    required ({int season, int episode}) ep,
+  }) {
+    final latch = 'skipPrefetch:$tmdbId:S${ep.season}';
+    if (!_skipPrefetchLatch.add(latch)) return;
+    AppDebugLog.mark('skip prefetch: $latch start');
+    unawaited(_orderedSiblings().then((siblings) {
+      if (siblings == null || siblings.isEmpty || !mounted) return;
+      final numbers = episodeNumbersForPrefetch(
+        siblings: siblings
+            .map((v) => (
+                  name: v.title,
+                  seasonNumber: v.seasonNumber,
+                  episodeNumber: v.episodeNumber,
+                ))
+            .toList(),
+        currentSeason: ep.season,
+        currentEpisode: ep.episode,
+        // The playing episode's own resolved season is the folder's season:
+        // an anime folder with no season tag (`[01]`) resolves through it.
+        folderSeason: ep.season,
+      );
+      if (numbers.isEmpty) {
+        AppDebugLog.mark('skip prefetch: $latch nothing to fetch');
+        return;
+      }
+      unawaited(SkipSegmentPrefetch.season(
+        tmdbTvId: tmdbId,
+        providerKey: meta.movie.providerKey,
+        title: meta.movie.title,
+        season: ep.season,
+        episodes: numbers,
+      ).then((_) {
+        if (mounted) {
+          AppDebugLog.mark(
+              'skip prefetch: $latch done (${numbers.length} episodes)');
+        }
+      }));
+    }));
   }
 
   /// Legacy opt-in IntroDB lookup (--dart-define=INTRODB_BASE_URL), used only

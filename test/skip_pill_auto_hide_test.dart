@@ -92,7 +92,7 @@ void main() {
     // Issue #65: the pill pops up the moment the in-flight fetch lands, so
     // its hide window must start from that moment, not from the last tick.
     final merge = section(
-      'Future<void> _mergeRemoteSegments(',
+      'Future<bool> _mergeRemoteSegments(',
       '/// Legacy opt-in IntroDB lookup',
     );
     expect(merge, contains('_updateSkipPill();'));

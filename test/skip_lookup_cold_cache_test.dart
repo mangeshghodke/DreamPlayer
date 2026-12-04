@@ -34,7 +34,7 @@ void main() {
 
   String lookup() => codeOf(section(
         'void _maybeRemoteSkipLookup()',
-        'Future<void> _mergeRemoteSegments(',
+        'Future<bool> _mergeRemoteSegments(',
       ));
 
   test('the lookup latch only sticks on a definitive decision', () {
@@ -82,7 +82,7 @@ void main() {
   test('remote fetch is guarded against duplicates and always released', () {
     expect(lookup(), contains('_remoteSkipInFlight = true'));
     final merge = codeOf(section(
-      'Future<void> _mergeRemoteSegments(',
+      'Future<bool> _mergeRemoteSegments(',
       'void _introDbFallback()',
     ));
     expect(merge, contains('finally'));
@@ -111,7 +111,7 @@ void main() {
   });
 
   test('segments landing mid-playback re-evaluate the pill via setState', () {
-    final merge = section('Future<void> _mergeRemoteSegments(', 'void _introDbFallback()');
+    final merge = section('Future<bool> _mergeRemoteSegments(', 'void _introDbFallback()');
     expect(merge, contains('setState(() => _remoteSegments = merged)'));
   });
 }
