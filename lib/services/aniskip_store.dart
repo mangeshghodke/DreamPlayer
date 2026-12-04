@@ -28,6 +28,36 @@ class AniskipStore {
   /// MAL-id cache key for a TMDB title: `aniskip:mal:<providerKey>`.
   static String malKey(String providerKey) => 'aniskip:mal:$providerKey';
 
+  /// Episode cache key for api.introdb.app, which is keyed by the IMDb id:
+  /// `introdbapp:ep:imdb:<id>:S<ss>E<ee>`.
+  static String episodeKeyByImdb(String imdbId, int season, int episode) =>
+      'introdbapp:ep:imdb:$imdbId:S${season.toString().padLeft(2, '0')}'
+      'E${episode.toString().padLeft(2, '0')}';
+
+  /// Movie cache key for api.introdb.app: `introdbapp:movie:imdb:<id>`.
+  static String movieKeyByImdb(String imdbId) => 'introdbapp:movie:imdb:$imdbId';
+
+  /// TMDB-id -> IMDb-id bridge cache key: `introdbapp:imdb:<providerKey>`.
+  /// String-valued, unlike [malKey] - `tt0944947` is not a number.
+  static String imdbBridgeKey(String providerKey) =>
+      'introdbapp:imdb:$providerKey';
+
+  /// Cached IMDb id for [bridgeKey], or null when the show has not been
+  /// bridged yet. Null is also the answer when a previous bridge attempt
+  /// failed, and a failed bridge is deliberately NOT cached - the next
+  /// lookup re-asks (issue #75).
+  static Future<String?> cachedImdbId(String bridgeKey) async {
+    final all = await _loadAll();
+    final v = all[bridgeKey];
+    return v is String ? v : null;
+  }
+
+  static Future<void> saveImdbId(String bridgeKey, String imdbId) async {
+    final all = await _loadAll();
+    all[bridgeKey] = imdbId;
+    await _saveAll(all);
+  }
+
   static Future<Map<String, dynamic>> _loadAll() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(prefsKey);
