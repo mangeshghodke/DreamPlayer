@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music playback - DreamPlayer</title>
+<meta name="description" content="DreamPlayer plays your music files like a music app: vinyl-disc screen, hi-res and lossless badges, embedded artwork and tags from every source including SMB, synced lyrics, and a full audio info sheet.">
+<meta name="theme-color" content="#0E0E11">
+<link rel="icon" href="assets/img/icon.png">
+<link rel="apple-touch-icon" href="assets/img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="wrap nav__inner">
+    <a class="brand" href="index.html">
+      <img src="assets/img/icon.png" alt="">
+      DreamPlayer
+    </a>
+
+    <button class="nav__toggle" id="navToggle" aria-label="Menu" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M3 6h18M3 12h18M3 18h18"/>
+      </svg>
+    </button>
+
+    <nav class="nav__links" id="navLinks">
+      <a href="index.html#why">Why</a>
+      <a href="index.html#sources">Sources</a>
+      <a href="index.html#codecs">Codecs</a>
+      <a href="music.html">Music</a>
+      <a href="index.html#pricing">Pricing</a>
+      <a href="index.html#faq">FAQ</a>
+      <a href="index.html">Home</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="legal-hero">
+  <div class="wrap">
+    <span class="eyebrow">Music</span>
+    <h1>Music plays like a music app</h1>
+    <p class="legal-date">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      Vinyl disc, hi-res badges, embedded artwork and lyrics - on Android, Android TV, iPhone and iPad. Free on every platform.
+    </p>
+  </div>
+</section>
+
+<section class="legal-body">
+  <div class="wrap legal-wrap">
+
+    <div class="legal-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <p>
+        <strong>The short version.</strong> Every audio file in every browser opens
+        straight in the player - no metadata page in between. The screen becomes a
+        spinning vinyl record carrying the file's own cover art, the title and artist
+        come from the file's tags (even over SMB), hi-res files get a
+        <strong>HI-RES LOSSLESS</strong> pill, synced lyrics follow the playhead, and
+        the info sheet reads like a proper audio-properties panel.
+      </p>
+    </div>
+
+    <h2 id="what-plays">1. What plays, and where you find it</h2>
+    <p>
+      Music files are listed as playable everywhere videos are:
+      <code>.m4a</code>, <code>.flac</code>, <code>.wav</code>, <code>.mp3</code>,
+      <code>.aac</code>, <code>.ogg</code>, <code>.oga</code>, <code>.opus</code>,
+      <code>.wma</code>, <code>.aiff</code>/<code>.aif</code>, <code>.mka</code>,
+      <code>.ape</code>, <code>.alac</code>, <code>.caf</code>.
+    </p>
+    <ul>
+      <li>Every browser: internal storage, SMB/NAS, WebDAV, FTP/SFTP, DLNA/UPnP, Jellyfin, library folders, search, Continue Watching.</li>
+      <li>System "Open with" (the app registers audio document types on iOS and <code>audio/*</code> on Android) and the WiFi transfer page both accept music files.</li>
+      <li>Tapping a song plays it immediately - the TMDB details page is skipped for audio, and Back returns to the browser. TMDB matching deliberately stays video-only, so a track never resolves to a movie.</li>
+    </ul>
+
+    <h2 id="screen">2. The audio screen</h2>
+    <ul>
+      <li><strong>Vinyl disc.</strong> When the file has no real video track, the video area becomes a spinning disc: the file's embedded cover art is the disc face, or a painted vinyl (grooves, label, spindle) when there is none. The disc spins only while playing and not buffering.</li>
+      <li><strong>Plain cover-art card.</strong> A top-bar button swaps the disc for a plain rounded cover-art card; the choice is remembered (<code>dreamplayer.audioPlainArt</code>).</li>
+      <li><strong>Song identity.</strong> Title, artist and album sit under the disc and auto-scroll (marquee) when they are too long. In landscape the screen splits in half: lyrics/artwork on the left, the disc on the right.</li>
+      <li><strong>Transport row.</strong> Shuffle, previous, play/pause, next, repeat sit in the bottom bar under the seekbar with a big white play button. Previous/next walk the songs in the same folder and wrap around; they disable when the folder holds a single track.</li>
+      <li><strong>Now Playing everywhere.</strong> On Android the media notification and lock screen show the embedded title and cover art (the in-file art bytes are pushed to the media session); on iOS Now Playing mirrors them too. Background audio keeps playing when the app is backgrounded on Android.</li>
+      <li><strong>PiP stays video-only.</strong> Swiping an audio file to the home screen does not open picture-in-picture.</li>
+    </ul>
+
+    <h2 id="hires">3. Hi-res badges and the audio info sheet</h2>
+    <p>
+      A single pill sits centered in the bottom bar, just above the seekbar. It shows
+      the quality word only: <strong>HI-RES LOSSLESS</strong>, <strong>LOSSLESS</strong>,
+      or the plain codec (e.g. <strong>AAC</strong>).
+    </p>
+    <p>
+      Hi-res means: lossless codec <em>and</em> (sample rate &ge; 96 kHz
+      <em>or</em> bit depth &ge; 24-bit at &ge; 48 kHz). Lossless codecs include
+      FLAC, ALAC, WAV/AIFF/PCM and friends; lossy ones (AAC, MP3, OGG, OPUS, WMA)
+      show their codec name.
+    </p>
+    <p>The ⓘ info sheet for an audio file opens an <strong>Audio Properties</strong> panel titled with an <code>ENGINE · &lt;engine&gt;</code> pill. Every row is a card:</p>
+    <dl class="codec">
+      <div class="codec__cell"><dt>Title / Artist / Album</dt><dd>from the file's embedded tags</dd></div>
+      <div class="codec__cell"><dt>Format</dt><dd>e.g. <code>M4A (AAC)</code>, <code>FLAC</code></dd></div>
+      <div class="codec__cell"><dt>Sample rate</dt><dd>e.g. <code>44.1 kHz</code>, <code>96 kHz</code>, <code>192 kHz</code></dd></div>
+      <div class="codec__cell"><dt>Bit depth</dt><dd>16 / 24 / 32-bit, from the file itself</dd></div>
+      <div class="codec__cell"><dt>Bitrate</dt><dd>probe &rarr; live engine stat &rarr; file size / duration</dd></div>
+      <div class="codec__cell"><dt>Channels</dt><dd>e.g. <code>Stereo (2.0)</code>, <code>5.1</code></dd></div>
+      <div class="codec__cell"><dt>Quality</dt><dd>the same label the pill shows</dd></div>
+      <div class="codec__cell"><dt>File location / Engine</dt><dd>source path/URL and which engine is playing it</dd></div>
+    </dl>
+    <p>
+      The values come from a one-shot probe of the file on open. FLAC files report
+      their real STREAMINFO values (sample rate, channels, bit depth, duration) on
+      both platforms - an earlier parser read the wrong bytes and every FLAC showed
+      a garbage rate, which is fixed and pinned by tests.
+    </p>
+
+    <h2 id="metadata">4. Artwork and tags from every source</h2>
+    <ul>
+      <li><strong>Local files</strong> - tags and cover art are read directly from the file (FLAC/ID3v2/WAV/MP4; on Android the MP4 <code>covr</code> atom is parsed directly as a fallback when the platform extractor reports no picture).</li>
+      <li><strong>SMB / NAS</strong> - read through the in-app loopback (Android) or a libsmb2 head+tail fetch into a sparse temp file (iOS), so embedded art and tags work over the network exactly like local.</li>
+      <li><strong>WebDAV / Jellyfin / DLNA / plain http(s)</strong> - probed directly with the server's saved auth headers.</li>
+      <li><strong>FTP/SFTP and self-signed servers</strong> - a sparse head (8 MiB) + tail (4 MiB) window is downloaded to a temp file, because MP4/M4A metadata sits at the <em>end</em> of non-fast-start files.</li>
+    </ul>
+    <p>None of this touches TMDB - music metadata always comes from the file itself.</p>
+
+    <h2 id="lyrics">5. Synced lyrics</h2>
+    <ul>
+      <li><strong>Embedded LRC lyrics</strong> are read from FLAC (<code>LYRICS</code>), ID3v2 (<code>USLT</code>), MP4 (<code>&copy;lyr</code>) and WAV (<code>ICMT</code>) tags, on local and remote sources alike.</li>
+      <li>Under the song title, the previous / current / next lines show with the current line highlighted and following the playhead.</li>
+      <li>A top-bar lyrics button swaps the artwork for a full-screen <strong>lyrics view</strong>: karaoke-style word-by-word highlighting (enhanced-LRC word tags, or estimated timings), past lines fade out as new ones fade in, and tapping any line seeks to it. A blurred full-screen copy of the cover art sits behind the lyrics when the file has art.</li>
+      <li><strong>Online fallback:</strong> files with no embedded lyrics are looked up on <strong>LRCLIB</strong> (keyless), using the embedded tags or the "Artist - Title" file name. Results - including negatives - are cached per track, so it works offline after the first play. This is the one automatic third-party call in the music path; it is listed in the <a href="privacy.html">Privacy Policy</a>.</li>
+    </ul>
+
+    <h2 id="engines">6. Engines, codecs and outputs</h2>
+    <ul>
+      <li><strong>Android</strong> - audio files always play on the MPV engine (it seeks by byte offset, which fragmented streaming files need). Decoding: AAC/MP3/WAV natively, FLAC/OGG/OPUS/WMA through the bundled FFmpeg, and the output runs at the source sample rate and bit depth.</li>
+      <li><strong>iOS / iPad</strong> - AetherEngine: AVPlayer for m4a/mp3/wav, its FFmpeg path for flac/opus.</li>
+      <li><strong>Dolby Atmos in .m4a</strong> (E-AC3-JOC) passes through as a bitstream over HDMI on Android TV when <em>Audio passthrough</em> is on - an Atmos music file bitstreams to your receiver untouched.</li>
+      <li><strong>Android TV</strong> - the transcode-to-AC3 setting (Settings &rarr; Audio) also applies to music played on a TV.</li>
+    </ul>
+
+    <div class="legal-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+      <p>
+        Playing music is <strong>free on both platforms</strong> - it is not one of the
+        premium-gated features. The only gated audio controls on iOS are the DSP
+        toggles (spatial audio, night mode); plain playback, lyrics and metadata are free.
+      </p>
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <div>
+      <a class="brand" href="index.html">
+        <img src="assets/img/icon.png" alt="">
+        DreamPlayer
+      </a>
+      <p class="footer__legal">
+        Cross-platform player for Android, Android TV, iPhone and iPad.<br>
+        Not affiliated with Dolby, DTS or any streaming service.
+      </p>
+    </div>
+
+    <nav class="footer__links">
+      <a href="index.html">Home</a>
+      <a href="music.html">Music player</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+      <a href="https://github.com/mangeshghodke/DreamPlayer">Source code</a>
+      <a href="https://apps.apple.com/in/app/dreamplayer-video-player/id6813066889">App Store</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="assets/js/main.js"></script>
+</body>
+</html>

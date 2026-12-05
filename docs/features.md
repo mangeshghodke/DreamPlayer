@@ -33,6 +33,8 @@ The full feature list. The README carries a short summary; everything below is t
 - **Transport row** - shuffle, previous, play/pause, next, repeat under the seekbar; previous/next walk the folder's songs and wrap around
 - **Dolby Atmos in `.m4a`** (E-AC3-JOC) bitstreams untouched over HDMI on Android TV when Audio passthrough is on
 - Audio plays on MPV on Android and on AetherEngine on iOS; PiP stays video-only
+
+Full detail, with the hi-res rule and the audio info-sheet rows: [Music playback](music.html).
 - **Downmix to stereo** (Settings → Audio) - folds 5.1/7.1 tracks into 2.0 with the centre channel kept at −3 dB and LFE dropped, so dialogue stays loud on stereo headphones and speakers. Android Media3 via a PCM processor in the audio sink (HDMI bitstream passthrough untouched), MPV via `audio-channels=stereo`, iOS via the stereo audio-session lever. Applies on the next playback; free on both platforms
 
 ## Subtitles
