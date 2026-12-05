@@ -1,9 +1,15 @@
 # iOS second engine: libmpv (MPVKit) Implementation Design
 
 Date: 2026-12-05
-Status: **PARKED by user decision 2026-12-05 - do not implement.** The research
-below stands (it is the accurate picture of the options); the work starts only
-on an explicit go-ahead.
+Status: **DROPPED by user decision 2026-12-05 - do not implement, do not
+re-plan.** Reason: AetherEngine already covers almost every format on iOS (native
+AVPlayer path for Apple containers with real DV/HDR, FFmpeg path for
+MKV/TS/AVI/WebM and the wide decoder set), so an mpv second engine would add an
+SDR-only, no-PiP, no-media-session path for nearly zero new coverage. This doc
+is kept only as the record of the research: the option table below and Annex A
+(the 11 concrete issues the re-check found, including that MPVKit's iOS slices
+are static archives and that media_kit_video 2.0.1 from pub.dev is
+CocoaPods-only on iOS). If the idea ever returns, start here.
 
 ## Annex A - re-check 2026-12-05: concrete issues found when implementing (still parked)
 

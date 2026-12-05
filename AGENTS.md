@@ -3905,7 +3905,22 @@ Root-cause class: the two engines must be **mutually exclusive platform views** 
 
 Related: "Player engine choice" below still says Media3 is the right *default*; this plan only replaces how the **optional** MPV engine renders - it does not demote Media3.
 
-### Second engine on iOS: libmpv via MPVKit (planned 2026-11-27, not started)
+### Second engine on iOS: libmpv via MPVKit (planned 2026-11-27, DROPPED 2026-12-05 - do not build)
+
+**User decision 2026-12-05: dropped entirely.** Reason: AetherEngine already
+covers almost every format - the native AVPlayer path handles Apple containers
+with real DV/HDR, and the engine's FFmpeg path (FFmpegBuild, a wide decoder
+set: MKV/TS/AVI/WebM containers plus VC-1, RealMedia, WMA, Theora, legacy
+FLV, VobSub sidecars, DTS-HD/TrueHD/E-AC3, ...) handles the rest, so a second
+engine on iOS would add an SDR-only path with no PiP and no media session for
+almost no new coverage. The research below is kept as the record of why it was
+considered and why it was never built; the full issue list from the 2026-12-05
+re-check is Annex A of
+`docs/superpowers/specs/2026-12-05-ios-mpv-second-engine-design.md` (MPVKit's
+iOS slices are static archives, so the media_kit FFI load would have needed
+`Platform.executable`, and `media_kit_video` 2.0.1 from pub.dev is
+CocoaPods-only on iOS). If this ever comes back, start from that doc, not from
+scratch. iOS stays single-engine: AetherEngine.
 
 User decision 2026-11-27: implement an mpv-based second engine on iOS "soon" (VLC-as-engine was considered and dropped the same day). Facts verified 2026-11-27:
 
