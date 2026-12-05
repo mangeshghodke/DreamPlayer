@@ -39,6 +39,7 @@ A cross-platform video player for **Android, iOS/iPad, and Android TV** - built 
 - **In-app network playback** - SMB/NAS, WebDAV, FTP/SFTP, Jellyfin, DLNA/UPnP on both platforms, with encrypted credentials
 - **Smart library** - TMDB metadata, continue watching, offline search, grouping, watched marks, downloads to device
 - **Subtitles** - embedded + sideloaded sidecars auto-attach, full styling, OpenSubtitles search
+- **Music files** - .m4a/.flac/.wav/... open straight in the player with a vinyl disc, the file's own artwork and tags from any source (incl. SMB), synced lyrics, and an info sheet with sample rate, bit depth and bitrate
 - **Two Android engines** - Media3 (DV/HDR) or MPV (user-chosen), plus PiP, chapters, skip-intro, gestures, AirPlay on iOS
 - **WiFi file transfer** - a built-in LAN server: type `http://<ip>:<port>/wifi-transfer/` in a PC browser to push videos straight into the phone, and tap **Send files / Send folder / Send photos** on the phone to push files, folders, photos and videos the other way (multiple photos/videos arrive as one zip)
 - Localization (EN/ES/ZH/RU/FR), Android TV 10-foot UI, alternate app icons

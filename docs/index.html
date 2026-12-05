@@ -226,6 +226,7 @@
       <div class="codec__cell"><dt>Video</dt><dd>HEVC · H.264 · AV1 · VP9 · MPEG-2</dd></div>
       <div class="codec__cell"><dt>HDR</dt><dd>Dolby Vision · HDR10+ · HDR10 · HLG</dd></div>
       <div class="codec__cell"><dt>Lossless audio</dt><dd>DTS-HD MA · TrueHD · FLAC</dd></div>
+      <div class="codec__cell"><dt>Music files</dt><dd>M4A (incl. Atmos) · FLAC · WAV · MP3 · OGG/OPUS · WMA</dd></div>
       <div class="codec__cell"><dt>Surround</dt><dd>E-AC3 · AC3 · DTS · Atmos · DTS:X</dd></div>
       <div class="codec__cell"><dt>Containers</dt><dd>MKV · MP4 · TS · WebM · AVI · VOB</dd></div>
       <div class="codec__cell"><dt>Subtitles</dt><dd>PGS · VTT · ASS/SSA · SRT · TTML · more</dd></div>
@@ -287,6 +288,9 @@
           <li><strong>Volume boost, night mode, bass boost</strong> - boost is a swipe gesture up to 200% with a limiter, so dialogue survives.</li>
           <li><strong>Hardware SDR tone-mapping</strong> - optional fix for devices that render Dolby Vision Profile 5 with wrong colours.</li>
           <li><strong>Download to device</strong> - save any SMB / WebDAV / Jellyfin / DLNA / HTTP file for offline playback.</li>
+          <li><strong>Music playback</strong> - .m4a / .flac / .wav and more open straight in the player: vinyl disc with the file's own artwork and tags (from SMB/WebDAV too), synced lyrics, and an info sheet with sample rate, bit depth and bitrate.</li>
+          <li><strong>AC-3 transcode on Android TV</strong> - re-encode any track to Dolby Digital over HDMI for AC3-only receivers, with live volume controls (Settings → Audio).</li>
+          <li><strong>Skip intro works offline</strong> - once a series was played online, the skip button is cached for every episode in the folder.</li>
           <li><strong>"App crashed?" report</strong> - Settings sends the debug logs plus your own message straight to the developer.</li>
         </ul>
         <span class="card__tag">GitHub Releases · Obtainium · Media3 + MPV</span>
@@ -303,6 +307,7 @@
           <li><strong>Adult metadata + front-cover posters</strong> - same AVDb / r18.dev providers and DVD-sleeve cover alignment as Android.</li>
           <li><strong>"App crashed?" report</strong> - same one-tap log-and-message send as Android.</li>
           <li><strong>Video upscaling (MetalFX)</strong> - optional real-time upscaling of SD / 720p / 1080p video to the display on iOS 26+ Apple Silicon (Settings → Player). 4K and HDR/Dolby Vision always play natively; an "Upscaled" chip shows while active.</li>
+          <li><strong>Music playback</strong> - same audio-file support on iPad: .m4a / .flac / .wav and more, with embedded tags and artwork from SMB and WebDAV, synced lyrics, and the full audio info sheet.</li>
         </ul>
         <span class="card__tag">App Store · AetherEngine · iOS 18+</span>
       </article>
