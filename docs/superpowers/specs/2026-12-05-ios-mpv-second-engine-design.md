@@ -1,7 +1,9 @@
 # iOS second engine: libmpv (MPVKit) Implementation Design
 
 Date: 2026-12-05
-Status: pending approval
+Status: **PARKED by user decision 2026-12-05 - do not implement.** The research
+below stands (it is the accurate picture of the options); the work starts only
+on an explicit go-ahead.
 
 ## Intent
 
