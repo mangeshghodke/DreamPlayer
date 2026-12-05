@@ -5,6 +5,90 @@ Status: **PARKED by user decision 2026-12-05 - do not implement.** The research
 below stands (it is the accurate picture of the options); the work starts only
 on an explicit go-ahead.
 
+## Annex A - re-check 2026-12-05: concrete issues found when implementing (still parked)
+
+A second pass on the real artifacts corrected one assumption and produced the
+issue list below. All evidence is from the actual binaries/repos, not docs.
+
+**Correction to the table above:** MPVKit 1.1.0-n9.0.2's `Libmpv.xcframework`
+iOS slices are **static archives** (the fat wrapper's slice starts with
+`!<arch>`, not a Mach-O header), and its `Libav*.xcframework` slices are static
+too (libmpv-ios's own docs: "static linking throughout"). So
+`MediaKit.ensureInitialized(libmpv: 'Libmpv.framework/Libmpv')` would fail with
+"not a mach-o file" (flutter/flutter#116950 documents exactly this). The FFI
+load that works with a static libmpv is opening the app's own executable:
+`MediaKit.ensureInitialized(libmpv: Platform.executable)` - libmpv's symbols
+are linked into Runner, and `dlopen` of the main executable resolves them.
+
+### Issues that will occur, with evidence
+
+1. **FFI load path.** Static archive cannot be `DynamicLibrary.open`'d. Use
+   `Platform.executable` as the library path (process symbols). dart:ffi on
+   iOS works only in AOT/release builds - fine here, since iOS verification is
+   CI/TestFlight only (no Mac in the loop). media_kit's default name
+   `Mpv.framework/Mpv` will not match MPVKit's `Libmpv.framework`.
+2. **media_kit_video 2.0.1 from pub.dev is CocoaPods-only on iOS** (its podspec
+   links `-framework Mpv`; media-kit#709 "ld: framework not found Mpv").
+   Using it reintroduces a Podfile and demands a framework literally named
+   `Mpv`. Upstream added SPM manifests only on git main (2026-05/06); pub.dev
+   2.0.1 is stale, and Moonfin pins a git fork for this reason. **Do not use
+   media_kit_video on iOS** - write our own ~200-line Swift render view:
+   `Libmpv.framework` ships `Headers/` + `Modules/module.modulemap`, so
+   `import Libmpv` works; pass `player.handle` (the `mpv_handle*`) over our
+   own method channel exactly the way media_kit_video's
+   NativeVideoController does internally (`'handle': handle.toString()`),
+   then `mpv_render_context_create(..., MPV_RENDER_API_TYPE_OPENGL, ...)` into
+   a `CAEAGLLayer`-backed `UiKitView` (mirror of Android's MpvSurfaceView).
+3. **Two FFmpegs in one binary.** Our AetherEngine fork pins FFmpegBuild 3.x,
+   which renamed every framework with an `Aether` prefix precisely so a second
+   FFmpeg can coexist ("3.0.0: every target, product, framework bundle and
+   install name carries an Aether prefix, so this build can sit in an app that
+   already has an FFmpeg"). MPVKit's static archives land in Runner's image;
+   AetherEngine binds to its `AetherLibav*` dylibs under two-level namespace.
+   Links, but the #1 on-device check is that AetherEngine playback is unchanged
+   after libmpv is linked in (Moonfin's pubspec records the un-prefixed case
+   aborting playback via wrong-symbol binding).
+4. **LGPL gets heavier with static linking.** Statically linked libmpv makes
+   the combined binary a derived work: LGPL 4(d) requires shipping the object
+   archives + relinking instructions. Extend the `verify_ipa_libsmb2` pattern to
+   a `mpv-objects.zip` asset in the IPA. Ship the **LGPL** variant, never the
+   `-GPL` one (it adds Samba; we already have libsmb2).
+5. **App Store / signing.** Static linking is the safest shape under guideline
+   2.5.2 (bare `.dylib` in Frameworks/ gets rejected; embedded signed
+   frameworks are fine - VLC/Outplayer precedent). Add MPVKit zips as local SPM
+   `binaryTarget`s with checksums and **do not modify their contents** - Xcode
+   15+ verifies the xcframework signature and stops the build if it changed.
+   No embed/codesign step needed for static slices.
+6. **No AVPlayerLayer, ever, on the mpv path.** SDR-only output; no PiP
+   (AVPictureInPictureController needs an AVPlayerLayer or a sample-buffer
+   source we do not have); no lock-screen/media-session controls (mpv has none,
+   same as Android). The engine must stay labelled "SDR only". AVAudioSession
+   hand-off between AetherEngine and mpv's coreaudio AO must be handled when
+   switching engines mid-session.
+7. **Android-only plumbing to gate off:** the `wid`/`vo=null`/
+   `android-surface-size`/`gpu-context=android` attach dance,
+   `hwdec=mediacodec*`, `SmbHttpProxy` (Kotlin loopback), `PipManager`,
+   `PlaybackManager.attachMpv`. iOS open = render-API view + `hwdec` at
+   `videotoolbox` (present in MPVKit's build; `videotoolbox-pl` too).
+8. **Source reach is local/http(s)/WebDAV/Jellyfin/FTP/UPnP only in phase 1.**
+   mpv (LGPL build) has no smb protocol; Android bridges SMB via the Kotlin
+   loopback. iOS SMB needs a Swift loopback over our existing LibSMB2Session -
+   that is phase 2 and is what makes the engine useful for the NAS library.
+9. **Slow verification loop.** No Mac: every iteration is a full `ios.yml`
+   run on the `xcode-27` runner plus a TestFlight upload. Lean on
+   source-reading tests (`test/mpv_ios_engine_test.dart` pattern) and
+   `tool/ios_native_check.py` so most breakage is caught on Linux. Note the
+   libmpv-ios finding that plain `swift build` cannot resolve iOS
+   `binaryTarget`s - we build via `flutter build ipa`/xcodebuild, so fine.
+10. **media_kit 1.2.6 bindings vs mpv 0.41.** mpv's client API is stable
+    (2.x) and media_kit has no version assert; low risk, but verify on the
+    first TestFlight build (the 0.36-era bindings calling into 0.41).
+11. **Size and store form.** +~60-120 MB in the IPA (static FFmpeg set); well
+    under the OTA limit. mbedtls in libmpv = standard TLS, answer the ASC
+    encryption question with the usual exemption (VLC does). Privacy manifest
+    not required - mpv/FFmpeg are not on Apple's required-SDK list - but the
+    nutrition labels still need answers.
+
 ## Intent
 
 iOS gets the user-chosen second playback engine (parity with Android's
