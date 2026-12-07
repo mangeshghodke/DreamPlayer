@@ -18,6 +18,7 @@ import '../services/continue_watching.dart';
 import '../services/app_debug_log.dart';
 import '../services/badge_prefs.dart';
 import '../services/audio_track_store.dart';
+import '../services/series_track_store.dart';
 import '../services/anime4k_shader_store.dart';
 import '../services/hdr_toys_shader_store.dart';
 import '../services/default_engine_store.dart';
@@ -69,6 +70,7 @@ import '../services/skip_segment_prefetch.dart';
 import '../utils/skip_segment_prefetch.dart' show episodeNumbersForPrefetch;
 import '../utils/skip_segments.dart';
 import '../utils/episode_label.dart';
+import '../utils/series_track_pref.dart';
 import '../utils/gesture_safety.dart';
 import '../utils/screen_orientation.dart';
 import '../utils/mpv_audio_select.dart';
@@ -439,6 +441,14 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// (Media3) or [_startMpvPrimary]/[_startMpvFallback]/[_reloadMpv] (MPV)
   /// and consumed when the first track event arrives.
   dynamic _pendingAudioTrackRestore;
+
+  /// Series-level audio/subtitle preferences loaded at open, applied only when
+  /// no per-file pick was restored (per-series memory, quick win #22). [Async]
+  /// because the store reads SharedPreferences; consumed once per open.
+  TrackPreference? _pendingSeriesAudioPref;
+  TrackPreference? _pendingSeriesSubtitlePref;
+  bool _seriesAudioRestoreTried = false;
+  bool _seriesSubtitleRestoreTried = false;
 
   /// One-shot latch so we pin the container-default audio track once per
   /// MPV open (tracks can re-fire after sub-add / reload).
@@ -1395,6 +1405,9 @@ class _PlayerScreenState extends State<PlayerScreen>
             _resumeKey,
             engine: (_engine == PlayEngine.mpv || _mpvActive) ? 'mpv' : 'media3',
           );
+    // Per-series fallback (quick win #22): only when no per-file pick exists,
+    // the file belongs to a series, and this is not "Watch from beginning".
+    await _loadSeriesTrackPrefs(video);
     // Sidecar discovery is best-effort and MUST NOT gate open(): a full SMB
     // listDirectory of a Movies folder can take hundreds of ms, and Media3
     // needs every millisecond for the first frame. Cap the wait at 250ms -
@@ -1928,6 +1941,7 @@ Future<void> _offerVc1Mpv() async {
         _pendingAudioTrackRestore =
             await AudioTrackStore.load(_resumeKey, engine: 'mpv');
       }
+      await _loadSeriesTrackPrefs(_current);
       _mpvAudioDefaultApplied = false;
       _mpvAudioPinInFlight = false;
       // This path never runs _openCurrent, so load the audio extras (cover
@@ -1944,7 +1958,63 @@ Future<void> _offerVc1Mpv() async {
     }
   }
 
-  Future<void> _startMpvFallback({bool automatic = true}) async {
+  /// Quick win #22: load the per-series audio/subtitle preferences for [video],
+  /// applied later only when no per-file pick was restored. A movie (or an
+  /// unparseable title) has no series key and keeps per-file picks only.
+  Future<void> _loadSeriesTrackPrefs(VideoItem video) async {
+    _seriesAudioRestoreTried = false;
+    _seriesSubtitleRestoreTried = false;
+    _pendingSeriesAudioPref = null;
+    _pendingSeriesSubtitlePref = null;
+    if (_pendingAudioTrackRestore != null || widget.startFromBeginning) return;
+    final seriesKey = seriesKeyFor(
+      providerKey: _tmdbMeta?.movie.providerKey,
+      seriesName: video.seriesName,
+      fileTitle: video.title,
+    );
+    if (seriesKey == null) return;
+    _pendingSeriesAudioPref = await SeriesTrackStore.loadAudio(seriesKey);
+    _pendingSeriesSubtitlePref = await SeriesTrackStore.loadSubtitle(seriesKey);
+  }
+
+  /// Remembers the per-series audio preference from a user pick (quick win #22).
+  /// A preference with no language and no codec would match the first track of
+  /// every later episode, so it is never saved.
+  void _saveSeriesAudioPref({String? language, String? codecs, String? label}) {
+    final lang = language?.trim();
+    final codec = codecs?.trim();
+    if ((lang == null || lang.isEmpty) && (codec == null || codec.isEmpty)) return;
+    final key = seriesKeyFor(
+      providerKey: _tmdbMeta?.movie.providerKey,
+      seriesName: _current.seriesName,
+      fileTitle: _current.title,
+    );
+    if (key == null) return;
+    unawaited(SeriesTrackStore.saveAudio(
+      key,
+      TrackPreference(language: lang, codecs: codec, label: label),
+    ));
+  }
+
+  /// Remembers the per-series subtitle preference from a user pick (quick win
+  /// #22). Only a language is worth matching across files - a bare label or
+  /// format would fire on the wrong track.
+  void _saveSeriesSubtitlePref({String? language}) {
+    final lang = language?.trim();
+    if (lang == null || lang.isEmpty) return;
+    final key = seriesKeyFor(
+      providerKey: _tmdbMeta?.movie.providerKey,
+      seriesName: _current.seriesName,
+      fileTitle: _current.title,
+    );
+    if (key == null) return;
+    unawaited(SeriesTrackStore.saveSubtitle(
+      key,
+      TrackPreference(language: lang),
+    ));
+  }
+
+  Future<void> _startMpvFallback({bool automatic = true }) async {
     // The fallback is Android-only - iOS uses AetherEngine and its own
     // codec/error paths. Belt-and-braces: never instantiate libmpv on iOS.
     if (_mpvActive || _inTests) return;
@@ -1960,6 +2030,7 @@ Future<void> _offerVc1Mpv() async {
       _pendingAudioTrackRestore =
           await AudioTrackStore.load(_resumeKey, engine: 'mpv');
     }
+    await _loadSeriesTrackPrefs(_current);
     // A pending track-switch restore belongs to the file we are leaving.
     _pendingTrackSwitchResume = null;
     _selectedAudioTrackBeforeSwitch = -1;
@@ -3595,6 +3666,7 @@ Future<void> _offerVc1Mpv() async {
       _pendingAudioTrackRestore =
           await AudioTrackStore.load(_resumeKey, engine: 'mpv');
     }
+    await _loadSeriesTrackPrefs(video);
     _mpvAudioDefaultApplied = false;
     _mpvAudioPinInFlight = false;
     await _mpvOpen(p, video, startMs);
@@ -4282,6 +4354,33 @@ Future<void> _offerVc1Mpv() async {
             debugPrint('mpv: saved audio id=$restore not in track list');
             unawaited(_pinMpvDefaultAudio(player, real));
           }
+        } else if (!_seriesAudioRestoreTried) {
+          // Per-series fallback (quick win #22): no per-file pick, so try the
+          // language the user chose on an earlier episode of this show.
+          _seriesAudioRestoreTried = true;
+          final pref = _pendingSeriesAudioPref;
+          if (pref != null && !_mpvAudioDefaultApplied) {
+            final pos = matchTrackIndex(
+              [for (var i = 0; i < real.length; i++) i]
+                  .map((i) => TrackInfo(
+                        index: i,
+                        language: real[i].language,
+                        codecs: real[i].codec,
+                        label: real[i].title,
+                        isDefault: real[i].isDefault ?? false,
+                      ))
+                  .toList(),
+              pref,
+            );
+            if (pos != null) {
+              _mpvAudioDefaultApplied = true;
+              debugPrint('mpv: restoring series audio pref=${pref.language}');
+              unawaited(player.setAudioTrack(real[pos]));
+            }
+          }
+          if (!_mpvAudioDefaultApplied) {
+            unawaited(_pinMpvDefaultAudio(player, real));
+          }
         } else if (!_mpvAudioDefaultApplied) {
           unawaited(_pinMpvDefaultAudio(player, real));
         }
@@ -4291,6 +4390,33 @@ Future<void> _offerVc1Mpv() async {
       final subId = player.state.track.subtitle.id;
       _mpvSubtitleOn = subId != 'no' &&
           t.subtitle.any((s) => s.id != 'no' && s.id != 'auto');
+      // Per-series subtitle fallback (quick win #22): nothing selected yet,
+      // and the user picked a subtitle language on an earlier episode.
+      if (!_seriesSubtitleRestoreTried &&
+          (subId == 'no' || subId == 'auto') &&
+          t.subtitle.isNotEmpty) {
+        _seriesSubtitleRestoreTried = true;
+        final pref = _pendingSeriesSubtitlePref;
+        if (pref != null) {
+          final pos = matchTrackIndex(
+            [for (var i = 0; i < t.subtitle.length; i++) i]
+                .map((i) => TrackInfo(
+                      index: i,
+                      language: t.subtitle[i].language,
+                      codecs: t.subtitle[i].codec,
+                      label: t.subtitle[i].title,
+                      isDefault: t.subtitle[i].isDefault ?? false,
+                    ))
+                .toList(),
+            pref,
+          );
+          if (pos != null) {
+            debugPrint('mpv: restoring series subtitle pref=${pref.language}');
+            unawaited(player.setSubtitleTrack(t.subtitle[pos]));
+            _mpvSubtitleOn = true;
+          }
+        }
+      }
       setState(() {});
     }));
     _mpvSubs.add(player.stream.audioParams.listen((params) {
@@ -5120,6 +5246,27 @@ Future<void> _offerVc1Mpv() async {
         _exo?.selectAudioTrack(restore);
       }
     }
+    // Per-series fallback (quick win #22): no per-file pick, but the user
+    // chose a language on an earlier episode of this show.
+    if (!_seriesAudioRestoreTried && _audioTracks.isNotEmpty) {
+      _seriesAudioRestoreTried = true;
+      final pref = _pendingSeriesAudioPref;
+      if (pref != null) {
+        final idx = matchTrackIndex(
+          _audioTracks
+              .map((t) => TrackInfo(
+                    index: t.index,
+                    language: t.language,
+                    codecs: t.codecs,
+                    label: t.label,
+                    isDefault: t.selected,
+                  ))
+              .toList(),
+          pref,
+        );
+        if (idx != null) _exo?.selectAudioTrack(idx);
+      }
+    }
     if (e.chapters.isNotEmpty) _chapters = e.chapters;
     _maybeRemoteSkipLookup();
 
@@ -5195,6 +5342,32 @@ Future<void> _offerVc1Mpv() async {
 
     if (wasPlaying != _playing || wasBuffering != _buffering) {
       _syncControlsForPlaybackState();
+    }
+    // Per-series subtitle preference (quick win #22): wins over the reading
+    // language when the user picked a subtitle on an earlier episode.
+    if (!_seriesSubtitleRestoreTried &&
+        e.subtitleTracks.isNotEmpty &&
+        e.selectedSubtitleTrack < 0) {
+      _seriesSubtitleRestoreTried = true;
+      final pref = _pendingSeriesSubtitlePref;
+      if (pref != null) {
+        final idx = matchTrackIndex(
+          e.subtitleTracks
+              .map((t) => TrackInfo(
+                    index: t.index,
+                    language: t.language,
+                    codecs: t.codecs,
+                    label: t.label,
+                    isDefault: t.selected,
+                  ))
+              .toList(),
+          pref,
+        );
+        if (idx != null) {
+          _readingAutoSelected = true;
+          _exo?.selectSubtitleTrack(idx);
+        }
+      }
     }
     // Nova-style: reading language auto-select (pick track matching pref when nothing selected).
     if (!_readingAutoSelected && e.subtitleTracks.isNotEmpty && e.selectedSubtitleTrack < 0) {
@@ -6441,6 +6614,12 @@ if (mounted) setState(_applySwipeValue);
       _selectedAudioTrackBeforeSwitch = selected;
       exo?.selectAudioTrack(choice);
       AudioTrackStore.save(_resumeKey, engine: 'media3', trackIndex: choice);
+      final pickedAudio = _audioTracks.where((t) => t.index == choice).firstOrNull;
+      _saveSeriesAudioPref(
+        language: pickedAudio?.language,
+        codecs: pickedAudio?.codecs,
+        label: pickedAudio?.label,
+      );
       // Safety net: if no tracks-changed event arrives (some containers don't
       // re-emit), restore the position anyway.
       Future<void>.delayed(const Duration(milliseconds: 1200), () {
@@ -6543,6 +6722,7 @@ if (mounted) setState(_applySwipeValue);
       if (choice != null && choice.id != selected) {
         await player.setAudioTrack(choice);
         await AudioTrackStore.save(_resumeKey, engine: 'mpv', trackIndex: choice.id);
+        _saveSeriesAudioPref(language: choice.language, codecs: choice.codec, label: choice.title);
         // Rebuild the audio chip immediately - don't wait for the next
         // `stream.track` event (the language badge reads the selected track).
         if (mounted) setState(() {});
@@ -6775,6 +6955,7 @@ if (mounted) setState(_applySwipeValue);
             language: picked.language,
           ),
         );
+          _saveSeriesSubtitlePref(language: picked.language);
       }
       return;
     }
@@ -6793,6 +6974,7 @@ if (mounted) setState(_applySwipeValue);
     if (target >= 0 && target < tracks.length) {
       _mpvSubtitleOn = true;
       await player.setSubtitleTrack(tracks[target]);
+      _saveSeriesSubtitlePref(language: tracks[target].language);
     } else if (choice == -1) {
       _mpvSubtitleOn = false;
       await player.setSubtitleTrack(SubtitleTrack.no());
@@ -7375,11 +7557,14 @@ if (mounted) setState(_applySwipeValue);
           jellyfinItemId: _current.jellyfinItemId,
           externalSubtitles: _current.externalSubtitles,
         );
+        _saveSeriesSubtitlePref(language: picked.language);
         await _reopenAt(pos, _duration);
       }
       return;
     }
     if (choice != selected) {
+      final sub = _subtitleTracks.where((t) => t.index == choice).firstOrNull;
+      _saveSeriesSubtitlePref(language: sub?.language);
       _exo?.selectSubtitleTrack(choice);
     }
   }
