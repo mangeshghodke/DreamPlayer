@@ -8,6 +8,12 @@ documented in `.github/release_notes_ios.md` and `ASC_CHANGELOG.md`.
 
 ## 0.6.0
 
+### Added
+
+- **Audio and subtitle track choices are remembered per series** (competitor-gap #22, quick win batch): pick a language on one episode and every later episode of the same show opens on it - matched by language/codec against each file's own track list, because track indices and MPV track ids differ per episode. The series identity is the TMDB provider key when metadata resolved, otherwise the series name (Jellyfin) or the show title parsed from the file name; movies keep per-file picks only. Your per-episode pick still wins, and "Watch from beginning" still returns to the file's default. Works on both engines, and the subtitle preference is consulted before the reading-language auto-select. Pinned by `test/series_track_pref_test.dart` (25 tests: pure helpers, store, and source-reading wiring pins).
+- **Screen flip** (quick win #15): the ⋮ sheet has a Screen flip section (Off / horizontal / vertical / both) that mirrors the video surface - a TV mounted upside down, a projector behind glass, a mirrored feed. Session-only, works on both engines, no surface rebuild. Pinned by `test/screen_flip_test.dart` (7 tests).
+- **Custom headers per server** (quick win #23): for Jellyfin or WebDAV behind a reverse proxy or Cloudflare Zero Trust with its own token auth, the server dialog has a custom-headers field (one "Name: value" per line, `#` comments allowed). Jellyfin sends them on every request including login, Test and the watched-history sync; WebDAV stores them natively on both platforms and sends them on browsing, the connection test and playback (the player's headers come from the new `requestHeaders` channel method), and the built-in Basic auth can never be clobbered by them. Empty by default, parsed by a tolerant pure parser, stored per server. Pinned by `test/http_header_list_test.dart` (17 tests) + `test/server_dialog_layout_test.dart` field count.
+
 ### Fixed
 
 - **The skip intro/recap button now works offline for ANY episode of a series, not just one that was played while online** (issue #75): while online, the player now prefetches the skip timestamps of the other episodes in the same folder (one season at a time, skipping anything already cached), so going offline and playing Episode 2 shows the pill the same way Episode 1 did. A new community source (api.introdb.app, whose reads are not rate-limited) is asked first, alongside the existing ones, and the results are merged per segment kind.
