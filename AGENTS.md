@@ -4939,8 +4939,13 @@ Full research vs **Infuse 8.5, nPlayer Plus, VLC 3.7/4.0, Outplayer, VidHub, Sen
 
 ## Repository / Git
 
-- Remote: `https://github.com/mangeshghodke/DreamPlayer.git`
-- Branch: `main`
+- Remote: `https://github.com/mangeshghodke/DreamPlayer.git` (also fetches the
+  `jtt007` fork as remote `jtt007` for contributor PRs)
+- **Branch flow (user decision 2026-12-07): every commit lands on
+  `dev-testing` and is pushed to `origin/dev-testing` immediately - work is
+  never parked on `main`.** `main` is only advanced (local reset + push) after
+  on-device verification, which is also when the GitHub Pages site updates
+  (Pages serves `main:/docs`).
 - Never commit secrets.
 
 ## Commands
