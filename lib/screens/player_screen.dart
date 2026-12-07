@@ -104,6 +104,7 @@ import '../utils/audio_format_info.dart';
 import '../services/lrclib_client.dart';
 import '../utils/lrc_lyrics.dart';
 import '../utils/media_extensions.dart';
+import '../utils/screen_flip.dart';
 import '../utils/playback_stats.dart';
 import '../utils/remote_head_fetch.dart';
 import '../utils/audio_head_parse.dart';
@@ -449,6 +450,10 @@ class _PlayerScreenState extends State<PlayerScreen>
   TrackPreference? _pendingSeriesSubtitlePref;
   bool _seriesAudioRestoreTried = false;
   bool _seriesSubtitleRestoreTried = false;
+
+  /// Session-only screen flip (mirror the video surface - a TV mounted upside
+  /// down, a projector behind glass, a mirrored feed). Quick win #15.
+  ScreenFlip _screenFlip = ScreenFlip.off;
 
   /// One-shot latch so we pin the container-default audio track once per
   /// MPV open (tracks can re-fire after sub-add / reload).
@@ -8124,6 +8129,7 @@ if (mounted) setState(_applySwipeValue);
     const speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
     const fitOrder = VideoFitMode.values;
     bool expandAspect = false;
+    bool expandFlip = false;
     bool expandSpeed = false;
     bool expandRepeat = false;
     bool expandSleep = false;
@@ -8216,6 +8222,35 @@ if (mounted) setState(_applySwipeValue);
                                 if (_fitMode != mode) {
                                   _applyFitMode(mode);
                                 }
+                                setSheet(() {});
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  const Divider(color: Colors.white12, height: 1),
+                  // Screen flip dropdown (mirror the video surface) - quick win #15
+                  _tvListTile(
+                    leading: const Icon(Icons.flip, color: Colors.white70),
+                    title: Text('Screen flip', style: TextStyle(color: Colors.white)),
+                    subtitle: Text(_screenFlip.label, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                    trailing: Icon(expandFlip ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
+                    onTap: () => setSheet(() => expandFlip = !expandFlip),
+                  ),
+                  if (expandFlip)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Column(
+                        children: [
+                          for (final flip in ScreenFlip.values)
+                            _tvListTile(
+                              leading: Icon(
+                                _screenFlip == flip ? Icons.radio_button_checked : Icons.radio_button_off,
+                                color: _screenFlip == flip ? Colors.white : Colors.white54,
+                              ),
+                              title: Text(flip.label, style: TextStyle(color: Colors.white)),
+                              onTap: () {
+                                setState(() => _screenFlip = flip);
                                 setSheet(() {});
                               },
                             ),
@@ -10391,18 +10426,30 @@ if (mounted) setState(_applySwipeValue);
                       aspectRatio: _mpvAspect!,
                       child: Transform.scale(
                         scale: _mpvZoomScale,
-                        child: MpvSurfaceView(controller: _mpvSurface!),
+                        child: Transform.scale(
+                          scaleX: flipScaleX(_screenFlip),
+                          scaleY: flipScaleY(_screenFlip),
+                          child: MpvSurfaceView(controller: _mpvSurface!),
+                        ),
                       ),
                     ),
                   )
                 : Transform.scale(
                     scale: _mpvZoomScale,
-                    child: MpvSurfaceView(controller: _mpvSurface!),
+                    child: Transform.scale(
+                      scaleX: flipScaleX(_screenFlip),
+                      scaleY: flipScaleY(_screenFlip),
+                      child: MpvSurfaceView(controller: _mpvSurface!),
+                    ),
                   ))
             : _exo != null && _error == null
-                ? ExoPlayerView(
-                    controller: _exo! as ExoPlayerController,
-                    fitMode: _fitMode,
+                ? Transform.scale(
+                    scaleX: flipScaleX(_screenFlip),
+                    scaleY: flipScaleY(_screenFlip),
+                    child: ExoPlayerView(
+                      controller: _exo! as ExoPlayerController,
+                      fitMode: _fitMode,
+                    ),
                   )
                 : Container(
                     decoration: BoxDecoration(
