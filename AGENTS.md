@@ -31,8 +31,8 @@ A video player app supporting:
   work (offline pill for any episode, no more false negatives, the api.introdb.app
   source) lives in `## 0.6.0` in CHANGELOG.md, NOT in the already-published
   0.5.9. `pubspec.yaml` is `0.6.0+17` and the hand-pinned Android `versionCode`
-  is 55 (must stay above v0.5.9's 54). A release is not tagged yet - the
-  dev-testing branch carries the work for on-device verification first.
+  is 55 (must stay above v0.5.9's 54). A release is not tagged yet - the work
+  sits on `main` for on-device verification first.
 - **TestFlight build 14 (0.5.8+14) live (2026-11-21, CI run 44881119856, "UPLOAD SUCCEEDED")**, then build 15 (0.5.8+15, run 45117713882) adds audio file playback. Carries Phase 2 #9 extras + #10 hide spoilers, with Chromecast REMOVED (user decision 2026-11-21, commit 8de0399 deleted all Cast code/Podfile/pbxproj/CI-pod-step). Build 13 (0.5.8+13, run 44577626648) was the last build with Cast.
 - **Competitor-gap Phase 2 - #9 extras DONE (2026-11-19)**: TMDB "Behind the
   Scenes"/"Featurette"/"Clip"/"Bloopers" videos render in an Extras card on
@@ -2603,7 +2603,7 @@ Run DreamPlayer on an Android TV box/panel as a real 10-foot app. **Status: Phas
 
 **Architecture decision (2026-08): ONE player path everywhere - the in-app hybrid-composition platform view.** A dedicated `TVPlayerActivity` (a second FlutterActivity re-parenting the first activity's FlutterView over a bare native PlayerView in a transparent window) was built, then **fully removed**: it caused the blank-flash / greyed-out-controls issues (the dual-activity overlay stack flips surface generations on decoder format change). TV now plays through the exact same `ExoPlayerController` / `ExoPlayerView.kt` hybrid-composition platform view the phone uses (a real SurfaceView composited device-side - true DV/HDR to the panel, verified `BT2020_ITU_PQ` on the OnePlus). Deleted: `TVPlayerActivity.kt`, `lib/services/tv_player.dart` (`TvPlayerController` + `tvInitialVideo`), the `dreamplayer/tvplayer`-family channels, the `TVPlayerTheme`, the `getRenderMode()` override in MainActivity (reverted to the stock surface default), the `isTvBox` handoff in `ExoPlayerView.open`, and the `tvFinished` event. `isTvBox`/`isTv` stays (TV UI detection for `isTvMode()`); the player screen's `_isTv` UI (D-pad focus, controls, fullscreen hidden) is untouched. The Fire-TV DV→HEVC `mediaCodecSelector` forcing was also removed - the stick's native `OMX.MTK.VIDEO.DECODER.DVHE.STH` DV decoder is used directly (like Just Player), with the non-Fire-TV DV-decoder-first + HEVC-fallback rule kept for DV-less hardware.
 
-**Native playback Activity prototype for low-RAM TVs (2026-12-02, Sony BRAVIA VH22, planned on `dev-testing`).** Measured on the BRAVIA (2 GB RAM, 192 MB app heap): our Flutter build sits at ~400 MB RSS and gets SIGKILLed by `lowmemorykiller` when system free RAM drops below ~50 MB (kill line: `Kill 'com.dreamplayer.app' ... to free 578008kB rss`). A pure native player (Nova Video Player) stays at ~150-250 MB RSS and never gets killed. The breakdown from `dumpsys meminfo`: code 62-134 MB (libflutter.so 12 MB, libapp.so 17 MB, libmpv.so 29 MB in debug, dex), **unknown/Flutter-engine ~166 MB** (Dart VM heap + Skia + GPU buffers for the two SurfaceViews), Java heap 7-96 MB, native heap 26-57 MB, plus the 4K DV decoder's 100-200 MB (same in any player). A native playback Activity removes the Dart VM heap (~80-100 MB), Skia GPU buffers (~30-50 MB), libflutter.so (12 MB), the hybrid-composition double surface (~20-40 MB) and the widget tree (~10-20 MB) - est. 150-250 MB total RSS. **Prototype plan (NOT started - write it on `dev-testing` only):**
+**Native playback Activity prototype for low-RAM TVs (2026-12-02, Sony BRAVIA VH22, planned on `main`).** Measured on the BRAVIA (2 GB RAM, 192 MB app heap): our Flutter build sits at ~400 MB RSS and gets SIGKILLed by `lowmemorykiller` when system free RAM drops below ~50 MB (kill line: `Kill 'com.dreamplayer.app' ... to free 578008kB rss`). A pure native player (Nova Video Player) stays at ~150-250 MB RSS and never gets killed. The breakdown from `dumpsys meminfo`: code 62-134 MB (libflutter.so 12 MB, libapp.so 17 MB, libmpv.so 29 MB in debug, dex), **unknown/Flutter-engine ~166 MB** (Dart VM heap + Skia + GPU buffers for the two SurfaceViews), Java heap 7-96 MB, native heap 26-57 MB, plus the 4K DV decoder's 100-200 MB (same in any player). A native playback Activity removes the Dart VM heap (~80-100 MB), Skia GPU buffers (~30-50 MB), libflutter.so (12 MB), the hybrid-composition double surface (~20-40 MB) and the widget tree (~10-20 MB) - est. 150-250 MB total RSS. **Prototype plan (NOT started - write it on `main` only):**
 1. New `PlaybackActivity` (plain `Activity`, NOT a FlutterActivity, transparent window like Nova's `PlayerActivity`) declared in the manifest with `android:theme="@android:style/Theme.Translucent.NoTitleBar"` (or our own translucent theme) - it owns exactly ONE `PlayerView`/`SurfaceView` and nothing else.
 2. Launch contract: Flutter sends an Intent with `uri`, `title`, `startPositionMs`, `engine`, `headers`, `resumeKey`, `extras` (subtitles, audio track, chapters). No Flutter view is created in this activity - `setContentView` is only the native PlayerView + a minimal native control bar (play/pause, seek bar, back). D-pad handled natively via `onKeyDown`.
 3. Back/`KEYCODE_BACK` and playback-ended both `finish()` with the final position in the result Intent; Flutter (`MainActivity.onActivityResult` or a small channel) writes the resume position and returns to the browser. The Flutter player screen is never mounted on low-RAM TVs - the details screen's Play button launches `PlaybackActivity` instead of pushing `PlayerScreen` when `isTvBox() && heap <= 256 MB` (gate via `Runtime.getRuntime().maxMemory()` read once in `MainActivity` and pushed over `dreamplayer/device`).
@@ -4941,11 +4941,10 @@ Full research vs **Infuse 8.5, nPlayer Plus, VLC 3.7/4.0, Outplayer, VidHub, Sen
 
 - Remote: `https://github.com/mangeshghodke/DreamPlayer.git` (also fetches the
   `jtt007` fork as remote `jtt007` for contributor PRs)
-- **Branch flow (user decision 2026-12-07): every commit lands on
-  `dev-testing` and is pushed to `origin/dev-testing` immediately - work is
-  never parked on `main`.** `main` is only advanced (local reset + push) after
-  on-device verification, which is also when the GitHub Pages site updates
-  (Pages serves `main:/docs`).
+- **Single branch (user decision 2026-12-07): `main` only - the `dev-testing`
+  branch was deleted. Every commit lands on `main` and pushes to `origin/main`
+  immediately, so GitHub activity and the Pages site (served from `main:/docs`)
+  stay current.** On-device verification happens on `main` builds.
 - Never commit secrets.
 
 ## Commands
