@@ -23,12 +23,17 @@ class TvTextField extends StatefulWidget {
     this.autofillHints,
     this.autocorrect = true,
     this.enableSuggestions = true,
+    this.maxLines = 1,
   });
 
   final TextEditingController controller;
   final InputDecoration decoration;
   final bool obscureText;
   final TextInputType? keyboardType;
+
+  /// When > 1 the field grows into a multi-line text area (used by the custom
+  /// headers field, quick win #23).
+  final int maxLines;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final bool autofocus;
@@ -146,6 +151,7 @@ class _TvTextFieldState extends State<TvTextField> {
       focusNode: _innerNode,
       obscureText: widget.obscureText,
       keyboardType: widget.keyboardType,
+      maxLines: widget.maxLines,
       onChanged: widget.onChanged,
       // Default submit behaviour on TV: move to the next field (textInputAction
       // next) or close the keyboard (done), unless the caller supplied one.

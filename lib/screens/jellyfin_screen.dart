@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
+import '../utils/http_header_list.dart';
+
 import '../models/video_item.dart';
 import '../services/browser_view_store.dart';
 import '../services/jellyfin_client.dart';
@@ -1042,6 +1044,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
   late final TextEditingController _altUrl;
   late final TextEditingController _username;
   late final TextEditingController _password;
+  late final TextEditingController _headers;
   late bool _allowSelfSigned;
   bool _testing = false;
   String? _resultMessage;
@@ -1058,6 +1061,9 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
     _altUrl = TextEditingController(text: s?.altUrl ?? '');
     _username = TextEditingController(text: s?.username ?? '');
     _password = TextEditingController(text: '');
+    _headers = TextEditingController(
+      text: s == null ? '' : formatHttpHeaderList(s.extraHeaders),
+    );
     _allowSelfSigned = s?.allowSelfSigned ?? false;
   }
 
@@ -1068,6 +1074,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
     _altUrl.dispose();
     _username.dispose();
     _password.dispose();
+    _headers.dispose();
     super.dispose();
   }
 
@@ -1134,6 +1141,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
       final info = await _client.testConnection(
         _url.text,
         allowSelfSigned: _allowSelfSigned,
+        extraHeaders: parseHttpHeaderList(_headers.text),
       );
       var server = JellyfinServer(
         name: _name.text.trim().isEmpty ? info.serverName : _name.text.trim(),
@@ -1142,6 +1150,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
         token: _existing?.token,
         userId: _existing?.userId,
         allowSelfSigned: _allowSelfSigned,
+        extraHeaders: parseHttpHeaderList(_headers.text),
         altUrl: JellyfinClient.normalizeUrl(_altUrl.text).isEmpty
             ? null
             : JellyfinClient.normalizeUrl(_altUrl.text),
@@ -1273,6 +1282,33 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       ),
                       value: _allowSelfSigned,
                       onChanged: (v) => setState(() => _allowSelfSigned = v),
+                    ),
+                    // Custom headers (quick win #23) - for Jellyfin behind a
+                    // reverse proxy or Cloudflare Zero Trust with its own auth.
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: ServerTextField(
+                        controller: _headers,
+                        decoration: serverFieldDecoration(
+                          context,
+                          label: 'Custom headers',
+                          hint: 'CF-Access-Client-Id: abc123\nCF-Access-Client-Secret: 456def',
+                          icon: Icons.shield_outlined,
+                          optional: true,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12, top: 4),
+                      child: Text(
+                        'One "Name: value" per line, sent on every request to '
+                        'this server. Leave empty unless you are behind a proxy '
+                        'or Zero Trust login.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                        ),
+                      ),
                     ),
                   ],
                 ),

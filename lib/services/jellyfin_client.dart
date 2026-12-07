@@ -22,6 +22,7 @@ class JellyfinServer {
     this.allowSelfSigned = false,
     this.autoDiscovered = false,
     this.altUrl,
+    this.extraHeaders = const {},
   });
 
   final String name;
@@ -42,6 +43,11 @@ class JellyfinServer {
 
   /// True when this came from mDNS discovery (not persisted).
   final bool autoDiscovered;
+
+  /// Extra headers sent on every request to this server (quick win #23), e.g.
+  /// `CF-Access-Client-Id` for Jellyfin behind Cloudflare Zero Trust or a
+  /// reverse proxy with its own token auth. Parsed from the server dialog.
+  final Map<String, String> extraHeaders;
 
   bool get isAuthenticated => token != null && token!.isNotEmpty && userId != null;
 
@@ -64,6 +70,7 @@ class JellyfinServer {
     bool? allowSelfSigned,
     bool? autoDiscovered,
     Object? altUrl = _unset,
+    Map<String, String>? extraHeaders,
   }) {
     return JellyfinServer(
       name: name ?? this.name,
@@ -74,6 +81,7 @@ class JellyfinServer {
       allowSelfSigned: allowSelfSigned ?? this.allowSelfSigned,
       autoDiscovered: autoDiscovered ?? this.autoDiscovered,
       altUrl: identical(altUrl, _unset) ? this.altUrl : altUrl as String?,
+      extraHeaders: extraHeaders ?? this.extraHeaders,
     );
   }
 
@@ -85,6 +93,7 @@ class JellyfinServer {
         'userId': userId,
         'allowSelfSigned': allowSelfSigned,
         'altUrl': altUrl,
+        'extraHeaders': extraHeaders,
       };
 
   factory JellyfinServer.fromJson(Map<String, dynamic> json) {
@@ -96,6 +105,10 @@ class JellyfinServer {
       userId: json['userId'] as String?,
       allowSelfSigned: (json['allowSelfSigned'] as bool?) ?? false,
       altUrl: json['altUrl'] as String?,
+      extraHeaders: (json['extraHeaders'] as Map?)?.map(
+            (k, v) => MapEntry(k.toString(), v.toString()),
+          ) ??
+          const {},
     );
   }
 }
@@ -582,6 +595,7 @@ class JellyfinClient {
     String url, {
     required bool allowSelfSigned,
     Map<String, String>? headers,
+    Map<String, String>? extraHeaders,
     int timeoutSeconds = 15,
   }) async {
     final client = _httpClient(allowSelfSigned: allowSelfSigned);
@@ -589,6 +603,9 @@ class JellyfinClient {
       final req = await client
           .getUrl(Uri.parse(url))
           .timeout(Duration(seconds: timeoutSeconds));
+      // Per-server custom headers go first, so the explicit per-call headers
+      // (auth, tokens) always win.
+      extraHeaders?.forEach((k, v) => req.headers.set(k, v));
       headers?.forEach((k, v) => req.headers.set(k, v));
       final res = await req.close().timeout(Duration(seconds: timeoutSeconds));
       final body = await res.transform(utf8.decoder).join();
@@ -616,12 +633,14 @@ class JellyfinClient {
     String url, {
     required bool allowSelfSigned,
     Map<String, String>? headers,
+    Map<String, String>? extraHeaders,
     int timeoutSeconds = 15,
   }) async {
     final decoded = await _getJsonRaw(
       url,
       allowSelfSigned: allowSelfSigned,
       headers: headers,
+      extraHeaders: extraHeaders,
       timeoutSeconds: timeoutSeconds,
     );
     return decoded as Map<String, dynamic>;
@@ -632,6 +651,7 @@ class JellyfinClient {
     required bool allowSelfSigned,
     Map<String, String>? headers,
     Map<String, dynamic>? body,
+    Map<String, String>? extraHeaders,
     int timeoutSeconds = 15,
   }) async {
     final client = _httpClient(allowSelfSigned: allowSelfSigned);
@@ -639,6 +659,9 @@ class JellyfinClient {
       final req = await client
           .postUrl(Uri.parse(url))
           .timeout(Duration(seconds: timeoutSeconds));
+      // Per-server custom headers go first, so the explicit per-call headers
+      // (auth, tokens) always win.
+      extraHeaders?.forEach((k, v) => req.headers.set(k, v));
       headers?.forEach((k, v) => req.headers.set(k, v));
       if (body != null) {
         req.headers.contentType = ContentType.json;
@@ -668,12 +691,13 @@ class JellyfinClient {
   }
 
   /// GET /System/Info/Public - works without authentication.
-  Future<JellyfinConnectionInfo> testConnection(String rawUrl, {bool allowSelfSigned = false}) async {
+  Future<JellyfinConnectionInfo> testConnection(String rawUrl, {bool allowSelfSigned = false, Map<String, String> extraHeaders = const {}}) async {
     final url = normalizeUrl(rawUrl);
     if (url.isEmpty) {
       throw const JellyfinException('Enter a server URL.');
     }
-    final json = await _getJson('$url/System/Info/Public', allowSelfSigned: allowSelfSigned);
+    final json = await _getJson('$url/System/Info/Public',
+        allowSelfSigned: allowSelfSigned, extraHeaders: extraHeaders);
     final serverName = json['ServerName'] as String? ?? json['LocalAddress'] as String? ?? url;
     return JellyfinConnectionInfo(
       serverName: serverName,
@@ -694,6 +718,7 @@ class JellyfinClient {
     final json = await _postJson(
       '${server.url}/Users/AuthenticateByName',
       allowSelfSigned: server.allowSelfSigned,
+      extraHeaders: server.extraHeaders,
       headers: {
         // Standard `Authorization: MediaBrowser ...` - supported by Jellyfin
         // core since **10.8**, so one code path covers every version.
@@ -741,6 +766,7 @@ class JellyfinClient {
     final json = await _getJson(
       '${server.url}/Users/$userId/Views?ApiKey=${server.token}',
       allowSelfSigned: server.allowSelfSigned,
+      extraHeaders: server.extraHeaders,
     );
     return _itemsFromJson(json);
   }
@@ -757,7 +783,9 @@ class JellyfinClient {
             'MediaSources,Width,Height,IndexNumber,ParentIndexNumber,Chapters',
       },
     );
-    final json = await _getJson(uri.toString(), allowSelfSigned: server.allowSelfSigned);
+    final json = await _getJson(uri.toString(),
+          allowSelfSigned: server.allowSelfSigned,
+          extraHeaders: server.extraHeaders);
     return _itemsFromJson(json);
   }
 
@@ -771,7 +799,9 @@ class JellyfinClient {
         'Fields': 'MediaSources,Width,Height,Chapters',
       },
     );
-    final json = await _getJson(uri.toString(), allowSelfSigned: server.allowSelfSigned);
+    final json = await _getJson(uri.toString(),
+          allowSelfSigned: server.allowSelfSigned,
+          extraHeaders: server.extraHeaders);
     return JellyfinItem.fromJson(json);
   }
 
@@ -927,7 +957,9 @@ class JellyfinClient {
             'Overview,Genres,ProductionYear,CommunityRating,RunTimeTicks,OfficialRating',
       },
     );
-    final json = await _getJson(uri.toString(), allowSelfSigned: server.allowSelfSigned);
+    final json = await _getJson(uri.toString(),
+          allowSelfSigned: server.allowSelfSigned,
+          extraHeaders: server.extraHeaders);
     return JellyfinItemInfo.fromApi(
       json,
       serverUrl: server.url,
@@ -951,6 +983,7 @@ class JellyfinClient {
       final decoded = await _getJsonRaw(
         uri.toString(),
         allowSelfSigned: server.allowSelfSigned,
+        extraHeaders: server.extraHeaders,
       );
       if (decoded is List) {
         return decoded.whereType<Map<String, dynamic>>().toList();
@@ -1150,6 +1183,7 @@ class JellyfinClient {
     String url, {
     required bool allowSelfSigned,
     Map<String, String>? headers,
+    Map<String, String>? extraHeaders,
     int timeoutSeconds = 10,
   }) async {
     final client = _httpClient(allowSelfSigned: allowSelfSigned);
@@ -1157,6 +1191,7 @@ class JellyfinClient {
       final req = await client
           .deleteUrl(Uri.parse(url))
           .timeout(Duration(seconds: timeoutSeconds));
+      extraHeaders?.forEach((k, v) => req.headers.set(k, v));
       headers?.forEach((k, v) => req.headers.set(k, v));
       final res = await req.close().timeout(Duration(seconds: timeoutSeconds));
       await res.drain<void>();
@@ -1190,6 +1225,7 @@ class JellyfinClient {
         '${server.url}/Sessions/Capabilities/Full?ApiKey=${server.token}',
         allowSelfSigned: server.allowSelfSigned,
         headers: {'X-Emby-Authorization': await _authHeaderFor(server)},
+        extraHeaders: server.extraHeaders,
         body: {
           'PlayableMediaTypes': ['Video', 'Audio'],
           'SupportsMediaControl': true,
@@ -1216,6 +1252,7 @@ class JellyfinClient {
         '${server.url}/Sessions/Playing?ApiKey=${server.token}',
         allowSelfSigned: server.allowSelfSigned,
         headers: {'X-Emby-Authorization': await _authHeaderFor(server)},
+        extraHeaders: server.extraHeaders,
         body: {
           'ItemId': itemId,
           'MediaSourceId': itemId,
@@ -1243,6 +1280,7 @@ class JellyfinClient {
         '${server.url}/Sessions/Playing/Progress?ApiKey=${server.token}',
         allowSelfSigned: server.allowSelfSigned,
         headers: {'X-Emby-Authorization': await _authHeaderFor(server)},
+        extraHeaders: server.extraHeaders,
         body: {
           'ItemId': itemId,
           'PlaySessionId': _activePlaySessionId,
@@ -1268,6 +1306,7 @@ class JellyfinClient {
           '${server.url}/Sessions/Playing/Stopped?ApiKey=${server.token}',
           allowSelfSigned: server.allowSelfSigned,
           headers: {'X-Emby-Authorization': await _authHeaderFor(server)},
+        extraHeaders: server.extraHeaders,
           body: {
             'ItemId': itemId,
             'PlaySessionId': sessionId,
@@ -1294,7 +1333,9 @@ class JellyfinClient {
         await _postJson(url,
             allowSelfSigned: server.allowSelfSigned, timeoutSeconds: 8);
       } else {
-        await _deleteJson(url, allowSelfSigned: server.allowSelfSigned);
+        await _deleteJson(url,
+          allowSelfSigned: server.allowSelfSigned,
+          extraHeaders: server.extraHeaders);
       }
     } catch (_) {}
   }

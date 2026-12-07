@@ -127,12 +127,17 @@ class ServerTextField extends StatelessWidget {
     this.autofillHints,
     this.autocorrect = true,
     this.enableSuggestions = true,
+    this.maxLines = 1,
   });
 
   final TextEditingController controller;
   final InputDecoration decoration;
   final bool obscureText;
   final TextInputType? keyboardType;
+
+  /// When > 1 the field grows into a multi-line text area (used by the custom
+  /// headers field, quick win #23).
+  final int maxLines;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final bool autofocus;
@@ -156,6 +161,7 @@ class ServerTextField extends StatelessWidget {
         autofillHints: autofillHints,
         autocorrect: autocorrect,
         enableSuggestions: enableSuggestions,
+        maxLines: maxLines,
       );
     }
     return TextField(
@@ -170,6 +176,7 @@ class ServerTextField extends StatelessWidget {
       autofillHints: autofillHints,
       autocorrect: autocorrect,
       enableSuggestions: enableSuggestions,
+      maxLines: maxLines,
     );
   }
 }
