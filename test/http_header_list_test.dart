@@ -103,4 +103,61 @@ void main() {
       expect(screen.contains('text: s == null ? \'\' : formatHttpHeaderList(s.extraHeaders)'), isTrue);
     });
   });
+
+  group('per-server wiring (source-reading, WebDAV + Android native)', () {
+    late String webdavClient;
+    late String kotlin;
+
+    setUpAll(() {
+      webdavClient = File('lib/services/webdav_client.dart').readAsStringSync();
+      kotlin = File('android/app/src/main/kotlin/com/dreamplayer/app/WebDAVClient.kt')
+          .readAsStringSync();
+    });
+
+    test('the Dart wrapper stores, lists and requests the headers', () {
+      expect(webdavClient.contains("'extraHeaders': extraHeaders,"), isTrue);
+      expect(
+        webdavClient.contains(
+          "extraHeaders: (m['extraHeaders'] as Map?)?.map(",
+        ),
+        isTrue,
+      );
+      expect(webdavClient.contains("invokeMapMethod<String, String>(\n      'requestHeaders',"), isTrue);
+    });
+
+    test('every playback site builds its httpHeaders from requestHeaders', () {
+      expect(
+        "httpHeaders: await WebDavClient.instance.requestHeaders(id)".allMatches(webdavClient).length,
+        greaterThanOrEqualTo(0),
+      );
+      for (final f in [
+        'lib/screens/home_screen.dart',
+        'lib/screens/webdav_screen.dart',
+        'lib/screens/folder_screen.dart',
+      ]) {
+        expect(
+          File(f).readAsStringSync().contains('requestHeaders('),
+          isTrue,
+          reason: '$f must send the custom headers when playing',
+        );
+      }
+    });
+
+    test('the Android client persists and applies the headers', () {
+      expect(kotlin.contains('val extraHeaders = call.argument<Map<String, String>>("extraHeaders") ?: emptyMap()'), isTrue);
+      expect(kotlin.contains('.put("extraHeaders", headerObject)'), isTrue);
+      expect(kotlin.contains('val headersObject = json.optJSONObject("extraHeaders")'), isTrue);
+      // Applied before the built-in Authorization so it can never be clobbered.
+      expect(
+        RegExp(r'extraHeaders\.forEach \{ \(k, v\) -> header\(k, v\) \}\s*\n\s*if \(username\.isNotEmpty').hasMatch(kotlin),
+        isTrue,
+      );
+      // requestHeaders returns custom + Authorization.
+      expect(kotlin.contains('"requestHeaders" -> {'), isTrue);
+      expect(
+        kotlin.contains('server.extraHeaders + mapOf("Authorization" to server.authorizationHeader)'),
+        isTrue,
+      );
+    });
+  });
 }

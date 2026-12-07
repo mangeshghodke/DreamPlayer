@@ -1633,12 +1633,6 @@ class _HomeScreenState extends State<HomeScreen>
         }
       }
       if (server == null) return video;
-      var auth = '';
-      try {
-        auth = await WebDavClient.instance.authorizationHeader(id);
-      } on PlatformException {
-        auth = '';
-      }
       final path = rest.substring(id.length);
       final base = server.url.replaceAll(RegExp(r'/+$'), '');
       return VideoItem(
@@ -1648,7 +1642,7 @@ class _HomeScreenState extends State<HomeScreen>
         resumeKey: key,
         duration: video.duration,
         sizeBytes: video.sizeBytes,
-        httpHeaders: auth.isEmpty ? const {} : {'Authorization': auth},
+        httpHeaders: await WebDavClient.instance.requestHeaders(id),
         allowSelfSigned: server.allowSelfSigned,
         videoCodec: video.videoCodec,
         audioCodec: video.audioCodec,

@@ -14,6 +14,7 @@ class WebDavServer {
     required this.username,
     required this.hasPassword,
     this.allowSelfSigned = false,
+    this.extraHeaders = const {},
   });
 
   final String id;
@@ -27,6 +28,9 @@ class WebDavServer {
   /// Trusts any certificate on this server (self-signed). Applied to both
   /// browsing and playback.
   final bool allowSelfSigned;
+
+  /// Extra headers sent with every request to this server (quick win #23).
+  final Map<String, String> extraHeaders;
 
   String get subtitle {
     final auth = username.isEmpty ? 'No login' : username;
@@ -42,6 +46,7 @@ class WebDavServer {
       username: username,
       hasPassword: hasPassword,
       allowSelfSigned: allowSelfSigned,
+      extraHeaders: extraHeaders,
     );
   }
 
@@ -53,6 +58,10 @@ class WebDavServer {
       username: (m['username'] as String?) ?? '',
       hasPassword: (m['hasPassword'] as bool?) ?? false,
       allowSelfSigned: (m['allowSelfSigned'] as bool?) ?? false,
+      extraHeaders: (m['extraHeaders'] as Map?)?.map(
+            (k, v) => MapEntry(k.toString(), v.toString()),
+          ) ??
+          const {},
     );
   }
 }
@@ -108,6 +117,7 @@ class WebDavClient {
     String username = '',
     String password = '',
     bool allowSelfSigned = false,
+    Map<String, String> extraHeaders = const {},
   }) async {
     final result = await _channel.invokeMethod<dynamic>('saveServer', {
       if (id != null && id.isNotEmpty) 'id': id,
@@ -116,6 +126,7 @@ class WebDavClient {
       'username': username,
       'password': password,
       'allowSelfSigned': allowSelfSigned,
+      'extraHeaders': extraHeaders,
     });
     return WebDavServer.fromMap((result as Map<dynamic, dynamic>?) ?? const {});
   }
@@ -140,6 +151,7 @@ class WebDavClient {
     String username = '',
     String password = '',
     bool allowSelfSigned = false,
+    Map<String, String> extraHeaders = const {},
   }) async {
     final result = await _channel.invokeMapMethod<String, dynamic>(
       'testConnection',
@@ -148,6 +160,7 @@ class WebDavClient {
         'username': username,
         'password': password,
         'allowSelfSigned': allowSelfSigned,
+        'extraHeaders': extraHeaders,
       },
     );
     return (
@@ -215,6 +228,17 @@ class WebDavClient {
       throw PlatformException(code: 'authorizationHeader', message: 'No auth header');
     }
     return result;
+  }
+
+  /// Full request header map for [serverId]: the server's custom headers
+  /// (quick win #23) then the `Authorization` header for its saved
+  /// credentials. Used to build the HTTP headers passed to the player.
+  Future<Map<String, String>> requestHeaders(String serverId) async {
+    final result = await _channel.invokeMapMethod<String, String>(
+      'requestHeaders',
+      {'id': serverId},
+    );
+    return result ?? const {};
   }
 
   /// Performs a GET on [url] and returns the body bytes on HTTP 200, or null

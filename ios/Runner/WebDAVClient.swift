@@ -89,7 +89,8 @@ final class WebDAVClient: NSObject {
                 url: args?["url"] as? String ?? "",
                 username: args?["username"] as? String ?? "",
                 password: args?["password"] as? String ?? "",
-                allowSelfSigned: args?["allowSelfSigned"] as? Bool ?? false
+                allowSelfSigned: args?["allowSelfSigned"] as? Bool ?? false,
+                extraHeaders: args?["extraHeaders"] as? [String: String] ?? [:]
             ))
         case "listServers":
             result(listServers())
@@ -101,8 +102,9 @@ final class WebDAVClient: NSObject {
             let username = args?["username"] as? String ?? ""
             let password = args?["password"] as? String ?? ""
             let allowSelfSigned = args?["allowSelfSigned"] as? Bool ?? false
+            let extraHeaders = args?["extraHeaders"] as? [String: String] ?? [:]
             Task.detached { [weak self] in
-                let r = await self?.testConnection(url: url, username: username, password: password, allowSelfSigned: allowSelfSigned)
+                let r = await self?.testConnection(url: url, username: username, password: password, allowSelfSigned: allowSelfSigned, extraHeaders: extraHeaders)
                     ?? ["ok": false, "error": "Connection failed"]
                 self?.respond(result, r)
             }
@@ -127,6 +129,14 @@ final class WebDAVClient: NSObject {
             } else {
                 result(FlutterError(code: "bad_args", message: "WebDAV server not found", details: nil))
             }
+        case "requestHeaders":
+            // Full request headers: custom headers first (quick win #23), then
+            // Authorization. Used by Dart to build the player's httpHeaders.
+            if let id = args?["id"] as? String, let server = serverById(id) {
+                result(server.requestHeaders)
+            } else {
+                result(FlutterError(code: "bad_args", message: "WebDAV server not found", details: nil))
+            }
         case "fetchUrl":
             // Authenticated GET returning body bytes on HTTP 200 (nil otherwise).
             // Used to probe + download sidecar subtitle URLs, mirroring the
@@ -139,8 +149,16 @@ final class WebDAVClient: NSObject {
                 return
             }
             let server = (args?["id"] as? String).flatMap { serverById($0) }
-            let headers = (args?["headers"] as? [String: String]) ?? [:]
+            let headersArg = (args?["headers"] as? [String: String]) ?? [:]
             let allowSelfSigned = (args?["allowSelfSigned"] as? Bool) ?? false
+            // A saved server's custom headers ride along (quick win #23); the
+            // server's own Authorization is set inside fetch().
+            let headers: [String: String]
+            if let server {
+                headers = headersArg.merging(server.extraHeaders) { current, _ in current }
+            } else {
+                headers = headersArg
+            }
             Task.detached { [weak self] in
                 guard let self else { return }
                 do {
@@ -200,10 +218,35 @@ final class WebDAVClient: NSObject {
         let username: String
         let password: String
         let allowSelfSigned: Bool
+        /// Extra headers sent with every request to this server (quick win #23).
+        let extraHeaders: [String: String]
+
+        init(
+            id: String,
+            name: String,
+            url: String,
+            username: String,
+            password: String,
+            allowSelfSigned: Bool,
+            extraHeaders: [String: String] = [:]
+        ) {
+            self.id = id
+            self.name = name
+            self.url = url
+            self.username = username
+            self.password = password
+            self.allowSelfSigned = allowSelfSigned
+            self.extraHeaders = extraHeaders
+        }
 
         var authorizationHeader: String {
             let raw = "\(username):\(password)"
             return "Basic \(Data(raw.utf8).base64EncodedString())"
+        }
+
+        /// Custom headers first, then Authorization (quick win #23).
+        var requestHeaders: [String: String] {
+            extraHeaders.merging(["Authorization": authorizationHeader]) { current, _ in current }
         }
 
         func toMap() -> [String: Any] {
@@ -214,6 +257,7 @@ final class WebDAVClient: NSObject {
                 "username": username,
                 "hasPassword": !password.isEmpty,
                 "allowSelfSigned": allowSelfSigned,
+                "extraHeaders": extraHeaders,
             ]
         }
     }
@@ -232,16 +276,24 @@ final class WebDAVClient: NSObject {
         url: String,
         username: String,
         password: String,
-        allowSelfSigned: Bool
+        allowSelfSigned: Bool,
+        extraHeaders: [String: String] = [:]
     ) -> [String: Any] {
         let serverId = id ?? UUID().uuidString
         let cleanUrl = url.trimmingCharacters(in: .whitespacesAndNewlines).trimTrailingSlash
+        var cleaned: [String: String] = [:]
+        for (k, v) in extraHeaders {
+            let key = k.trimmingCharacters(in: .whitespacesAndNewlines)
+            let value = v.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !key.isEmpty && !value.isEmpty { cleaned[key] = value }
+        }
         var servers = loadServersMeta()
         servers[serverId] = [
             "name": name,
             "url": cleanUrl,
             "username": username,
             "allowSelfSigned": allowSelfSigned,
+            "extraHeaders": cleaned,
         ]
         saveServersMeta(servers)
         if !password.isEmpty {
@@ -260,7 +312,8 @@ final class WebDAVClient: NSObject {
             url: meta["url"] as? String ?? "",
             username: meta["username"] as? String ?? "",
             password: getPassword(id),
-            allowSelfSigned: meta["allowSelfSigned"] as? Bool ?? false
+            allowSelfSigned: meta["allowSelfSigned"] as? Bool ?? false,
+            extraHeaders: meta["extraHeaders"] as? [String: String] ?? [:]
         )
     }
 
@@ -325,7 +378,8 @@ final class WebDAVClient: NSObject {
         url: String,
         username: String,
         password: String,
-        allowSelfSigned: Bool
+        allowSelfSigned: Bool,
+        extraHeaders: [String: String] = [:]
     ) async -> [String: Any] {
         let clean = url.trimmingCharacters(in: .whitespacesAndNewlines).trimTrailingSlash
         guard !clean.isEmpty else { return ["ok": false, "error": "URL is required"] }
@@ -333,7 +387,7 @@ final class WebDAVClient: NSObject {
         do {
             let (_, response) = try await webdavRequest(
                 url: probe, username: username, password: password,
-                depth: 0, allowSelfSigned: allowSelfSigned
+                depth: 0, allowSelfSigned: allowSelfSigned, extraHeaders: extraHeaders
             )
             let code = response.statusCode
             // 207 (Multi-Status) is the success code for PROPFIND.
@@ -362,7 +416,8 @@ final class WebDAVClient: NSObject {
         let requestUrl = root ? base + "/" : (base + path).trimTrailingSlash + "/"
         let (data, response) = try await webdavRequest(
             url: requestUrl, username: server.username, password: server.password,
-            depth: 1, allowSelfSigned: server.allowSelfSigned
+            depth: 1, allowSelfSigned: server.allowSelfSigned,
+            extraHeaders: server.extraHeaders
         )
         let code = response.statusCode
         guard code == 207 || code == 200 else { throw WebDAVError(message: "HTTP \(code)") }
@@ -379,13 +434,19 @@ final class WebDAVClient: NSObject {
         password: String,
         depth: Int = 1,
         allowSelfSigned: Bool,
-        method: String = "PROPFIND"
+        method: String = "PROPFIND",
+        extraHeaders: [String: String] = [:]
     ) async throws -> (Data, HTTPURLResponse) {
         guard let url = URL(string: url) else { throw URLError(.badURL) }
         var request = URLRequest(url: url)
         request.httpMethod = method
         if method == "PROPFIND" {
             request.setValue("\(depth)", forHTTPHeaderField: "Depth")
+        }
+        // Per-server custom headers go first (quick win #23), so the built-in
+        // Authorization can not be clobbered by them.
+        for (k, v) in extraHeaders {
+            request.setValue(v, forHTTPHeaderField: k)
         }
         if !username.isEmpty || !password.isEmpty {
             let raw = "\(username):\(password)"

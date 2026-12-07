@@ -131,7 +131,8 @@ class WebDAVClient(private val context: Context) {
                     val username = call.argument<String>("username") ?: ""
                     val password = call.argument<String>("password") ?: ""
                     val allowSelfSigned = call.argument<Boolean>("allowSelfSigned") ?: false
-                    result.success(saveServer(id, name, url, username, password, allowSelfSigned))
+                    val extraHeaders = call.argument<Map<String, String>>("extraHeaders") ?: emptyMap()
+                    result.success(saveServer(id, name, url, username, password, allowSelfSigned, extraHeaders))
                 }
                 "listServers" -> result.success(listServers())
                 "deleteServer" -> {
@@ -147,8 +148,9 @@ class WebDAVClient(private val context: Context) {
                     val username = call.argument<String>("username") ?: ""
                     val password = call.argument<String>("password") ?: ""
                     val allowSelfSigned = call.argument<Boolean>("allowSelfSigned") ?: false
+                    val extraHeaders = call.argument<Map<String, String>>("extraHeaders") ?: emptyMap()
                     runAsync(result) {
-                        val r = testConnection(url, username, password, allowSelfSigned)
+                        val r = testConnection(url, username, password, allowSelfSigned, extraHeaders)
                         mapOf("ok" to r.ok, "error" to r.error)
                     }
                 }
@@ -158,7 +160,7 @@ class WebDAVClient(private val context: Context) {
                     runAsync(result) {
                         val server = id?.let { serverById(it) }
                             ?: throw RuntimeException("WebDAV server not found")
-                        listDirectory(server.url, server.username, server.password, path, server.allowSelfSigned)
+                        listDirectory(server.url, server.username, server.password, path, server.allowSelfSigned, server.extraHeaders)
                     }
                 }
                 "authorizationHeader" -> {
@@ -168,6 +170,17 @@ class WebDAVClient(private val context: Context) {
                         result.error("bad_args", "WebDAV server not found", null)
                     } else {
                         result.success(server.authorizationHeader)
+                    }
+                }
+                "requestHeaders" -> {
+                    // Full request headers for a saved server: the custom
+                    // headers first (quick win #23), then Authorization.
+                    val id = call.argument<String>("id")
+                    val server = id?.let { serverById(it) }
+                    if (server == null) {
+                        result.error("bad_args", "WebDAV server not found", null)
+                    } else {
+                        result.success(server.extraHeaders + mapOf("Authorization" to server.authorizationHeader))
                     }
                 }
                 "fetchUrl" -> {
@@ -191,7 +204,7 @@ class WebDAVClient(private val context: Context) {
                         fetchUrl(
                             url,
                             headers = if (server != null) {
-                                mapOf("Authorization" to server.authorizationHeader)
+                                server.extraHeaders + mapOf("Authorization" to server.authorizationHeader)
                             } else headersArg ?: emptyMap(),
                             selfSigned = if (server != null) server.allowSelfSigned else allowSelfSigned,
                         )
@@ -241,6 +254,7 @@ class WebDAVClient(private val context: Context) {
         val username: String,
         val password: String,
         val allowSelfSigned: Boolean = false,
+        val extraHeaders: Map<String, String> = emptyMap(),
     ) {
         val authorizationHeader: String
             get() {
@@ -256,6 +270,7 @@ class WebDAVClient(private val context: Context) {
             "username" to username,
             "hasPassword" to hasPassword,
             "allowSelfSigned" to allowSelfSigned,
+            "extraHeaders" to extraHeaders,
         )
     }
 
@@ -303,13 +318,19 @@ class WebDAVClient(private val context: Context) {
         username: String,
         password: String,
         allowSelfSigned: Boolean,
+        extraHeaders: Map<String, String> = emptyMap(),
     ): Map<String, Any?> {
         val serverId = id ?: UUID.randomUUID().toString()
+        val headerObject = JSONObject()
+        extraHeaders
+            .filter { it.key.isNotBlank() && it.value.isNotBlank() }
+            .forEach { (k, v) -> headerObject.put(k.trim(), v.trim()) }
         val server = JSONObject()
             .put("name", name)
             .put("url", url.trim().trimEnd('/'))
             .put("username", username)
             .put("allowSelfSigned", allowSelfSigned)
+            .put("extraHeaders", headerObject)
         serverPrefs().edit().putString(SERVER_KEY + serverId, server.toString()).apply()
         if (password.isNotEmpty()) {
             savePassword(serverId, password)
@@ -323,6 +344,12 @@ class WebDAVClient(private val context: Context) {
         val raw = serverPrefs().getString(SERVER_KEY + id, null) ?: return null
         return try {
             val json = JSONObject(raw)
+            val headersObject = json.optJSONObject("extraHeaders")
+            val headers = linkedMapOf<String, String>()
+            headersObject?.keys()?.forEach { key ->
+                val value = headersObject.optString(key, "")
+                if (key.isNotBlank() && value.isNotBlank()) headers[key.trim()] = value.trim()
+            }
             WebDAVServer(
                 id = id,
                 name = json.optString("name"),
@@ -330,6 +357,7 @@ class WebDAVClient(private val context: Context) {
                 username = json.optString("username"),
                 password = readPassword(id),
                 allowSelfSigned = json.optBoolean("allowSelfSigned", false),
+                extraHeaders = headers,
             )
         } catch (_: Exception) {
             null
@@ -373,6 +401,7 @@ class WebDAVClient(private val context: Context) {
         password: String,
         path: String,
         allowSelfSigned: Boolean,
+        extraHeaders: Map<String, String> = emptyMap(),
     ): List<Map<String, Any?>> {
         val key = cacheKey(baseUrl, path, allowSelfSigned)
         val now = System.currentTimeMillis()
@@ -391,7 +420,7 @@ class WebDAVClient(private val context: Context) {
         val requestUrl = if (root) "$base/" else "$base$path".let {
             if (it.endsWith("/")) it else "$it/"
         }
-        val xml = propfind(requestUrl, username, password, allowSelfSigned)
+        val xml = propfind(requestUrl, username, password, allowSelfSigned, extraHeaders)
         val entries = parseMultistatus(xml, baseUrl)
             .filter { it.path != "/" && it.path != path } // drop self
             .map { e ->
@@ -417,6 +446,7 @@ class WebDAVClient(private val context: Context) {
         username: String,
         password: String,
         allowSelfSigned: Boolean,
+        extraHeaders: Map<String, String> = emptyMap(),
     ): TestResult {
         val clean = url.trim().trimEnd('/')
         if (clean.isEmpty()) return TestResult(false, "URL is required")
@@ -425,13 +455,13 @@ class WebDAVClient(private val context: Context) {
         val probe = "$clean/"
         return try {
             val status = try {
-                val code = propfindCode(probe, username, password, allowSelfSigned)
+                val code = propfindCode(probe, username, password, allowSelfSigned, extraHeaders = extraHeaders)
                 // 207 (Multi-Status) is the success code for PROPFIND.
                 if (code == 207 || code == 200) null else "HTTP $code"
             } catch (e: java.io.FileNotFoundException) {
                 // PROPFIND on a bare host/port with no dav root -> 404; a GET
                 // probe distinguishes "server up but no dav here".
-                val code = getCode(probe, username, password, allowSelfSigned)
+                val code = getCode(probe, username, password, allowSelfSigned, extraHeaders = extraHeaders)
                 if (code in 200..399) null else "HTTP $code"
             }
             if (status == null) TestResult(true, null)
@@ -447,7 +477,8 @@ class WebDAVClient(private val context: Context) {
         password: String,
         allowSelfSigned: Boolean,
         depth: Int = 0,
-    ): Int = newCall(url, username, password, method = "PROPFIND", depth = depth, allowSelfSigned = allowSelfSigned)
+        extraHeaders: Map<String, String> = emptyMap(),
+    ): Int = newCall(url, username, password, method = "PROPFIND", depth = depth, allowSelfSigned = allowSelfSigned, extraHeaders = extraHeaders)
         .execute().use { it.code }
 
     private fun getCode(
@@ -455,7 +486,8 @@ class WebDAVClient(private val context: Context) {
         username: String,
         password: String,
         allowSelfSigned: Boolean,
-    ): Int = newCall(url, username, password, method = "GET", allowSelfSigned = allowSelfSigned)
+        extraHeaders: Map<String, String> = emptyMap(),
+    ): Int = newCall(url, username, password, method = "GET", allowSelfSigned = allowSelfSigned, extraHeaders = extraHeaders)
         .execute().use { it.code }
 
     /// GETs [url] (with the given [headers] / TLS policy) and returns the body
@@ -529,11 +561,15 @@ class WebDAVClient(private val context: Context) {
         allowSelfSigned: Boolean,
         depth: Int = 1,
         body: String? = null,
+        extraHeaders: Map<String, String> = emptyMap(),
     ): okhttp3.Call {
         val builder = Request.Builder()
             .url(url)
             .method(method, body?.toRequestBody("application/xml".toMediaType()))
             .apply {
+                // Per-server custom headers go first (quick win #23), so the
+                // built-in Authorization can not be clobbered by them.
+                extraHeaders.forEach { (k, v) -> header(k, v) }
                 if (username.isNotEmpty() || password.isNotEmpty()) {
                     header("Authorization", Credentials.basic(username, password))
                 }
@@ -550,9 +586,10 @@ class WebDAVClient(private val context: Context) {
         username: String,
         password: String,
         allowSelfSigned: Boolean,
+        extraHeaders: Map<String, String> = emptyMap(),
     ): String {
-        Log.d(TAG, "PROPFIND $url user=${username.ifEmpty { "<none>" }} selfSigned=$allowSelfSigned")
-        val response = newCall(url, username, password, method = "PROPFIND", depth = 1, allowSelfSigned = allowSelfSigned)
+        Log.d(TAG, "PROPFIND $url user=${username.ifEmpty { "<none>" }} selfSigned=$allowSelfSigned extraHeaders=${extraHeaders.size}")
+        val response = newCall(url, username, password, method = "PROPFIND", depth = 1, allowSelfSigned = allowSelfSigned, extraHeaders = extraHeaders)
             .execute()
         return try {
             val code = response.code

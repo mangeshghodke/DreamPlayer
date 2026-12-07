@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../utils/http_header_list.dart';
+
 import '../models/video_item.dart';
 import '../services/browser_view_store.dart';
 import '../services/folder_scanner.dart';
@@ -333,11 +335,11 @@ class _WebDavScreenState extends State<WebDavScreen> {
     final server = _browsing;
     if (server == null) return;
 
-    String authHeader;
+    Map<String, String> requestHeaders = const {};
     try {
-      authHeader = await _webdav.authorizationHeader(server.id);
+      requestHeaders = await _webdav.requestHeaders(server.id);
     } on PlatformException {
-      authHeader = '';
+      requestHeaders = const {};
     }
     if (!mounted) return;
 
@@ -354,8 +356,7 @@ class _WebDavScreenState extends State<WebDavScreen> {
       fetchTextAt: (ref) async => PlaylistResolver.decodeText(
           await _webdav.fetchUrl(serverId: server.id, url: ref)),
       play: (item) => PlaylistResolver.playResolved(context, item),
-      httpHeaders:
-          authHeader.isEmpty ? const {} : {'Authorization': authHeader},
+      httpHeaders: requestHeaders,
       allowSelfSigned: server.allowSelfSigned,
     )) {
       return;
@@ -375,9 +376,7 @@ class _WebDavScreenState extends State<WebDavScreen> {
             resumeKey: 'webdav_${server.id}${v.path}',
             duration: Duration.zero,
             sizeBytes: v.size,
-            httpHeaders: authHeader.isEmpty
-                ? const {}
-                : {'Authorization': authHeader},
+            httpHeaders: requestHeaders,
             allowSelfSigned: server.allowSelfSigned,
             webdavServerId: server.id,
             videoCodec: fi.videoCodec,
@@ -992,6 +991,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
   late final TextEditingController _username;
   late final TextEditingController _password;
   late final TextEditingController _alt;
+  late final TextEditingController _headers;
   late _WebDavProtocol _protocol;
   late bool _allowSelfSigned;
   bool _testing = false;
@@ -1008,6 +1008,9 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
     _username = TextEditingController(text: s?.username ?? '');
     _password = TextEditingController(text: '');
     _alt = TextEditingController(text: '');
+    _headers = TextEditingController(
+      text: s == null ? '' : formatHttpHeaderList(s.extraHeaders),
+    );
     _allowSelfSigned = s?.allowSelfSigned ?? false;
     if (s != null) {
       ServerAltStore.altFor('webdav', s.id).then((a) {
@@ -1045,6 +1048,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
     _username.dispose();
     _password.dispose();
     _alt.dispose();
+    _headers.dispose();
     super.dispose();
   }
 
@@ -1103,6 +1107,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
       username: _username.text.trim(),
       password: _password.text,
       allowSelfSigned: _allowSelfSigned,
+      extraHeaders: parseHttpHeaderList(_headers.text),
     );
     if (!mounted) return;
     setState(() {
@@ -1131,6 +1136,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
         username: _username.text.trim(),
         password: _password.text,
         allowSelfSigned: _allowSelfSigned,
+        extraHeaders: parseHttpHeaderList(_headers.text),
       );
       await ServerAltStore.setAlt('webdav', saved.id, _alt.text);
       widget.onSave?.call();
@@ -1311,6 +1317,36 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                         ),
                         value: _allowSelfSigned,
                         onChanged: (v) => setState(() => _allowSelfSigned = v),
+                      ),
+                      // Custom headers (quick win #23) - for WebDAV behind a
+                      // reverse proxy or Cloudflare Zero Trust with its own auth.
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: ServerTextField(
+                          controller: _headers,
+                          decoration: serverFieldDecoration(
+                            context,
+                            label: 'Custom headers',
+                            hint: 'CF-Access-Client-Id: abc123\nCF-Access-Client-Secret: 456def',
+                            icon: Icons.shield_outlined,
+                            optional: true,
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12, top: 4),
+                        child: Text(
+                          'One "Name: value" per line, sent on every request to '
+                          'this server. Leave empty unless you are behind a proxy '
+                          'or Zero Trust login.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.6),
+                          ),
+                        ),
                       ),
                   ],
                 ),

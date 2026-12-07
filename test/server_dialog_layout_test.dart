@@ -65,8 +65,9 @@ void main() {
     testWidgets('WebDAV add-server fields sized (${entry.key})',
         (tester) async {
       await openAddDialog(tester, entry.value, WebDavScreen());
-      // name, host, port, path, alternate URL, username, password.
-      expectAllFieldsSized(tester, 7);
+      // name, host, port, path, alternate URL, username, password, custom
+      // headers (quick win #23).
+      expectAllFieldsSized(tester, 8);
     });
   }
 }

@@ -1113,11 +1113,11 @@ class _FolderScreenState extends State<FolderScreen> {
           .firstWhere((s) => s.id == serverId,
               orElse: () => WebDavServer(
                   id: serverId, name: '', url: '', username: '', hasPassword: false));
-      var auth = '';
+      Map<String, String> requestHeaders = const {};
       try {
-        auth = await WebDavClient.instance.authorizationHeader(serverId);
+        requestHeaders = await WebDavClient.instance.requestHeaders(serverId);
       } on PlatformException {
-        auth = '';
+        requestHeaders = const {};
       }
       final base = server.url.replaceAll(RegExp(r'/+$'), '');
       String enc(String p) => p.split('/').map(Uri.encodeComponent).join('/');
@@ -1125,7 +1125,7 @@ class _FolderScreenState extends State<FolderScreen> {
       selfRef = '$base${enc(entry.path)}';
       baseForRelative = '$base${enc(PlaylistResolver.dirOf(entry.path))}/';
       resumeKeyPrefix = 'webdav_$serverId';
-      httpHeaders = auth.isEmpty ? const {} : {'Authorization': auth};
+      httpHeaders = requestHeaders;
       allowSelfSigned = server.allowSelfSigned;
       fetchTextAt = (ref) async => PlaylistResolver.decodeText(
           await WebDavClient.instance.fetchUrl(serverId: serverId, url: ref));
