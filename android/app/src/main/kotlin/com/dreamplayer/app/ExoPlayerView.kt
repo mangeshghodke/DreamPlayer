@@ -9,12 +9,17 @@ import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.PixelCopy
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
+import android.content.ContentValues
 import android.util.AttributeSet
 import android.util.Log
 import android.view.LayoutInflater
@@ -2044,6 +2049,8 @@ class ExoPlayerView(
                     emit()
                     result.success(null)
                 }
+                "captureFrame" -> captureFrame(result)
+                "saveFrame" -> saveFrame(call, result)
                 "setAc3VolumeConfig" -> {
                     Ac3Encoder.setVolumeConfig(
                         allDb = call.argument<Number>("allDb")?.toFloat() ?: 0f,
@@ -2673,6 +2680,102 @@ class ExoPlayerView(
         // Mirror the state into the MediaSession + notification so background
         // playback controls (lock screen / headset / notification) stay live.
         try { PlaybackManager.sync(activity) } catch (_: Exception) {}
+    }
+
+    /// Screenshot capture (quick win #16): PixelCopy of the video SurfaceView,
+    /// i.e. the frame as it is actually composited on screen. Answers PNG
+    /// bytes, or null when there is nothing to copy (the TextureView sink used
+    /// by the Hardware SDR tone-mapping setting has no SurfaceView) or the
+    /// copy failed - the Dart side turns null into an honest message.
+    /// MediaMetadataRetriever.getFrameAtTime is deliberately NOT used: for
+    /// DV/HDR content it returns black frames (the documented trap).
+    private fun captureFrame(result: MethodChannel.Result) {
+        val sv = playerView.videoSurfaceView as? android.view.SurfaceView
+        if (sv == null || sv.width <= 0 || sv.height <= 0) {
+            result.success(null)
+            return
+        }
+        val bitmap = Bitmap.createBitmap(sv.width, sv.height, Bitmap.Config.ARGB_8888)
+        PixelCopy.request(sv, bitmap, { copyResult ->
+            if (copyResult == PixelCopy.SUCCESS) {
+                val out = java.io.ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                bitmap.recycle()
+                result.success(out.toByteArray())
+            } else {
+                bitmap.recycle()
+                result.success(null)
+            }
+        }, Handler(Looper.getMainLooper()))
+    }
+
+    /// Saves a captured PNG (written by Dart into the cache dir) to the photo
+    /// library: Pictures/DreamPlayer via MediaStore (quick win #16). False on
+    /// a failure so the player sheet can say so.
+    private fun saveFrame(call: MethodCall, result: MethodChannel.Result) {
+        val path = call.argument<String>("path")
+        if (path.isNullOrEmpty()) {
+            result.error("bad_args", "Missing path", null)
+            return
+        }
+        val file = java.io.File(path)
+        if (!file.exists()) {
+            result.success(false)
+            return
+        }
+        val resolver = activity.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        }
+        val uri = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/DreamPlayer")
+                values.put(MediaStore.Images.Media.IS_PENDING, 1)
+                resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            } else {
+                val dir = java.io.File(
+                    Environment.getExternalStoragePublicDirectory(
+                        Environment.DIRECTORY_PICTURES
+                    ),
+                    "DreamPlayer",
+                )
+                if (!dir.exists() && !dir.mkdirs()) {
+                    result.success(false)
+                    return
+                }
+                values.put(
+                    MediaStore.Images.Media.DATA,
+                    java.io.File(dir, file.name).absolutePath,
+                )
+                resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            }
+        } catch (e: Exception) {
+            Log.w("ExoPlayerView", "saveFrame insert failed: ${e.message}")
+            result.success(false)
+            return
+        }
+        if (uri == null) {
+            result.success(false)
+            return
+        }
+        var ok = false
+        try {
+            resolver.openOutputStream(uri)?.use { out ->
+                file.inputStream().use { it.copyTo(out) }
+            }
+            ok = true
+        } catch (e: Exception) {
+            Log.w("ExoPlayerView", "saveFrame write failed: ${e.message}")
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } catch (_: Exception) {}
+        }
+        result.success(ok)
     }
 
     override fun getView(): View = playerView

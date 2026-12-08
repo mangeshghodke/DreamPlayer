@@ -563,6 +563,13 @@ abstract class PlaybackController {
   /// outline + cue delay).
   Future<void> setSubtitleStyle(SubtitleStyle style);
 
+  /// Screenshot capture (quick win #16): the currently displayed video frame
+  /// as PNG bytes, or null when the engine cannot capture it.
+  Future<Uint8List?> captureFrame();
+
+  /// Saves a captured PNG (a cache-dir [path]) to the photo library.
+  Future<bool> saveFrame(String path);
+
   Future<void> setSubtitles(bool on);
 
   Future<void> setFitMode(VideoFitMode mode);
@@ -812,6 +819,36 @@ class ExoPlayerController implements PlaybackController {
   @override
   Future<void> selectAudioTrack(int index) =>
       _send('setAudioTrack', {'index': index});
+
+  @override
+  Future<Uint8List?> captureFrame() async {
+    // No attached platform view (or a torn-down one mid-dispose) means there
+    // is no video surface to capture - null, never a throw.
+    final channel = _method;
+    if (channel == null) return null;
+    try {
+      final bytes = await channel.invokeMethod<Uint8List>('captureFrame');
+      if (bytes == null || bytes.isEmpty) return null;
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<bool> saveFrame(String path) async {
+    final channel = _method;
+    if (channel == null) return false;
+    try {
+      return await channel.invokeMethod<bool>(
+            'saveFrame',
+            {'path': path},
+          ) ==
+          true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   @override
   Future<void> setSubtitles(bool on) => _send('setSubtitles', {'on': on});
