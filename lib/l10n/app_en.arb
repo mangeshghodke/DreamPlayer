@@ -2392,7 +2392,7 @@
   "@playerScreenshotUnavailable": {
     "description": "shown when the engine cannot capture"
   },
-  "playerScreenshotFailed": "Could not save the screenshot.",
+  "playerScreenshotFailed": "Could not save or share the screenshot.",
   "@playerScreenshotFailed": {
     "description": "error line when the save fails"
   },

@@ -1815,7 +1815,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '无法在此播放路径上截图。截图需要视频画面，而当前不可捕获（画中画、“硬件 SDR 色调映射”设置使用的 TextureView，或 iPad 上的软件播放路径）。';
 
   @override
-  String get playerScreenshotFailed => '保存截图失败。';
+  String get playerScreenshotFailed => '保存或分享截图失败。';
 
   @override
   String get fileBrowserRename => '重命名';

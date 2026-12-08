@@ -130,7 +130,13 @@ class _ScreenshotSheetState extends State<ScreenshotSheet> {
                   onTap: () async {
                     final navigator = Navigator.of(context);
                     final ok = await widget.onShare();
-                    if (ok) navigator.pop();
+                    if (ok) {
+                      navigator.pop();
+                    } else if (mounted) {
+                      // Same failure line as Save - a dead-looking button is
+                      // worse than no button.
+                      setState(() => _failed = true);
+                    }
                   },
                 ),
               ],

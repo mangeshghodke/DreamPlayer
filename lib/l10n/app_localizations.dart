@@ -3533,7 +3533,7 @@ abstract class AppLocalizations {
   /// error line when the save fails
   ///
   /// In en, this message translates to:
-  /// **'Could not save the screenshot.'**
+  /// **'Could not save or share the screenshot.'**
   String get playerScreenshotFailed;
 
   /// selection menu item

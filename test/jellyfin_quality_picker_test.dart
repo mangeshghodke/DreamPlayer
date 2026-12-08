@@ -81,6 +81,23 @@ void main() {
         isTrue,
       );
     });
+
+    test('audio items never reach the tier sheet', () {
+      // Reviewer finding: the details screen used to gate on the server id
+      // alone, so a Jellyfin audio file long-press presented all four tiers
+      // and only failed after a pick. The media-type gate must precede the
+      // sheet (pin: the gate is inside _openQualitySheet, before the sheet).
+      final start = screen.indexOf('Future<void> _openQualitySheet()');
+      expect(start, greaterThan(0));
+      final body = screen.substring(start, start + 700);
+      expect(body, contains('isVideoQualityAvailable('));
+      expect(body, contains('mediaTypeForVideo(video)'));
+      // And it happens BEFORE the sheet is shown.
+      final gate = body.indexOf('mediaTypeForVideo(video)');
+      final sheet = body.indexOf('showModalBottomSheet<void>(');
+      expect(gate, greaterThan(0));
+      expect(gate, lessThan(sheet));
+    });
   });
 
   group('localization', () {

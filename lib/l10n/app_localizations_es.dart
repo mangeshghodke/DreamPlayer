@@ -1844,7 +1844,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playerScreenshotFailed =>
-      'No se pudo guardar la captura de pantalla.';
+      'No se pudo guardar ni compartir la captura de pantalla.';
 
   @override
   String get fileBrowserRename => 'Cambiar nombre';

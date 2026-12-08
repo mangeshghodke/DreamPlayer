@@ -384,22 +384,48 @@ class FileBrowser(private val activity: MainActivity) {
             result.error("bad_args", "Invalid name: $err", null)
             return
         }
-        if (!hasAllFilesAccess()) {
+        val isSafDocument = uri != null && uri.startsWith("content://")
+        // A granted content:// document only needs its own URI permission
+        // (like the delete path); All Files Access is for plain paths.
+        if (!isSafDocument && !hasAllFilesAccess()) {
             result.error("no_permission", "All Files Access is required to rename", null)
             return
         }
-        if (uri != null && uri.startsWith("content://")) {
-            val renamedUri = try {
-                DocumentsContract.renameDocument(
-                    activity.contentResolver,
-                    Uri.parse(uri),
-                    newName,
-                )
+        if (isSafDocument) {
+            // DocumentFile (already used for tree listing) owns the SAF
+            // plumbing: collision preflight via the parent's children, then
+            // renameTo, which calls DocumentsContract.renameDocument.
+            val doc = DocumentFile.fromSingleUri(activity, Uri.parse(uri))
+            if (doc == null || !doc.isFile) {
+                result.error("not_found", "That file no longer exists", null)
+                return
+            }
+            val parent = doc.parentFile
+            if (parent != null) {
+                val exists = try {
+                    parent.listFiles().any { it.name == newName }
+                } catch (e: Exception) {
+                    false // A provider that refuses the query still renames safely.
+                }
+                if (exists) {
+                    result.error("already_exists", "A file called $newName already exists here", null)
+                    return
+                }
+            }
+            val renamed = try {
+                doc.renameTo(newName) == true
             } catch (e: Exception) {
                 result.error("rename_failed", e.message ?: "Could not rename the file", null)
                 return
             }
-            result.success(renamedUri?.toString())
+            result.success(if (renamed) doc.uri.toString() else null)
+            return
+        }
+        // A tree bookmark whose backing volume is not a local path (cloud
+        // providers) cannot be acted on here - say so instead of claiming the
+        // file is gone.
+        if (path != null && path.startsWith("tree:") && localFileFor(path) == null) {
+            result.error("unsupported", "That folder is not stored locally - it cannot be renamed from here", null)
             return
         }
         val file = if (path != null) localFileFor(path) else null
@@ -436,11 +462,27 @@ class FileBrowser(private val activity: MainActivity) {
             result.error("bad_args", "Invalid name: $err", null)
             return
         }
-        if (!hasAllFilesAccess()) {
+        val isSafParent = parentUri != null && parentUri.startsWith("content://")
+        // A granted tree URI only needs its own permission (like delete);
+        // All Files Access is for plain paths.
+        if (!isSafParent && !hasAllFilesAccess()) {
             result.error("no_permission", "All Files Access is required to create a folder", null)
             return
         }
-        if (parentUri != null && parentUri.startsWith("content://")) {
+        if (isSafParent) {
+            // Preflight the sibling name: createDocument's collision behavior
+            // is provider-defined and may append a suffix instead of
+            // refusing - we refuse ourselves so nothing is silently renamed.
+            val parentDoc = DocumentFile.fromTreeUri(activity, Uri.parse(parentUri))
+            val exists = try {
+                parentDoc?.listFiles()?.any { it.name == name } == true
+            } catch (e: Exception) {
+                false
+            }
+            if (exists) {
+                result.error("already_exists", "A folder called $name already exists here", null)
+                return
+            }
             val created = try {
                 DocumentsContract.createDocument(
                     activity.contentResolver,

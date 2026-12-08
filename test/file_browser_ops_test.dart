@@ -45,11 +45,15 @@ void main() {
 
     test('createFolder uses mkdirs / createDocument', () {
       final start = kotlin.indexOf('private fun createFolder(');
+      final end = kotlin.indexOf('private fun moveSelection(');
       expect(start, greaterThan(0));
-      final body = kotlin.substring(start, start + 2600);
+      expect(end, greaterThan(start));
+      final body = kotlin.substring(start, end);
       expect(body, contains('mkdirs'));
       expect(body, contains('DocumentsContract.createDocument'));
       expect(body, contains('MIME_TYPE_DIR'));
+      // Provider-defined collision behavior must be preflighted too.
+      expect(body, contains('listFiles()?.any { it.name == name }'));
     });
 
     test('moveSelection guards the ancestor cycle and reports failures', () {
@@ -95,6 +99,37 @@ void main() {
 
     test('network prefixes are refused before any filesystem call', () {
       expect(swift, contains('"unsupported"'));
+    });
+
+    test('move refuses a cross-volume destination', () {
+      // Reviewer finding: the iOS move had no volume check, so a
+      // cross-volume request could silently move or fail generically.
+      final start = swift.indexOf('case "moveSelection"');
+      expect(start, greaterThan(0));
+      final body = swift.substring(start, start + 4000);
+      expect(body, contains('cross_volume'));
+    });
+  });
+
+  group('Android SAF contracts', () {
+    test('the content:// rename preflights a destination collision', () {
+      final start = kotlin.indexOf('private fun renameFile(');
+      final end = kotlin.indexOf('private fun createFolder(');
+      final body = kotlin.substring(start, end);
+      // The SAF branch must not blind-clobber: the parent's children are
+      // checked for the name BEFORE any rename call.
+      expect(body, contains('listFiles().any { it.name == newName }'));
+      expect(body.indexOf('listFiles().any { it.name == newName }'), lessThan(
+          body.indexOf('renameTo(newName)')));
+    });
+
+    test('a tree path that has no local volume reports unsupported, not '
+        'not_found', () {
+      final start = kotlin.indexOf('private fun renameFile(');
+      final end = kotlin.indexOf('private fun createFolder(');
+      final body = kotlin.substring(start, end);
+      expect(body, contains('"unsupported"'));
+      expect(body, contains('startsWith("tree:")'));
     });
   });
 }

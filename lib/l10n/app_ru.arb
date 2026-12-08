@@ -2311,7 +2311,7 @@
   "@playerScreenshotUnavailable": {
     "description": "shown when the engine cannot capture"
   },
-  "playerScreenshotFailed": "Не удалось сохранить снимок экрана.",
+  "playerScreenshotFailed": "Не удалось сохранить или отправить снимок экрана.",
   "@playerScreenshotFailed": {
     "description": "error line when the save fails"
   },

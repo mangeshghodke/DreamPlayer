@@ -1614,6 +1614,9 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
   Future<void> _openQualitySheet() async {
     final video = widget.video;
     if (video == null || video.jellyfinServerId == null) return;
+    // Audio items have no video tiers to offer (Jellyfin streams them from
+    // the /Audio/ endpoint).
+    if (!isVideoQualityAvailable(JellyfinClient.mediaTypeForVideo(video))) return;
     final l10n = AppLocalizations.of(context);
     await showModalBottomSheet<void>(
       context: context,

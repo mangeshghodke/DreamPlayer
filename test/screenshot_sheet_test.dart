@@ -106,6 +106,22 @@ void main() {
     expect(find.text('Share'), findsNothing);
   });
 
+  testWidgets('a failed Share keeps the sheet open and says so',
+      (tester) async {
+    // Reviewer finding: a failed share left the sheet open with NO error,
+    // so the button looked dead. Same failure line as Save.
+    await openSheet(
+      tester,
+      bytes: fakePng(),
+      onSave: () async => true,
+      onShare: () async => false,
+    );
+    await tester.tap(find.text('Share'));
+    await tester.pumpAndSettle();
+    expect(find.text('Share'), findsOneWidget);
+    expect(find.textContaining('Could not'), findsOneWidget);
+  });
+
   testWidgets('an unavailable capture explains why, with no Save/Share',
       (tester) async {
     await openSheet(

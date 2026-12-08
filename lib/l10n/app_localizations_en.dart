@@ -1832,7 +1832,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Can\'t capture this playback path. A screenshot needs the video surface, and this one is not capturable (picture-in-picture, the Hardware SDR tone-mapping setting\'s TextureView, or the software playback path on iPad).';
 
   @override
-  String get playerScreenshotFailed => 'Could not save the screenshot.';
+  String get playerScreenshotFailed =>
+      'Could not save or share the screenshot.';
 
   @override
   String get fileBrowserRename => 'Rename';

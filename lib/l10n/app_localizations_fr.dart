@@ -1857,7 +1857,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Capture impossible sur ce chemin de lecture. Une capture a besoin de la surface vidéo, et celle-ci n\'est pas capturable (picture-in-picture, la TextureView du réglage de tone-mapping SDR materiel, ou le chemin logiciel sur iPad).';
 
   @override
-  String get playerScreenshotFailed => 'Impossible d\'enregistrer la capture.';
+  String get playerScreenshotFailed =>
+      'Impossible d\'enregistrer ou de partager la capture.';
 
   @override
   String get fileBrowserRename => 'Renommer';

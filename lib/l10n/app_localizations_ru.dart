@@ -1839,7 +1839,8 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удается сделать снимок на этом пути воспроизведения. Для снимка нужна поверхность видео, а здесь она недоступна (картинка в картинке, TextureView настройки аппаратного SDR-тонмаппинга или программный путь на iPad).';
 
   @override
-  String get playerScreenshotFailed => 'Не удалось сохранить снимок экрана.';
+  String get playerScreenshotFailed =>
+      'Не удалось сохранить или отправить снимок экрана.';
 
   @override
   String get fileBrowserRename => 'Переименовать';

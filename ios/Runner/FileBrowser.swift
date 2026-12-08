@@ -261,6 +261,10 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
             var moved = 0
             var failures: [[String: Any]] = []
             var newPaths: [String?] = []
+            // Same-volume check (reviewer finding #8): a cross-volume move
+            // would either silently succeed or fail generically. The
+            // filesystem id (statfs `systemNumber`) identifies the volume.
+            let destVolumeId = Self.volumeId(atPath: destDir)
             for src in paths {
                 newPaths.append(nil)
                 if Self.isNetworkPath(src) {
@@ -277,6 +281,13 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
                 if srcIsDir.boolValue {
                     // Files only this batch.
                     failures.append(["path": src, "error": "unsupported"])
+                    continue
+                }
+                // Same volume only: a cross-volume move is a copy+delete with
+                // its own failure modes, so it is refused honestly.
+                let srcVolumeId = Self.volumeId(atPath: src)
+                if let s = srcVolumeId, let d = destVolumeId, s != d {
+                    failures.append(["path": src, "error": "cross_volume"])
                     continue
                 }
                 let dest = destDir + "/" + (src as NSString).lastPathComponent
@@ -920,6 +931,15 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
         guard let data = imported.removeValue(forKey: oldPath) else { return }
         imported[newPath] = data
         saveImported(imported)
+    }
+
+    /// The filesystem id (`statfs` `systemNumber`) of the volume holding
+    /// [path], or nil when it cannot be read. Two different ids mean a
+    /// cross-volume move, which this batch refuses.
+    static func volumeId(atPath path: String) -> Int? {
+        var st = statfs()
+        guard statfs(path, &st) == 0 else { return nil }
+        return Int(st.f_fsid.val.0) ^ (Int(st.f_fsid.val.1) &<< 32)
     }
 
     /// Remembers [url] as an imported video (keyed by path) so its security

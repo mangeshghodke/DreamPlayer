@@ -87,9 +87,15 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
       path.startsWith('cx:') ||
       path.startsWith('dreamplayersmb://');
 
-  /// True when the current selection can be offered rename / move.
+  /// True when the current selection can be offered rename / move: local
+  /// FILES only. Folders are excluded up front (renaming one invalidates the
+  /// browser's current path and any library bookmark, and the native side
+  /// refuses anyway), and network paths have no local file to act on.
   bool get _canManageFiles =>
-      _selected.isNotEmpty && _selected.every((p) => !_isNetworkPath(p));
+      _selected.isNotEmpty &&
+      _selected.every((p) =>
+          !_isNetworkPath(p) &&
+          _entries.any((e) => e.path == p && !e.isDirectory));
 
   /// True when a folder may be created in what is currently on screen.
   bool get _canCreateFolder =>

@@ -67,6 +67,16 @@ void main() {
       expect(screen, contains('_canManageFiles'));
     });
 
+    test('folders are never offered rename/move (files only)', () {
+      // Reviewer finding: _canManageFiles only checked network paths, so a
+      // selected folder was offered the actions and then refused by native.
+      // The UI must filter on isDirectory too.
+      final start = screen.indexOf('bool get _canManageFiles');
+      expect(start, greaterThan(0));
+      final body = screen.substring(start, start + 400);
+      expect(body, contains('isDirectory'));
+    });
+
     test('Move arms the pending-move state instead of navigating', () {
       expect(screen, contains('_pendingMove = '));
     });
