@@ -118,6 +118,7 @@ A tiny HTTP server built into the app, started from the home **+** → *WiFi fil
 - **Hide spoilers** - Settings → Appearance → *Hide spoilers* blurs unwatched episodes' artwork and withholds their overview and stills gallery until watched (off by default)
 
 ## Player Controls
+- **Screenshot** - the player's ⋮ sheet captures the frame on screen and offers Save to Photos or Share. It is the displayed video frame (Dolby Vision / HDR appears tone-mapped; subtitles and controls are not included, which the sheet states), and the configurations with no video surface to copy (picture-in-picture, the Hardware SDR tone-mapping setting, the iPad software playback path) say so instead of failing
 - Play/pause, seek, ±10s, fullscreen, auto-hiding UI
 - **Swipe gestures** - swipe left side for brightness, right side for system volume (phones/tablets, togglable in Settings)
 - Aspect ratio picker: Fit, Crop, Stretch, 16:9, 4:3 (persists per video)

@@ -4921,7 +4921,7 @@ Full research vs **Infuse 8.5, nPlayer Plus, VLC 3.7/4.0, Outplayer, VidHub, Sen
 | 13 | **External audio tracks** (sidecar .mka/.flac auto-pair) | Infuse 8.4 |
 | 14 | **3D video modes** (SBS / Top-Bottom / OU) | nPlayer |
 | 15 | **Screen flip** (horizontal/vertical mirror) | nPlayer |
-| 16 | **Screenshot button/gesture during playback** | VidHub, Outplayer |
+| 16 | **Screenshot button/gesture during playback** | VidHub, Outplayer | DONE (2026-12-08, quick win #16): a player ⋮ row captures the displayed frame (Android PixelCopy on either engine's SurfaceView, iOS `AVAssetImageGenerator` on the native path), then Save/Share. Explicitly NOT captured: PiP, the TextureView sink of the Hardware SDR tone-map setting, the iOS software path - those get an honest sheet. `MediaMetadataRetriever.getFrameAtTime` stays banned (black frames on DV/HDR). |
 | 17 | **Video color controls on ALL engines** (brightness/contrast/saturation/hue), not just MPV | nPlayer, VidHub |
 | 18 | **Audio equalizer** | VidHub, nPlayer (DTS Headphone:X EQ) |
 | 19 | **Deinterlacing** (Bwdif) toggle | Infuse 8.4.2, Android Media3 |
