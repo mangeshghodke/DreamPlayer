@@ -1,9 +1,15 @@
 package com.dreamplayer.app
 
 import android.app.Activity
+import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.PixelCopy
+import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
 import android.util.Log
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -107,9 +113,108 @@ class MpvSurfaceView(
                         "height" to surfaceView.height,
                     ),
                 )
+                // Screenshot capture (quick win #16) - same PixelCopy +
+                // MediaStore approach as ExoPlayerView.
+                "captureFrame" -> captureFrame(result)
+                "saveFrame" -> saveFrame(call, result)
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /// PixelCopy of the mpv video SurfaceView (quick win #16). Answers PNG
+    /// bytes or null. MediaMetadataRetriever.getFrameAtTime is deliberately
+    /// NOT used - it returns black frames for DV/HDR content.
+    private fun captureFrame(result: MethodChannel.Result) {
+        if (surfaceView.width <= 0 || surfaceView.height <= 0) {
+            result.success(null)
+            return
+        }
+        val bitmap = Bitmap.createBitmap(
+            surfaceView.width,
+            surfaceView.height,
+            Bitmap.Config.ARGB_8888,
+        )
+        PixelCopy.request(surfaceView, bitmap, { copyResult ->
+            if (copyResult == PixelCopy.SUCCESS) {
+                val out = java.io.ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                bitmap.recycle()
+                result.success(out.toByteArray())
+            } else {
+                bitmap.recycle()
+                result.success(null)
+            }
+        }, mainHandler)
+    }
+
+    /// Saves a captured PNG (written by Dart into the cache dir) to the photo
+    /// library: Pictures/DreamPlayer via MediaStore (quick win #16).
+    private fun saveFrame(call: io.flutter.plugin.common.MethodCall, result: MethodChannel.Result) {
+        val path = call.argument<String>("path")
+        if (path.isNullOrEmpty()) {
+            result.error("bad_args", "Missing path", null)
+            return
+        }
+        val file = java.io.File(path)
+        if (!file.exists()) {
+            result.success(false)
+            return
+        }
+        val resolver = (context as? Activity)?.contentResolver
+            ?: context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        }
+        val uri = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/DreamPlayer")
+                values.put(MediaStore.Images.Media.IS_PENDING, 1)
+                resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            } else {
+                val dir = java.io.File(
+                    Environment.getExternalStoragePublicDirectory(
+                        Environment.DIRECTORY_PICTURES
+                    ),
+                    "DreamPlayer",
+                )
+                if (!dir.exists() && !dir.mkdirs()) {
+                    result.success(false)
+                    return
+                }
+                values.put(
+                    MediaStore.Images.Media.DATA,
+                    java.io.File(dir, file.name).absolutePath,
+                )
+                resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "saveFrame insert failed: ${e.message}")
+            result.success(false)
+            return
+        }
+        if (uri == null) {
+            result.success(false)
+            return
+        }
+        var ok = false
+        try {
+            resolver.openOutputStream(uri)?.use { out ->
+                file.inputStream().use { it.copyTo(out) }
+            }
+            ok = true
+        } catch (e: Exception) {
+            Log.w(TAG, "saveFrame write failed: ${e.message}")
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } catch (_: Exception) {}
+        }
+        result.success(ok)
     }
 
     override fun getView(): View = frameLayout

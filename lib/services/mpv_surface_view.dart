@@ -84,6 +84,36 @@ class MpvSurfaceViewController {
     }
   }
 
+  /// Screenshot capture (quick win #16): PixelCopy of the mpv video
+  /// SurfaceView, or null when the surface is gone or the copy fails.
+  Future<Uint8List?> captureFrame() async {
+    final channel = _method;
+    if (channel == null) return null;
+    try {
+      final bytes = await channel.invokeMethod<Uint8List>('captureFrame');
+      if (bytes == null || bytes.isEmpty) return null;
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Saves a captured PNG (a cache-dir [path]) to the photo library via the
+  /// native MediaStore insert. False on a failure.
+  Future<bool> saveFrame(String path) async {
+    final channel = _method;
+    if (channel == null) return false;
+    try {
+      return await channel.invokeMethod<bool>(
+            'saveFrame',
+            {'path': path},
+          ) ==
+          true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   void dispose() {
     _method?.setMethodCallHandler(null);
     _method = null;
