@@ -105,6 +105,7 @@ import '../services/lrclib_client.dart';
 import '../utils/lrc_lyrics.dart';
 import '../utils/media_extensions.dart';
 import '../utils/screen_flip.dart';
+import '../utils/stream_quality.dart';
 import '../utils/playback_stats.dart';
 import '../utils/remote_head_fetch.dart';
 import '../utils/audio_head_parse.dart';
@@ -4897,19 +4898,19 @@ Future<void> _offerVc1Mpv() async {
 
   /// Reopen the current video at [pos], resetting the retry counter on
   /// success so a later error starts fresh.
-  Future<void> _reopenAt(Duration pos, Duration dur) async {
-    final video = _current;
-    final externalSubs = await _resolveExternalSubtitles(video);
+  Future<void> _reopenAt(Duration pos, Duration dur, {VideoItem? video}) async {
+    final target = video ?? _current;
+    final externalSubs = await _resolveExternalSubtitles(target);
     try {
       await _exo?.open(
-        video.path ?? '',
-        uri: video.uri,
-        subtitleUri: video.subtitleUri,
+        target.path ?? '',
+        uri: target.uri,
+        subtitleUri: target.subtitleUri,
         startPositionMs: pos.inMilliseconds,
-        httpHeaders: video.httpHeaders,
-        allowSelfSigned: video.allowSelfSigned,
+        httpHeaders: target.httpHeaders,
+        allowSelfSigned: target.allowSelfSigned,
         resumeKey: _resumeKey,
-        title: video.title,
+        title: target.title,
         externalSubtitles: externalSubs,
         decoderMode: _decoderMode.storageString,
         readingLanguage: await SubtitlePrefs.loadReadingLanguage(),
@@ -5024,6 +5025,43 @@ Future<void> _offerVc1Mpv() async {
     // Fire-and-forget; a fresh client instance carries the same persisted
     // device id that tagged the job.
     unawaited(JellyfinClient().stopActiveEncoding(url));
+  }
+
+  /// The Jellyfin transcode tier the current session plays at (quick win #7),
+  /// read back from the live URI - so it stays true after an automatic
+  /// fallback or a resume, not just after an explicit pick.
+  StreamQuality get _streamQuality =>
+      streamQualityForTranscodeUri(_current.uri) ?? StreamQuality.original;
+
+  /// Switches the current Jellyfin session to [quality] (quick win #7).
+  /// The playable URI is rebuilt (tier cap, or back to direct play), any
+  /// previous server-side encode job is stopped BEFORE the new open (the
+  /// stop deletes every job of this device - after the open it would kill
+  /// the new stream), and playback reopens at the current position on
+  /// whichever engine is active.
+  Future<void> _switchStreamQuality(StreamQuality quality) async {
+    final video = _current;
+    if (video.jellyfinServerId == null) return;
+    final client = JellyfinClient();
+    final next = quality.isTranscoded
+        ? await client.transcodedVideoItem(video, quality)
+        : await client.directPlayVideoItem(video);
+    if (next == null || !mounted) return;
+    final wasTranscoded = JellyfinClient.isTranscodeUri(video.uri);
+    if (wasTranscoded) _stopTranscodeJob();
+    final u = Uri.tryParse(next.uri ?? '');
+    setState(() {
+      _current = next;
+      _transcodeActive = next.isTranscoded;
+      _transcodeServerUrl = (u != null && next.isTranscoded)
+          ? '${u.scheme}://${u.host}:${u.port}'
+          : null;
+    });
+    if (_mpvReady) {
+      await _reloadMpv(next, _position.inMilliseconds);
+    } else {
+      await _reopenAt(_position, _duration, video: next);
+    }
   }
 
   /// Maps a native PlaybackException to something a user can act on.
@@ -8140,6 +8178,7 @@ if (mounted) setState(_applySwipeValue);
     bool expandSubtitleDelay = false;
     bool expandDecoder = false;
     bool expandBass = false;
+    bool expandQuality = false;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF1C1C1E),
@@ -8258,6 +8297,63 @@ if (mounted) setState(_applySwipeValue);
                       ),
                     ),
                   const Divider(color: Colors.white12, height: 1),
+                  // Stream quality (Jellyfin transcode tiers - quick win #7).
+                  // Jellyfin video items only: the tier is a URL this app
+                  // builds, and audio streams have no video tiers.
+                  if (_current.jellyfinServerId != null &&
+                      isVideoQualityAvailable(
+                          JellyfinClient.mediaTypeForVideo(_current)))
+                    ...[
+                      _tvListTile(
+                        leading: const Icon(Icons.network_check,
+                            color: Colors.white70),
+                        title: Text('Stream quality',
+                            style: TextStyle(color: Colors.white)),
+                        subtitle: Text(_streamQuality.label,
+                            style: const TextStyle(
+                                color: Colors.white54, fontSize: 12)),
+                        trailing: Icon(
+                            expandQuality ? Icons.expand_less : Icons.expand_more,
+                            color: Colors.white54),
+                        onTap: () => setSheet(() => expandQuality = !expandQuality),
+                      ),
+                      if (expandQuality)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                                child: Text(
+                                  AppLocalizations.of(context)
+                                      .playerStreamQualityCaption,
+                                  style: const TextStyle(
+                                      color: Colors.white38, fontSize: 11),
+                                ),
+                              ),
+                              for (final q in StreamQuality.values)
+                                _tvListTile(
+                                  leading: Icon(
+                                    _streamQuality == q
+                                        ? Icons.radio_button_checked
+                                        : Icons.radio_button_off,
+                                    color: _streamQuality == q
+                                        ? Colors.white
+                                        : Colors.white54,
+                                  ),
+                                  title: Text(q.label,
+                                      style: TextStyle(color: Colors.white)),
+                                  onTap: () {
+                                    Navigator.of(sheetContext).pop();
+                                    unawaited(_switchStreamQuality(q));
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                      const Divider(color: Colors.white12, height: 1),
+                    ],
                   // Playback speed dropdown
                   _tvListTile(
                     leading: const Icon(Icons.speed, color: Colors.white70),
