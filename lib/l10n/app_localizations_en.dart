@@ -1833,4 +1833,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerScreenshotFailed => 'Could not save the screenshot.';
+
+  @override
+  String get fileBrowserRename => 'Rename';
+
+  @override
+  String get fileBrowserMoveAction => 'Move to folder';
+
+  @override
+  String get fileBrowserNewFolder => 'New folder';
+
+  @override
+  String fileBrowserMoveBanner(Object count) {
+    return 'Move $count items here';
+  }
+
+  @override
+  String get fileBrowserMoveOne => 'Move 1 item here';
+
+  @override
+  String get fileBrowserMoveHere => 'Move here';
+
+  @override
+  String get fileBrowserMoveCancel => 'Cancel';
+
+  @override
+  String get fileBrowserRenameTitle => 'Rename';
+
+  @override
+  String get fileBrowserRenameHint => 'New name';
+
+  @override
+  String get fileBrowserNewFolderTitle => 'New folder';
+
+  @override
+  String get fileBrowserNewFolderHint => 'Folder name';
+
+  @override
+  String get fileBrowserNameInvalid =>
+      'File names can\'t be empty, contain /, or be only dots';
+
+  @override
+  String get fileBrowserManageUnsupported =>
+      'This action works on local files only';
 }

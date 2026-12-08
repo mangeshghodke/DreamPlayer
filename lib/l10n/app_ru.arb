@@ -2314,5 +2314,57 @@
   "playerScreenshotFailed": "Не удалось сохранить снимок экрана.",
   "@playerScreenshotFailed": {
     "description": "error line when the save fails"
+  },
+  "fileBrowserRename": "Переименовать",
+  "@fileBrowserRename": {
+    "description": "selection menu item"
+  },
+  "fileBrowserMoveAction": "Переместить в папку",
+  "@fileBrowserMoveAction": {
+    "description": "selection menu item"
+  },
+  "fileBrowserNewFolder": "Новая папка",
+  "@fileBrowserNewFolder": {
+    "description": "app bar button tooltip/title"
+  },
+  "fileBrowserMoveBanner": "Переместить {count} объектов сюда",
+  "@fileBrowserMoveBanner": {
+    "description": "move destination banner, count placeholder"
+  },
+  "fileBrowserMoveOne": "Переместить 1 объект сюда",
+  "@fileBrowserMoveOne": {
+    "description": "move destination banner, singular"
+  },
+  "fileBrowserMoveHere": "Переместить сюда",
+  "@fileBrowserMoveHere": {
+    "description": "move banner confirm button"
+  },
+  "fileBrowserMoveCancel": "Отмена",
+  "@fileBrowserMoveCancel": {
+    "description": "move banner cancel button"
+  },
+  "fileBrowserRenameTitle": "Переименовать",
+  "@fileBrowserRenameTitle": {
+    "description": "rename dialog title"
+  },
+  "fileBrowserRenameHint": "Новое имя",
+  "@fileBrowserRenameHint": {
+    "description": "rename dialog field hint"
+  },
+  "fileBrowserNewFolderTitle": "Новая папка",
+  "@fileBrowserNewFolderTitle": {
+    "description": "new folder dialog title"
+  },
+  "fileBrowserNewFolderHint": "Имя папки",
+  "@fileBrowserNewFolderHint": {
+    "description": "new folder dialog field hint"
+  },
+  "fileBrowserNameInvalid": "Имя не может быть пустым, содержать / или состоять только из точек",
+  "@fileBrowserNameInvalid": {
+    "description": "name validation message"
+  },
+  "fileBrowserManageUnsupported": "Действие доступно только для локальных файлов",
+  "@fileBrowserManageUnsupported": {
+    "description": "snackbar when a network path is offered"
   }
 }

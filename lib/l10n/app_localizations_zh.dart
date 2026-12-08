@@ -1816,4 +1816,45 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playerScreenshotFailed => '保存截图失败。';
+
+  @override
+  String get fileBrowserRename => '重命名';
+
+  @override
+  String get fileBrowserMoveAction => '移动到文件夹';
+
+  @override
+  String get fileBrowserNewFolder => '新建文件夹';
+
+  @override
+  String fileBrowserMoveBanner(Object count) {
+    return '移动 $count 个项目到这里';
+  }
+
+  @override
+  String get fileBrowserMoveOne => '移动 1 个项目到这里';
+
+  @override
+  String get fileBrowserMoveHere => '移动到这里';
+
+  @override
+  String get fileBrowserMoveCancel => '取消';
+
+  @override
+  String get fileBrowserRenameTitle => '重命名';
+
+  @override
+  String get fileBrowserRenameHint => '新名称';
+
+  @override
+  String get fileBrowserNewFolderTitle => '新建文件夹';
+
+  @override
+  String get fileBrowserNewFolderHint => '文件夹名称';
+
+  @override
+  String get fileBrowserNameInvalid => '文件名不能为空、不能包含 /，也不能只是圆点';
+
+  @override
+  String get fileBrowserManageUnsupported => '此操作仅支持本地文件';
 }

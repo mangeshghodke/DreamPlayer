@@ -1845,4 +1845,47 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get playerScreenshotFailed =>
       'No se pudo guardar la captura de pantalla.';
+
+  @override
+  String get fileBrowserRename => 'Cambiar nombre';
+
+  @override
+  String get fileBrowserMoveAction => 'Mover a carpeta';
+
+  @override
+  String get fileBrowserNewFolder => 'Nueva carpeta';
+
+  @override
+  String fileBrowserMoveBanner(Object count) {
+    return 'Mover $count elementos aquí';
+  }
+
+  @override
+  String get fileBrowserMoveOne => 'Mover 1 elemento aquí';
+
+  @override
+  String get fileBrowserMoveHere => 'Mover aquí';
+
+  @override
+  String get fileBrowserMoveCancel => 'Cancelar';
+
+  @override
+  String get fileBrowserRenameTitle => 'Cambiar nombre';
+
+  @override
+  String get fileBrowserRenameHint => 'Nombre nuevo';
+
+  @override
+  String get fileBrowserNewFolderTitle => 'Nueva carpeta';
+
+  @override
+  String get fileBrowserNewFolderHint => 'Nombre de la carpeta';
+
+  @override
+  String get fileBrowserNameInvalid =>
+      'Los nombres no pueden estar vacíos, contener /, ni ser solo puntos';
+
+  @override
+  String get fileBrowserManageUnsupported =>
+      'Esta acción solo funciona con archivos locales';
 }

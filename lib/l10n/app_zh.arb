@@ -2314,5 +2314,57 @@
   "playerScreenshotFailed": "保存截图失败。",
   "@playerScreenshotFailed": {
     "description": "error line when the save fails"
+  },
+  "fileBrowserRename": "重命名",
+  "@fileBrowserRename": {
+    "description": "selection menu item"
+  },
+  "fileBrowserMoveAction": "移动到文件夹",
+  "@fileBrowserMoveAction": {
+    "description": "selection menu item"
+  },
+  "fileBrowserNewFolder": "新建文件夹",
+  "@fileBrowserNewFolder": {
+    "description": "app bar button tooltip/title"
+  },
+  "fileBrowserMoveBanner": "移动 {count} 个项目到这里",
+  "@fileBrowserMoveBanner": {
+    "description": "move destination banner, count placeholder"
+  },
+  "fileBrowserMoveOne": "移动 1 个项目到这里",
+  "@fileBrowserMoveOne": {
+    "description": "move destination banner, singular"
+  },
+  "fileBrowserMoveHere": "移动到这里",
+  "@fileBrowserMoveHere": {
+    "description": "move banner confirm button"
+  },
+  "fileBrowserMoveCancel": "取消",
+  "@fileBrowserMoveCancel": {
+    "description": "move banner cancel button"
+  },
+  "fileBrowserRenameTitle": "重命名",
+  "@fileBrowserRenameTitle": {
+    "description": "rename dialog title"
+  },
+  "fileBrowserRenameHint": "新名称",
+  "@fileBrowserRenameHint": {
+    "description": "rename dialog field hint"
+  },
+  "fileBrowserNewFolderTitle": "新建文件夹",
+  "@fileBrowserNewFolderTitle": {
+    "description": "new folder dialog title"
+  },
+  "fileBrowserNewFolderHint": "文件夹名称",
+  "@fileBrowserNewFolderHint": {
+    "description": "new folder dialog field hint"
+  },
+  "fileBrowserNameInvalid": "文件名不能为空、不能包含 /，也不能只是圆点",
+  "@fileBrowserNameInvalid": {
+    "description": "name validation message"
+  },
+  "fileBrowserManageUnsupported": "此操作仅支持本地文件",
+  "@fileBrowserManageUnsupported": {
+    "description": "snackbar when a network path is offered"
   }
 }

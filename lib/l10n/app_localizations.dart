@@ -3535,6 +3535,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save the screenshot.'**
   String get playerScreenshotFailed;
+
+  /// selection menu item
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get fileBrowserRename;
+
+  /// selection menu item
+  ///
+  /// In en, this message translates to:
+  /// **'Move to folder'**
+  String get fileBrowserMoveAction;
+
+  /// app bar button tooltip/title
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get fileBrowserNewFolder;
+
+  /// move destination banner, count placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Move {count} items here'**
+  String fileBrowserMoveBanner(Object count);
+
+  /// move destination banner, singular
+  ///
+  /// In en, this message translates to:
+  /// **'Move 1 item here'**
+  String get fileBrowserMoveOne;
+
+  /// move banner confirm button
+  ///
+  /// In en, this message translates to:
+  /// **'Move here'**
+  String get fileBrowserMoveHere;
+
+  /// move banner cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get fileBrowserMoveCancel;
+
+  /// rename dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get fileBrowserRenameTitle;
+
+  /// rename dialog field hint
+  ///
+  /// In en, this message translates to:
+  /// **'New name'**
+  String get fileBrowserRenameHint;
+
+  /// new folder dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get fileBrowserNewFolderTitle;
+
+  /// new folder dialog field hint
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name'**
+  String get fileBrowserNewFolderHint;
+
+  /// name validation message
+  ///
+  /// In en, this message translates to:
+  /// **'File names can\'t be empty, contain /, or be only dots'**
+  String get fileBrowserNameInvalid;
+
+  /// snackbar when a network path is offered
+  ///
+  /// In en, this message translates to:
+  /// **'This action works on local files only'**
+  String get fileBrowserManageUnsupported;
 }
 
 class _AppLocalizationsDelegate

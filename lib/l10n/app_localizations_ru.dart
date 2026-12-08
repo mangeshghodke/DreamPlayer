@@ -1840,4 +1840,47 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get playerScreenshotFailed => 'Не удалось сохранить снимок экрана.';
+
+  @override
+  String get fileBrowserRename => 'Переименовать';
+
+  @override
+  String get fileBrowserMoveAction => 'Переместить в папку';
+
+  @override
+  String get fileBrowserNewFolder => 'Новая папка';
+
+  @override
+  String fileBrowserMoveBanner(Object count) {
+    return 'Переместить $count объектов сюда';
+  }
+
+  @override
+  String get fileBrowserMoveOne => 'Переместить 1 объект сюда';
+
+  @override
+  String get fileBrowserMoveHere => 'Переместить сюда';
+
+  @override
+  String get fileBrowserMoveCancel => 'Отмена';
+
+  @override
+  String get fileBrowserRenameTitle => 'Переименовать';
+
+  @override
+  String get fileBrowserRenameHint => 'Новое имя';
+
+  @override
+  String get fileBrowserNewFolderTitle => 'Новая папка';
+
+  @override
+  String get fileBrowserNewFolderHint => 'Имя папки';
+
+  @override
+  String get fileBrowserNameInvalid =>
+      'Имя не может быть пустым, содержать / или состоять только из точек';
+
+  @override
+  String get fileBrowserManageUnsupported =>
+      'Действие доступно только для локальных файлов';
 }

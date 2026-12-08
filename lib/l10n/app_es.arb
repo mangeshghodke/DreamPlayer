@@ -2314,5 +2314,57 @@
   "playerScreenshotFailed": "No se pudo guardar la captura de pantalla.",
   "@playerScreenshotFailed": {
     "description": "error line when the save fails"
+  },
+  "fileBrowserRename": "Cambiar nombre",
+  "@fileBrowserRename": {
+    "description": "selection menu item"
+  },
+  "fileBrowserMoveAction": "Mover a carpeta",
+  "@fileBrowserMoveAction": {
+    "description": "selection menu item"
+  },
+  "fileBrowserNewFolder": "Nueva carpeta",
+  "@fileBrowserNewFolder": {
+    "description": "app bar button tooltip/title"
+  },
+  "fileBrowserMoveBanner": "Mover {count} elementos aquí",
+  "@fileBrowserMoveBanner": {
+    "description": "move destination banner, count placeholder"
+  },
+  "fileBrowserMoveOne": "Mover 1 elemento aquí",
+  "@fileBrowserMoveOne": {
+    "description": "move destination banner, singular"
+  },
+  "fileBrowserMoveHere": "Mover aquí",
+  "@fileBrowserMoveHere": {
+    "description": "move banner confirm button"
+  },
+  "fileBrowserMoveCancel": "Cancelar",
+  "@fileBrowserMoveCancel": {
+    "description": "move banner cancel button"
+  },
+  "fileBrowserRenameTitle": "Cambiar nombre",
+  "@fileBrowserRenameTitle": {
+    "description": "rename dialog title"
+  },
+  "fileBrowserRenameHint": "Nombre nuevo",
+  "@fileBrowserRenameHint": {
+    "description": "rename dialog field hint"
+  },
+  "fileBrowserNewFolderTitle": "Nueva carpeta",
+  "@fileBrowserNewFolderTitle": {
+    "description": "new folder dialog title"
+  },
+  "fileBrowserNewFolderHint": "Nombre de la carpeta",
+  "@fileBrowserNewFolderHint": {
+    "description": "new folder dialog field hint"
+  },
+  "fileBrowserNameInvalid": "Los nombres no pueden estar vacíos, contener /, ni ser solo puntos",
+  "@fileBrowserNameInvalid": {
+    "description": "name validation message"
+  },
+  "fileBrowserManageUnsupported": "Esta acción solo funciona con archivos locales",
+  "@fileBrowserManageUnsupported": {
+    "description": "snackbar when a network path is offered"
   }
 }

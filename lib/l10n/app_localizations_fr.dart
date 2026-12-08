@@ -1858,4 +1858,47 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get playerScreenshotFailed => 'Impossible d\'enregistrer la capture.';
+
+  @override
+  String get fileBrowserRename => 'Renommer';
+
+  @override
+  String get fileBrowserMoveAction => 'Deplacer vers un dossier';
+
+  @override
+  String get fileBrowserNewFolder => 'Nouveau dossier';
+
+  @override
+  String fileBrowserMoveBanner(Object count) {
+    return 'Deplacer $count elements ici';
+  }
+
+  @override
+  String get fileBrowserMoveOne => 'Deplacer 1 element ici';
+
+  @override
+  String get fileBrowserMoveHere => 'Deplacer ici';
+
+  @override
+  String get fileBrowserMoveCancel => 'Annuler';
+
+  @override
+  String get fileBrowserRenameTitle => 'Renommer';
+
+  @override
+  String get fileBrowserRenameHint => 'Nouveau nom';
+
+  @override
+  String get fileBrowserNewFolderTitle => 'Nouveau dossier';
+
+  @override
+  String get fileBrowserNewFolderHint => 'Nom du dossier';
+
+  @override
+  String get fileBrowserNameInvalid =>
+      'Un nom ne peut pas etre vide, contenir / ou n etre forme que de points';
+
+  @override
+  String get fileBrowserManageUnsupported =>
+      'Cette action ne concerne que les fichiers locaux';
 }

@@ -17,6 +17,8 @@ import '../utils/storage_path.dart';
 import '../widgets/tv_overscan.dart';
 import '../widgets/episode_row.dart';
 import '../widgets/tv_tile.dart';
+import '../widgets/move_dest_banner.dart';
+import '../utils/file_name_rules.dart';
 import 'tmd_details_screen.dart';
 import '../l10n/app_localizations.dart';
 
@@ -65,6 +67,42 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
     setState(() {
       if (!_selected.add(entry.path)) _selected.remove(entry.path);
     });
+  }
+
+  /// Pending move (quick win #20): armed by the selection menu, consumed
+  /// when the user navigates to the destination folder and confirms.
+  ({List<String> paths, List<String>? uris})? _pendingMove;
+
+  /// Network-backed entries have no local file to rename or move - the
+  /// native side refuses them, so the UI must not offer the actions at all.
+  static bool _isNetworkPath(String path) =>
+      path.startsWith('smb:') ||
+      path.startsWith('smb_') ||
+      path.startsWith('ftp:') ||
+      path.startsWith('sftp:') ||
+      path.startsWith('http') ||
+      path.startsWith('jellyfin:') ||
+      path.startsWith('upnp:') ||
+      path.startsWith('cx:') ||
+      path.startsWith('dreamplayersmb://');
+
+  /// True when the current selection can be offered rename / move.
+  bool get _canManageFiles =>
+      _selected.isNotEmpty && _selected.every((p) => !_isNetworkPath(p));
+
+  /// True when a folder may be created in what is currently on screen.
+  bool get _canCreateFolder =>
+      !_atRoot &&
+      !_selectionActive &&
+      _pendingMove == null &&
+      (_currentPath == null || !_isNetworkPath(_currentPath!));
+
+  /// The listed entry with [path], or null (it was removed by a rescan).
+  FileEntry? _entryFor(String path) {
+    for (final entry in _entries) {
+      if (entry.path == path) return entry;
+    }
+    return null;
   }
 
   void _clearSelection() {
@@ -485,6 +523,198 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
   bool get _containsFolder =>
       _selected.any((path) => _entries.any((e) => e.path == path && e.isDirectory));
 
+  /// Renames the single selected file (quick win #20). Files only: renaming
+  /// a folder invalidates the browser's current path and any library
+  /// bookmark. The dialog refuses an invalid or colliding name before the
+  /// native call, and nothing is ever overwritten.
+  Future<void> _renameSelection() async {
+    if (_selected.length != 1) return;
+    final path = _selected.first;
+    final entry = _entryFor(path);
+    final l10n = AppLocalizations.of(context);
+    if (entry == null || entry.isDirectory || _isNetworkPath(path)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.fileBrowserManageUnsupported)),
+      );
+      return;
+    }
+    final controller = TextEditingController(text: entry.name);
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        var error = fileNameError(controller.text.trim()) == null &&
+                entry.name != controller.text.trim()
+            ? null
+            : fileNameError(controller.text.trim());
+        return StatefulBuilder(
+          builder: (ctx, setDialog) => AlertDialog(
+            title: Text(l10n.fileBrowserRenameTitle),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: l10n.fileBrowserRenameHint,
+                errorText: error == null ? null : l10n.fileBrowserNameInvalid,
+              ),
+              onChanged: (_) => setDialog(() {}),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(controller.text.trim()),
+                child: Text(MaterialLocalizations.of(ctx).saveButtonLabel),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    controller.dispose();
+    if (newName == null || newName.isEmpty || newName == entry.name) return;
+    final nameError = fileNameError(newName);
+    if (nameError != null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.fileBrowserNameInvalid)),
+      );
+      return;
+    }
+    String? renamed;
+    try {
+      renamed = await FileBrowserService.instance.renameFile(
+        path: path,
+        newName: newName,
+      );
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? l10n.fileBrowserManageUnsupported)),
+      );
+      return;
+    }
+    if (renamed == null || !mounted) return;
+    _clearSelection();
+    if (_currentPath == null) {
+      await _loadRoots();
+    } else {
+      await _load(_currentPath!);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Renamed to $newName')),
+    );
+  }
+
+  /// Arms a move for the current selection (quick win #20): the user browses
+  /// to the destination folder and confirms on the banner.
+  void _moveSelection() {
+    if (!_canManageFiles) return;
+    setState(() {
+      _pendingMove = (paths: _selected.toList(), uris: null);
+    });
+  }
+
+  /// Confirms the armed move into the currently open folder, reporting what
+  /// moved and what was refused per item.
+  Future<void> _confirmPendingMove() async {
+    final pending = _pendingMove;
+    if (pending == null) return;
+    if (_currentPath == null) {
+      // Root list - no destination folder on screen.
+      return;
+    }
+    setState(() {
+      _pendingMove = (paths: const [], uris: null);
+    });
+    FileOpResult moved;
+    try {
+      moved = await FileBrowserService.instance.moveFiles(
+        paths: pending.paths,
+        destPath: _currentPath!,
+      );
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? 'Could not move the files')),
+      );
+      return;
+    }
+    _clearSelection();
+    if (!mounted) return;
+    await _load(_currentPath!);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          moved.failures.isEmpty
+              ? 'Moved ${moved.moved == 1 ? '1 item' : '${moved.moved} items'}'
+              : 'Moved ${moved.moved}, failed ${moved.failures.length}',
+        ),
+      ),
+    );
+  }
+
+  /// Creates a folder in the currently open directory (quick win #20).
+  Future<void> _createFolderHere() async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.fileBrowserNewFolderTitle),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(hintText: l10n.fileBrowserNewFolderHint),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child:
+                Text(MaterialLocalizations.of(dialogContext).saveButtonLabel),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || name.isEmpty) return;
+    if (fileNameError(name) != null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.fileBrowserNameInvalid)),
+      );
+      return;
+    }
+    String? created;
+    try {
+      created = await FileBrowserService.instance.createFolder(
+        parentPath: _currentPath,
+        name: name,
+      );
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? 'Could not create the folder')),
+      );
+      return;
+    }
+    if (created == null || !mounted) return;
+    await _load(_currentPath!);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Created $name')),
+    );
+  }
+
   void _grantAccess() {
     _service.openAllFilesAccessSettings();
   }
@@ -633,6 +863,15 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
                   : const Icon(Icons.library_add_outlined),
               onPressed: _addingToLibrary ? null : _addCurrentFolderToLibrary,
             ),
+          // New folder (quick win #20): only with a real, local folder open
+          // and no selection or armed move on screen.
+          if (_canCreateFolder)
+            IconButton(
+              key: const ValueKey('createNewFolder'),
+              tooltip: AppLocalizations.of(context).fileBrowserNewFolder,
+              icon: const Icon(Icons.create_new_folder_outlined),
+              onPressed: _createFolderHere,
+            ),
           if (_selectionActive) ...[
             Padding(
               padding: const EdgeInsets.only(right: 4),
@@ -649,6 +888,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
               onSelected: (value) {
                 if (value == 'delete') _confirmDeleteSelection();
                 if (value == 'download') _copySelectionToDownloads();
+                if (value == 'rename') _renameSelection();
+                if (value == 'move') _moveSelection();
               },
               itemBuilder: (context) => [
                 const PopupMenuItem(
@@ -659,6 +900,29 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
                     title: Text('Download to device'),
                   ),
                 ),
+                // Rename / move (quick win #20). Local files only - the
+                // native side refuses network paths, and offering an action
+                // that can never work is worse than not offering it.
+                if (_canManageFiles && _selected.length == 1)
+                  PopupMenuItem(
+                    value: 'rename',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.drive_file_rename_outline),
+                      title: Text(AppLocalizations.of(context)
+                          .fileBrowserRename),
+                    ),
+                  ),
+                if (_canManageFiles)
+                  PopupMenuItem(
+                    value: 'move',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.drive_file_move_outlined),
+                      title: Text(AppLocalizations.of(context)
+                          .fileBrowserMoveAction),
+                    ),
+                  ),
                 // Delete is Android-only: the native side is `File.delete()`
                 // plus a recursive walk guarded by `isDeletableTarget`, and
                 // iOS has no equivalent in FileBrowser.swift. Offering it there
@@ -678,7 +942,22 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
           ],
         ],
       ),
-      body: TvOverscan(child: _body(context)),
+      body: TvOverscan(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Move destination banner (quick win #20): shows while a move
+                // is armed, so the folder on screen is the destination.
+                if (_pendingMove != null)
+                  MoveDestBanner(
+                    count: _pendingMove!.paths.length,
+                    onMove: _confirmPendingMove,
+                    onCancel: () => setState(() => _pendingMove = null),
+                  ),
+                Expanded(child: _body(context)),
+              ],
+            ),
+          ),
     ),
     );
   }
