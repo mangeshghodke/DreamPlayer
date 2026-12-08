@@ -2320,6 +2320,18 @@
   "playerAutoFetched": "Récupéré automatiquement : {fileName}",
   "playerPictureInPicture": "Picture-in-picture",
   "playerPlaybackStats": "Statistiques de lecture",
+  "playerStreamQuality": "Qualite du flux",
+  "@playerStreamQuality": {
+    "description": "Titre de la feuille de qualite"
+  },
+  "playerStreamQualityCaption": "Le transcodage ré-encode sur le serveur. Dolby Vision et HDR sont perdus.",
+  "@playerStreamQualityCaption": {
+    "description": "Avertissement: les niveaux perdent Dolby Vision / HDR"
+  },
+  "playerStreamQualityFailed": "Impossible de changer la qualité du flux.",
+  "@playerStreamQualityFailed": {
+    "description": "SnackBar quand l URL du niveau est indisponible"
+  },
   "homeSmbNoShares": "Aucun partage trouvé. Vérifiez les paramètres de partage de votre NAS.",
   "errorRetry": "Réessayer",
   "errorTryMpv": "Essayer avec MPV",

@@ -1712,6 +1712,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get playerPlaybackStats => 'Статистика воспроизведения';
 
   @override
+  String get playerStreamQuality => 'Quality of stream';
+
+  @override
+  String get playerStreamQualityCaption =>
+      'Перекодирование идёт на сервере. Dolby Vision и HDR будут потеряны.';
+
+  @override
+  String get playerStreamQualityFailed => 'Не удалось сменить качество потока.';
+
+  @override
   String get homeSmbNoShares => 'Ресурсы не найдены. Проверьте настройки NAS.';
 
   @override

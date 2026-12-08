@@ -1727,6 +1727,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get playerPlaybackStats => 'Statistiques de lecture';
 
   @override
+  String get playerStreamQuality => 'Qualite du flux';
+
+  @override
+  String get playerStreamQualityCaption =>
+      'Le transcodage ré-encode sur le serveur. Dolby Vision et HDR sont perdus.';
+
+  @override
+  String get playerStreamQualityFailed =>
+      'Impossible de changer la qualité du flux.';
+
+  @override
   String get homeSmbNoShares =>
       'Aucun partage trouvé. Vérifiez les paramètres de partage de votre NAS.';
 

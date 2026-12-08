@@ -2116,6 +2116,18 @@
     "description": "Translated key"
   },
   "playerPlaybackStats": "Статистика воспроизведения",
+  "playerStreamQuality": "Quality of stream",
+  "@playerStreamQuality": {
+    "description": "Zagolovok lista kachestva"
+  },
+  "playerStreamQualityCaption": "Перекодирование идёт на сервере. Dolby Vision и HDR будут потеряны.",
+  "@playerStreamQualityCaption": {
+    "description": "Preduprezhdenie: urovni teryaut Dolby Vision i HDR"
+  },
+  "playerStreamQualityFailed": "Не удалось сменить качество потока.",
+  "@playerStreamQualityFailed": {
+    "description": "SnackBar, esli ne udalos postroit URL urovnya"
+  },
   "@playerPlaybackStats": {
     "description": "Live playback performance HUD (resolution, decoder, fps, bitrates) toggle"
   },

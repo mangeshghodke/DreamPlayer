@@ -2116,6 +2116,18 @@
     "description": "Translated key"
   },
   "playerPlaybackStats": "Estadísticas de reproducción",
+  "playerStreamQuality": "Calidad del flujo",
+  "@playerStreamQuality": {
+    "description": "Titulo de la hoja de calidad"
+  },
+  "playerStreamQualityCaption": "La transcodificación re-codifica en el servidor. Se pierden Dolby Vision y HDR.",
+  "@playerStreamQualityCaption": {
+    "description": "Aviso de que los niveles pierden Dolby Vision / HDR"
+  },
+  "playerStreamQualityFailed": "No se pudo cambiar la calidad del flujo.",
+  "@playerStreamQualityFailed": {
+    "description": "SnackBar cuando no se puede construir la URL del nivel"
+  },
   "@playerPlaybackStats": {
     "description": "Live playback performance HUD (resolution, decoder, fps, bitrates) toggle"
   },

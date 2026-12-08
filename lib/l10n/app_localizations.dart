@@ -3296,6 +3296,24 @@ abstract class AppLocalizations {
   /// **'Playback stats'**
   String get playerPlaybackStats;
 
+  /// Quality sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Stream quality'**
+  String get playerStreamQuality;
+
+  /// Caption warning that tiers lose Dolby Vision / HDR
+  ///
+  /// In en, this message translates to:
+  /// **'Transcoding re-encodes on the server. Dolby Vision and HDR are lost.'**
+  String get playerStreamQualityCaption;
+
+  /// SnackBar when the tier URL cannot be built
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch the stream quality.'**
+  String get playerStreamQualityFailed;
+
   /// No SMB shares found on home
   ///
   /// In en, this message translates to:

@@ -2116,6 +2116,18 @@
     "description": "Translated key"
   },
   "playerPlaybackStats": "播放统计",
+  "playerStreamQuality": "画质",
+  "@playerStreamQuality": {
+    "description": "Quality sheet title"
+  },
+  "playerStreamQualityCaption": "服务器转码会重新编码，Dolby Vision 和 HDR 会丢失。",
+  "@playerStreamQualityCaption": {
+    "description": "Caption warning that tiers lose Dolby Vision / HDR"
+  },
+  "playerStreamQualityFailed": "无法切换画质。",
+  "@playerStreamQualityFailed": {
+    "description": "SnackBar when the tier URL cannot be built"
+  },
   "@playerPlaybackStats": {
     "description": "Live playback performance HUD (resolution, decoder, fps, bitrates) toggle"
   },

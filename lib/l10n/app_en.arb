@@ -2227,6 +2227,18 @@
     "description": "Picture-in-picture setting"
   },
   "playerPlaybackStats": "Playback stats",
+  "playerStreamQuality": "Stream quality",
+  "@playerStreamQuality": {
+    "description": "Quality sheet title"
+  },
+  "playerStreamQualityCaption": "Transcoding re-encodes on the server. Dolby Vision and HDR are lost.",
+  "@playerStreamQualityCaption": {
+    "description": "Caption warning that tiers lose Dolby Vision / HDR"
+  },
+  "playerStreamQualityFailed": "Could not switch the stream quality.",
+  "@playerStreamQualityFailed": {
+    "description": "SnackBar when the tier URL cannot be built"
+  },
   "@playerPlaybackStats": {
     "description": "Live playback performance HUD (resolution, decoder, fps, bitrates) toggle"
   },

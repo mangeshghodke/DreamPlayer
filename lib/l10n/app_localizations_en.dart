@@ -1703,6 +1703,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playerPlaybackStats => 'Playback stats';
 
   @override
+  String get playerStreamQuality => 'Stream quality';
+
+  @override
+  String get playerStreamQualityCaption =>
+      'Transcoding re-encodes on the server. Dolby Vision and HDR are lost.';
+
+  @override
+  String get playerStreamQualityFailed =>
+      'Could not switch the stream quality.';
+
+  @override
   String get homeSmbNoShares =>
       'No shares found. Check your NAS share settings.';
 

@@ -1689,6 +1689,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playerPlaybackStats => '播放统计';
 
   @override
+  String get playerStreamQuality => '画质';
+
+  @override
+  String get playerStreamQualityCaption => '服务器转码会重新编码，Dolby Vision 和 HDR 会丢失。';
+
+  @override
+  String get playerStreamQualityFailed => '无法切换画质。';
+
+  @override
   String get homeSmbNoShares => '未找到共享。请检查NAS共享设置。';
 
   @override

@@ -39,6 +39,7 @@ import '../utils/codec_info.dart';
 import '../utils/file_info_extractor.dart';
 import '../utils/tv_helper.dart';
 import '../utils/storage_path.dart';
+import '../utils/stream_quality.dart';
 import '../utils/season_group.dart' as sg;
 import '../widgets/season_progress_ring.dart';
 import '../widgets/tmdb_fix_match_dialog.dart';
@@ -1549,19 +1550,38 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
   Future<void> _play({
     bool fromBeginning = false,
     PlayEngine? engine,
+    StreamQuality quality = StreamQuality.original,
   }) async {
-    debugPrint('_play called: fromBeginning=$fromBeginning engine=$engine video=${widget.video?.title}');
+    debugPrint('_play called: fromBeginning=$fromBeginning engine=$engine video=${widget.video?.title} quality=$quality');
     // Pref load is async - if Resume is tapped before it lands, a stale
     // `ask` + sticky last-engine would reopen MPV after the user picked Media3.
     if (!_defaultEngineLoaded) {
       await _loadDefaultEngine();
       if (!mounted) return;
     }
+    final VideoItem target;
+    if (quality != StreamQuality.original) {
+      final l10n = AppLocalizations.of(context);
+      final tierVideo = await _jellyfin.transcodedVideoItem(
+        widget.video!,
+        quality,
+      );
+      if (!mounted) return;
+      if (tierVideo == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.playerStreamQualityFailed)),
+        );
+        return;
+      }
+      target = tierVideo;
+    } else {
+      target = widget.video!;
+    }
     final resolved = _resolveEngine(engine: engine, fromBeginning: fromBeginning);
     debugPrint('_play: resolved engine=$resolved');
     await Navigator.of(context).push(
       PlayerScreen.route(
-        video: widget.video!,
+        video: target,
         startFromBeginning: fromBeginning,
         initialEngine: resolved,
       ),
@@ -1576,6 +1596,75 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
     await _loadResume();
     // Also refresh progress bars for sibling episode tiles.
     await _refreshPositions();
+  }
+
+  /// Long-press wrapper for the Play buttons (quick win #7): a Jellyfin item
+  /// opens the stream-quality sheet on a long-press while the plain tap still
+  /// plays. Non-Jellyfin sources simply open nothing.
+  Widget _qualityLongPress(Widget child) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onLongPress: () => _openQualitySheet(),
+        child: child,
+      );
+
+  /// Long-press on Play (quick win #7): pick a server-transcoded tier before
+  /// playback starts. Jellyfin items only - the tier is expressed as a URI
+  /// this client can build, so any other source has nothing to offer. TV
+  /// reaches the same picker from the player sheet instead.
+  Future<void> _openQualitySheet() async {
+    final video = widget.video;
+    if (video == null || video.jellyfinServerId == null) return;
+    final l10n = AppLocalizations.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF16161A),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.playerStreamQuality,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.playerStreamQualityCaption,
+                    style: const TextStyle(
+                        color: Colors.white54, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            for (final q in StreamQuality.values)
+              ListTile(
+                leading: Icon(
+                  q == StreamQuality.original
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  color: q == StreamQuality.original
+                      ? Colors.white
+                      : Colors.white54,
+                ),
+                title: Text(q.label,
+                    style: const TextStyle(color: Colors.white)),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  unawaited(_play(quality: q));
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// Folder mode: play the folder's standalone movie file directly. Unlike
@@ -2144,7 +2233,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: _tvWrap(FilledButton.icon(
+                                  child: _qualityLongPress(_tvWrap(FilledButton.icon(
                                     onPressed: _play,
                                     style: FilledButton.styleFrom(
                                       minimumSize: const Size.fromHeight(52),
@@ -2154,7 +2243,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                                       'Resume from ${_formatClock(bestResume)}$_engineSuffix',
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                  )),
+                                  ))),
                                 ),
                                 const SizedBox(width: 12),
                                 Tooltip(
@@ -2172,14 +2261,14 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                               ],
                             ),
                           ] else ...[
-                            _tvWrap(FilledButton.icon(
+                            _qualityLongPress(_tvWrap(FilledButton.icon(
                               onPressed: _play,
                               style: FilledButton.styleFrom(
                                 minimumSize: const Size.fromHeight(52),
                               ),
                               icon: const Icon(Icons.play_arrow),
                               label: Text('Play$_engineSuffix'),
-                            )),
+                            ))),
                           ],
                           if (showMpvOption)
                             ..._mpvButton(resume: resumeMpv),
@@ -2203,14 +2292,14 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _tvWrap(FilledButton.icon(
+                          _qualityLongPress(_tvWrap(FilledButton.icon(
                             onPressed: _play,
                             style: FilledButton.styleFrom(
                               minimumSize: const Size.fromHeight(52),
                             ),
                             icon: const Icon(Icons.play_arrow),
                             label: Text('Play$_engineSuffix'),
-                          )),
+                          ))),
                           if (showMpvOption) ..._mpvButton(resume: null),
                           if (_isNetworkSource)
                             Padding(
