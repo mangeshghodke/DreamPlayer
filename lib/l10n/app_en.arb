@@ -2367,5 +2367,33 @@
   "playerSecondarySubtitleTop": "Secondary subtitle (top)",
   "@playerSecondarySubtitleTop": {
     "description": "Header for the secondary subtitle list in the MPV CC sheet"
+  },
+  "playerScreenshot": "Screenshot",
+  "@playerScreenshot": {
+    "description": "player sheet row title"
+  },
+  "playerScreenshotTitle": "Screenshot",
+  "@playerScreenshotTitle": {
+    "description": "sheet title"
+  },
+  "playerScreenshotSave": "Save to Photos",
+  "@playerScreenshotSave": {
+    "description": "save row"
+  },
+  "playerScreenshotShare": "Share",
+  "@playerScreenshotShare": {
+    "description": "share row"
+  },
+  "playerScreenshotNote": "Captures the video frame as displayed - Dolby Vision / HDR appears tone-mapped, and subtitles or controls are not included.",
+  "@playerScreenshotNote": {
+    "description": "note about what the capture contains"
+  },
+  "playerScreenshotUnavailable": "Can't capture this playback path. A screenshot needs the video surface, and this one is not capturable (picture-in-picture, the Hardware SDR tone-mapping setting's TextureView, or the software playback path on iPad).",
+  "@playerScreenshotUnavailable": {
+    "description": "shown when the engine cannot capture"
+  },
+  "playerScreenshotFailed": "Could not save the screenshot.",
+  "@playerScreenshotFailed": {
+    "description": "error line when the save fails"
   }
 }

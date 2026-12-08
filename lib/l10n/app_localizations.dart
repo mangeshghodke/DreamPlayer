@@ -3493,6 +3493,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Secondary subtitle (top)'**
   String get playerSecondarySubtitleTop;
+
+  /// player sheet row title
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot'**
+  String get playerScreenshot;
+
+  /// sheet title
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot'**
+  String get playerScreenshotTitle;
+
+  /// save row
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Photos'**
+  String get playerScreenshotSave;
+
+  /// share row
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get playerScreenshotShare;
+
+  /// note about what the capture contains
+  ///
+  /// In en, this message translates to:
+  /// **'Captures the video frame as displayed - Dolby Vision / HDR appears tone-mapped, and subtitles or controls are not included.'**
+  String get playerScreenshotNote;
+
+  /// shown when the engine cannot capture
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t capture this playback path. A screenshot needs the video surface, and this one is not capturable (picture-in-picture, the Hardware SDR tone-mapping setting\'s TextureView, or the software playback path on iPad).'**
+  String get playerScreenshotUnavailable;
+
+  /// error line when the save fails
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the screenshot.'**
+  String get playerScreenshotFailed;
 }
 
 class _AppLocalizationsDelegate

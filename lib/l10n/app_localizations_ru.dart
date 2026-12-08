@@ -1817,4 +1817,27 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get playerSecondarySubtitleTop => 'Вторые субтитры (сверху)';
+
+  @override
+  String get playerScreenshot => 'Снимок экрана';
+
+  @override
+  String get playerScreenshotTitle => 'Снимок экрана';
+
+  @override
+  String get playerScreenshotSave => 'Сохранить в Фото';
+
+  @override
+  String get playerScreenshotShare => 'Поделиться';
+
+  @override
+  String get playerScreenshotNote =>
+      'Захватывает кадр как на экране - Dolby Vision / HDR отображается с тонмаппингом, субтитры и элементы управления не попадают.';
+
+  @override
+  String get playerScreenshotUnavailable =>
+      'Не удается сделать снимок на этом пути воспроизведения. Для снимка нужна поверхность видео, а здесь она недоступна (картинка в картинке, TextureView настройки аппаратного SDR-тонмаппинга или программный путь на iPad).';
+
+  @override
+  String get playerScreenshotFailed => 'Не удалось сохранить снимок экрана.';
 }

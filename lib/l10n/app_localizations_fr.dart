@@ -1835,4 +1835,27 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get playerSecondarySubtitleTop => 'Sous-titre secondaire (haut)';
+
+  @override
+  String get playerScreenshot => 'Capture';
+
+  @override
+  String get playerScreenshotTitle => 'Capture';
+
+  @override
+  String get playerScreenshotSave => 'Enregistrer dans Photos';
+
+  @override
+  String get playerScreenshotShare => 'Partager';
+
+  @override
+  String get playerScreenshotNote =>
+      'Capture l\'image telle qu\'affichée - Dolby Vision / HDR apparaît avec le tone-mapping, et les sous-titres ou boutons ne sont pas inclus.';
+
+  @override
+  String get playerScreenshotUnavailable =>
+      'Capture impossible sur ce chemin de lecture. Une capture a besoin de la surface vidéo, et celle-ci n\'est pas capturable (picture-in-picture, la TextureView du réglage de tone-mapping SDR materiel, ou le chemin logiciel sur iPad).';
+
+  @override
+  String get playerScreenshotFailed => 'Impossible d\'enregistrer la capture.';
 }

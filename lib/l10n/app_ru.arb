@@ -2286,5 +2286,33 @@
   "playerSecondarySubtitleTop": "Вторые субтитры (сверху)",
   "@playerSecondarySubtitleTop": {
     "description": "Header for the secondary subtitle list in the MPV CC sheet"
+  },
+  "playerScreenshot": "Снимок экрана",
+  "@playerScreenshot": {
+    "description": "player sheet row title"
+  },
+  "playerScreenshotTitle": "Снимок экрана",
+  "@playerScreenshotTitle": {
+    "description": "sheet title"
+  },
+  "playerScreenshotSave": "Сохранить в Фото",
+  "@playerScreenshotSave": {
+    "description": "save row"
+  },
+  "playerScreenshotShare": "Поделиться",
+  "@playerScreenshotShare": {
+    "description": "share row"
+  },
+  "playerScreenshotNote": "Захватывает кадр как на экране - Dolby Vision / HDR отображается с тонмаппингом, субтитры и элементы управления не попадают.",
+  "@playerScreenshotNote": {
+    "description": "note about what the capture contains"
+  },
+  "playerScreenshotUnavailable": "Не удается сделать снимок на этом пути воспроизведения. Для снимка нужна поверхность видео, а здесь она недоступна (картинка в картинке, TextureView настройки аппаратного SDR-тонмаппинга или программный путь на iPad).",
+  "@playerScreenshotUnavailable": {
+    "description": "shown when the engine cannot capture"
+  },
+  "playerScreenshotFailed": "Не удалось сохранить снимок экрана.",
+  "@playerScreenshotFailed": {
+    "description": "error line when the save fails"
   }
 }

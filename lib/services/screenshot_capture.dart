@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -10,27 +9,12 @@ import 'package:share_plus/share_plus.dart';
 /// The capture itself is native - PixelCopy on the engine's SurfaceView
 /// (Android ExoPlayerView / MpvSurfaceView) or a frame grab in AvPlayerView
 /// (iOS) - because `MediaMetadataRetriever.getFrameAtTime` returns black
-/// frames for DV/HDR content. This service only owns the Dart side: dispatch
-/// to the active engine's channel, cache the PNG, hand it to the photo
-/// library or the share sheet.
+/// frames for DV/HDR content. The engine dispatch lives on the controllers
+/// (`ExoPlayerController.captureFrame` / `MpvSurfaceViewController
+/// .captureFrame`, which also own the photo-library `saveFrame`); this
+/// service owns the Dart side that follows: the temp PNG cache and the
+/// share sheet.
 class ScreenshotCapture {
-  /// Captures the displayed video frame from the engine's video [channel]
-  /// (`dreamplayer/exo_<id>` or `dreamplayer/mpv_<id>`). Null when the
-  /// capture is unavailable (no SurfaceView to copy - PiP, the TextureView
-  /// surface used by Hardware SDR tone-mapping, the iOS software playback
-  /// path) or fails; the caller turns null into an honest message.
-  static Future<Uint8List?> captureVideoFrame({
-    required MethodChannel channel,
-  }) async {
-    try {
-      final bytes = await channel.invokeMethod<Uint8List>('captureFrame');
-      if (bytes == null || bytes.isEmpty) return null;
-      return bytes;
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// Writes [bytes] as `screenshot_<epochms>.png` under the temp dir, where
   /// the photo-library save and the share sheet can both read it. Null on
   /// any filesystem failure.
@@ -44,24 +28,6 @@ class ScreenshotCapture {
       return file;
     } catch (_) {
       return null;
-    }
-  }
-
-  /// Saves [path] (a PNG written by [cachePng]) to the photo library through
-  /// the active engine's channel (Android MediaStore, iOS PHPhotoLibrary).
-  /// False on a denial or a failure - never throws.
-  static Future<bool> saveToPhotos({
-    required MethodChannel channel,
-    required String path,
-  }) async {
-    try {
-      final ok = await channel.invokeMethod<bool>(
-        'saveFrame',
-        {'path': path},
-      );
-      return ok == true;
-    } catch (_) {
-      return false;
     }
   }
 

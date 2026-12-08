@@ -1810,4 +1810,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerSecondarySubtitleTop => 'Secondary subtitle (top)';
+
+  @override
+  String get playerScreenshot => 'Screenshot';
+
+  @override
+  String get playerScreenshotTitle => 'Screenshot';
+
+  @override
+  String get playerScreenshotSave => 'Save to Photos';
+
+  @override
+  String get playerScreenshotShare => 'Share';
+
+  @override
+  String get playerScreenshotNote =>
+      'Captures the video frame as displayed - Dolby Vision / HDR appears tone-mapped, and subtitles or controls are not included.';
+
+  @override
+  String get playerScreenshotUnavailable =>
+      'Can\'t capture this playback path. A screenshot needs the video surface, and this one is not capturable (picture-in-picture, the Hardware SDR tone-mapping setting\'s TextureView, or the software playback path on iPad).';
+
+  @override
+  String get playerScreenshotFailed => 'Could not save the screenshot.';
 }

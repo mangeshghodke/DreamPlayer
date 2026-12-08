@@ -2286,5 +2286,33 @@
   "playerSecondarySubtitleTop": "第二字幕（顶部）",
   "@playerSecondarySubtitleTop": {
     "description": "Header for the secondary subtitle list in the MPV CC sheet"
+  },
+  "playerScreenshot": "截图",
+  "@playerScreenshot": {
+    "description": "player sheet row title"
+  },
+  "playerScreenshotTitle": "截图",
+  "@playerScreenshotTitle": {
+    "description": "sheet title"
+  },
+  "playerScreenshotSave": "保存到照片",
+  "@playerScreenshotSave": {
+    "description": "save row"
+  },
+  "playerScreenshotShare": "分享",
+  "@playerScreenshotShare": {
+    "description": "share row"
+  },
+  "playerScreenshotNote": "按当前显示的画面截图 - Dolby Vision / HDR 会显示为色调映射后的效果，且不包含字幕或控制按钮。",
+  "@playerScreenshotNote": {
+    "description": "note about what the capture contains"
+  },
+  "playerScreenshotUnavailable": "无法在此播放路径上截图。截图需要视频画面，而当前不可捕获（画中画、“硬件 SDR 色调映射”设置使用的 TextureView，或 iPad 上的软件播放路径）。",
+  "@playerScreenshotUnavailable": {
+    "description": "shown when the engine cannot capture"
+  },
+  "playerScreenshotFailed": "保存截图失败。",
+  "@playerScreenshotFailed": {
+    "description": "error line when the save fails"
   }
 }

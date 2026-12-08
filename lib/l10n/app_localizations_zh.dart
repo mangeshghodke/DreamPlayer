@@ -1793,4 +1793,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playerSecondarySubtitleTop => '第二字幕（顶部）';
+
+  @override
+  String get playerScreenshot => '截图';
+
+  @override
+  String get playerScreenshotTitle => '截图';
+
+  @override
+  String get playerScreenshotSave => '保存到照片';
+
+  @override
+  String get playerScreenshotShare => '分享';
+
+  @override
+  String get playerScreenshotNote =>
+      '按当前显示的画面截图 - Dolby Vision / HDR 会显示为色调映射后的效果，且不包含字幕或控制按钮。';
+
+  @override
+  String get playerScreenshotUnavailable =>
+      '无法在此播放路径上截图。截图需要视频画面，而当前不可捕获（画中画、“硬件 SDR 色调映射”设置使用的 TextureView，或 iPad 上的软件播放路径）。';
+
+  @override
+  String get playerScreenshotFailed => '保存截图失败。';
 }

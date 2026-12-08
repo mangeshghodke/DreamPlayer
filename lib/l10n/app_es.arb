@@ -2286,5 +2286,33 @@
   "playerSecondarySubtitleTop": "Subtítulo secundario (arriba)",
   "@playerSecondarySubtitleTop": {
     "description": "Header for the secondary subtitle list in the MPV CC sheet"
+  },
+  "playerScreenshot": "Captura de pantalla",
+  "@playerScreenshot": {
+    "description": "player sheet row title"
+  },
+  "playerScreenshotTitle": "Captura de pantalla",
+  "@playerScreenshotTitle": {
+    "description": "sheet title"
+  },
+  "playerScreenshotSave": "Guardar en Fotos",
+  "@playerScreenshotSave": {
+    "description": "save row"
+  },
+  "playerScreenshotShare": "Compartir",
+  "@playerScreenshotShare": {
+    "description": "share row"
+  },
+  "playerScreenshotNote": "Captura el fotograma tal como se muestra - Dolby Vision / HDR aparece con mapeo tonal, y los subtítulos o controles no están incluidos.",
+  "@playerScreenshotNote": {
+    "description": "note about what the capture contains"
+  },
+  "playerScreenshotUnavailable": "No se puede capturar esta ruta de reproduccion. Una captura necesita la superficie de video, y esta no es capturable (picture-in-picture, el ajuste de mapeo tonal SDR por hardware, o la ruta de software en iPad).",
+  "@playerScreenshotUnavailable": {
+    "description": "shown when the engine cannot capture"
+  },
+  "playerScreenshotFailed": "No se pudo guardar la captura de pantalla.",
+  "@playerScreenshotFailed": {
+    "description": "error line when the save fails"
   }
 }

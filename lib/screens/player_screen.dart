@@ -99,6 +99,8 @@ import '../widgets/gesture_warning_pill.dart';
 import '../widgets/stats_hud.dart';
 import '../widgets/tv_mouse_pointer.dart';
 import '../widgets/vinyl_disc.dart';
+import '../widgets/screenshot_sheet.dart';
+import '../services/screenshot_capture.dart';
 import '../widgets/ac3_volume_controls.dart';
 import '../utils/audio_format_info.dart';
 import '../services/lrclib_client.dart';
@@ -5064,6 +5066,41 @@ Future<void> _offerVc1Mpv() async {
     }
   }
 
+  /// Screenshot (quick win #16): captures the displayed frame on whichever
+  /// engine is active, caches it, then offers Save / Share. A null capture
+  /// (no video surface - PiP, the TextureView sink of Hardware SDR
+  /// tone-mapping, the iOS software playback path) opens the sheet in its
+  /// unavailable state, which says exactly that.
+  Future<void> _takeScreenshot() async {
+    if (_inPip) return;
+    final bytes = _engine == PlayEngine.mpv
+        ? await _mpvSurface?.captureFrame()
+        : await _exo?.captureFrame();
+    if (!mounted) return;
+    final file = bytes == null ? null : await ScreenshotCapture.cachePng(bytes);
+    if (!mounted) return;
+    if (bytes == null || file == null) {
+      await ScreenshotSheet.show(
+        context,
+        bytes: null,
+        onSave: () async => false,
+        onShare: () async => false,
+      );
+      return;
+    }
+    await ScreenshotSheet.show(
+      context,
+      bytes: bytes,
+      onSave: () async {
+        final ok = _engine == PlayEngine.mpv
+            ? await _mpvSurface?.saveFrame(file.path) == true
+            : await _exo?.saveFrame(file.path) == true;
+        return ok;
+      },
+      onShare: () => ScreenshotCapture.sharePng(file),
+    );
+  }
+
   /// Maps a native PlaybackException to something a user can act on.
   /// Media3 exposes these via `errorCodeName` as `ERROR_CODE_*` strings.
   /// The mapping itself lives in [friendlyPlayerError] so it can be
@@ -8352,6 +8389,24 @@ if (mounted) setState(_applySwipeValue);
                             ],
                           ),
                         ),
+                      const Divider(color: Colors.white12, height: 1),
+                    ],
+                  // Screenshot (quick win #16): captures the displayed frame.
+                  // No PiP - the pip window has no video surface to copy.
+                  if (!_inPip && ScreenshotCapture.isSupported)
+                    ...[
+                      _tvListTile(
+                        leading: const Icon(Icons.photo_camera_outlined,
+                            color: Colors.white70),
+                        title: Text(
+                          AppLocalizations.of(context).playerScreenshot,
+                          style: TextStyle(color: Colors.white),
+                        ),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          unawaited(_takeScreenshot());
+                        },
+                      ),
                       const Divider(color: Colors.white12, height: 1),
                     ],
                   // Playback speed dropdown

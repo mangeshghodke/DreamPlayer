@@ -1821,4 +1821,28 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playerSecondarySubtitleTop => 'Subtítulo secundario (arriba)';
+
+  @override
+  String get playerScreenshot => 'Captura de pantalla';
+
+  @override
+  String get playerScreenshotTitle => 'Captura de pantalla';
+
+  @override
+  String get playerScreenshotSave => 'Guardar en Fotos';
+
+  @override
+  String get playerScreenshotShare => 'Compartir';
+
+  @override
+  String get playerScreenshotNote =>
+      'Captura el fotograma tal como se muestra - Dolby Vision / HDR aparece con mapeo tonal, y los subtítulos o controles no están incluidos.';
+
+  @override
+  String get playerScreenshotUnavailable =>
+      'No se puede capturar esta ruta de reproduccion. Una captura necesita la superficie de video, y esta no es capturable (picture-in-picture, el ajuste de mapeo tonal SDR por hardware, o la ruta de software en iPad).';
+
+  @override
+  String get playerScreenshotFailed =>
+      'No se pudo guardar la captura de pantalla.';
 }

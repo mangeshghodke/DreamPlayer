@@ -2361,5 +2361,33 @@
   "settingsMpvUserConfigNone": "Aucune",
   "settingsMpvUserConfigChange": "Changer de fichier…",
   "settingsMpvUserConfigHint": "Votre mpv.conf est appliqué par-dessus les réglages MPV de DreamPlayer (options uniquement - scripts et profils sont ignorés). vo/wid sont protégés pour garder la surface vidéo attachée.",
-  "playerSecondarySubtitleTop": "Sous-titre secondaire (haut)"
+  "playerSecondarySubtitleTop": "Sous-titre secondaire (haut)",
+  "playerScreenshot": "Capture",
+  "@playerScreenshot": {
+    "description": "player sheet row title"
+  },
+  "playerScreenshotTitle": "Capture",
+  "@playerScreenshotTitle": {
+    "description": "sheet title"
+  },
+  "playerScreenshotSave": "Enregistrer dans Photos",
+  "@playerScreenshotSave": {
+    "description": "save row"
+  },
+  "playerScreenshotShare": "Partager",
+  "@playerScreenshotShare": {
+    "description": "share row"
+  },
+  "playerScreenshotNote": "Capture l'image telle qu'affichée - Dolby Vision / HDR apparaît avec le tone-mapping, et les sous-titres ou boutons ne sont pas inclus.",
+  "@playerScreenshotNote": {
+    "description": "note about what the capture contains"
+  },
+  "playerScreenshotUnavailable": "Capture impossible sur ce chemin de lecture. Une capture a besoin de la surface vidéo, et celle-ci n'est pas capturable (picture-in-picture, la TextureView du réglage de tone-mapping SDR materiel, ou le chemin logiciel sur iPad).",
+  "@playerScreenshotUnavailable": {
+    "description": "shown when the engine cannot capture"
+  },
+  "playerScreenshotFailed": "Impossible d'enregistrer la capture.",
+  "@playerScreenshotFailed": {
+    "description": "error line when the save fails"
+  }
 }
