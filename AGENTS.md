@@ -4925,7 +4925,7 @@ Full research vs **Infuse 8.5, nPlayer Plus, VLC 3.7/4.0, Outplayer, VidHub, Sen
 | 17 | **Video color controls on ALL engines** (brightness/contrast/saturation/hue), not just MPV | nPlayer, VidHub |
 | 18 | **Audio equalizer** | VidHub, nPlayer (DTS Headphone:X EQ) |
 | 19 | **Deinterlacing** (Bwdif) toggle | Infuse 8.4.2, Android Media3 |
-| 20 | **Rename / move / create folder in file browser** (we only have delete) | nPlayer, FE |
+| 20 | **Rename / move / create folder in file browser** (we only have delete) | nPlayer, FE | DONE (2026-12-08, quick win #20, local only): selection menu Rename + Move to folder (armed, then confirmed on a banner in the destination), New folder in the app bar; both platforms native (`File.renameTo`/`DocumentsContract` + FileManager). Files only, same volume, never overwrites; folders and cross-volume moves refuse honestly; watched/resume/Continue Watching re-key onto the new path (`lib/services/path_rekey.dart`). |
 | 21 | **Dialogue boost** (center channel emphasis) | Streamyfin 0.55 |
 | 22 | **Remember audio/subtitle choice per series** | Streamyfin |
 | 23 | **Custom auth headers** (Jellyfin behind Cloudflare Zero Trust / reverse proxy) | Streamyfin |

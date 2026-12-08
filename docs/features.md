@@ -97,6 +97,7 @@ A tiny HTTP server built into the app, started from the home **+** → *WiFi fil
 - **SIMKL watched sync** - free unlimited watch-history sync (`simkl.com`); auto-pushes finished videos and syncs watched state across devices
 - **File browser** - browse device storage and play any video without importing. USB drives and SD cards appear as volumes ("USB drive (name)"), and the list re-scans whenever you return to the screen or tap **Rescan drives**
 - **Multi-select delete** - long-press files or folders to select, then ⋮ → Delete. Folders are deleted recursively, with the confirmation spelling that out
+- **Rename, move and new folder** - long-press a file, then **Rename** (names are validated and a collision is refused, so nothing is ever overwritten) or **Move to folder**, which arms the move; a banner on the folder you browse to confirms it. **New folder** in the app bar creates a directory where you are looking. Local files and bookmarked folders only - network sources are refused exactly like delete - and the watched mark, resume playhead and Continue Watching card follow the file to its new path
 
 ## Localization
 - **English, Spanish, Chinese Simplified, Russian, French** - 1100+ translated strings across all screens
