@@ -11,7 +11,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.PixelCopy
+import android.view.PixelCopy
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -2690,23 +2690,36 @@ class ExoPlayerView(
     /// MediaMetadataRetriever.getFrameAtTime is deliberately NOT used: for
     /// DV/HDR content it returns black frames (the documented trap).
     private fun captureFrame(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            result.success(null)
+            return
+        }
         val sv = playerView.videoSurfaceView as? android.view.SurfaceView
         if (sv == null || sv.width <= 0 || sv.height <= 0) {
             result.success(null)
             return
         }
-        val bitmap = Bitmap.createBitmap(sv.width, sv.height, Bitmap.Config.ARGB_8888)
-        PixelCopy.request(sv, bitmap, { copyResult ->
-            if (copyResult == PixelCopy.SUCCESS) {
-                val out = java.io.ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-                bitmap.recycle()
-                result.success(out.toByteArray())
-            } else {
-                bitmap.recycle()
-                result.success(null)
-            }
-        }, Handler(Looper.getMainLooper()))
+        var bitmap: Bitmap? = null
+        try {
+            bitmap = Bitmap.createBitmap(sv.width, sv.height, Bitmap.Config.ARGB_8888)
+            PixelCopy.request(sv, bitmap!!, { copyResult: Int ->
+                if (copyResult == PixelCopy.SUCCESS) {
+                    val out = java.io.ByteArrayOutputStream()
+                    bitmap?.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    bitmap?.recycle()
+                    bitmap = null
+                    result.success(out.toByteArray())
+                } else {
+                    bitmap?.recycle()
+                    bitmap = null
+                    result.success(null)
+                }
+            }, Handler(Looper.getMainLooper()))
+        } catch (e: Throwable) {
+            bitmap?.recycle()
+            bitmap = null
+            result.success(null)
+        }
     }
 
     /// Saves a captured PNG (written by Dart into the cache dir) to the photo
@@ -2760,19 +2773,27 @@ class ExoPlayerView(
             return
         }
         var ok = false
-        try {
-            resolver.openOutputStream(uri)?.use { out ->
-                file.inputStream().use { it.copyTo(out) }
-            }
-            ok = true
-        } catch (e: Exception) {
-            Log.w("ExoPlayerView", "saveFrame write failed: ${e.message}")
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val stream = resolver.openOutputStream(uri)
+        if (stream != null) {
             try {
-                values.clear()
-                values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
+                stream.use { out -> file.inputStream().use { it.copyTo(out) } }
+                ok = true
+            } catch (e: Exception) {
+                Log.w("ExoPlayerView", "saveFrame write failed: ${e.message}")
+                ok = false
+            }
+        }
+        if (ok) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                } catch (_: Exception) {}
+            }
+        } else {
+            try {
+                resolver.delete(uri, null, null)
             } catch (_: Exception) {}
         }
         result.success(ok)

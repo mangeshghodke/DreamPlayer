@@ -364,7 +364,7 @@ class FileBrowser(private val activity: MainActivity) {
         if (path.startsWith("tree:")) {
             val (id, relative) = parseTreePath(path)
             val treeUri = treeUriFor(id) ?: return null
-            return resolveLocalPath(treeUri, relative)
+            return resolveLocalPath(treeUri, relative)?.let { File(it) } ?: null
         }
         return File(path)
     }
@@ -389,7 +389,7 @@ class FileBrowser(private val activity: MainActivity) {
             return
         }
         if (uri != null && uri.startsWith("content://")) {
-            val renamed = try {
+            val renamedUri = try {
                 DocumentsContract.renameDocument(
                     activity.contentResolver,
                     Uri.parse(uri),
@@ -399,7 +399,7 @@ class FileBrowser(private val activity: MainActivity) {
                 result.error("rename_failed", e.message ?: "Could not rename the file", null)
                 return
             }
-            result.success(if (renamed) uri else null)
+            result.success(renamedUri?.toString())
             return
         }
         val file = if (path != null) localFileFor(path) else null
@@ -529,24 +529,23 @@ class FileBrowser(private val activity: MainActivity) {
                 newPaths.add(null)
                 continue
             }
-            // Same volume only: renameTo cannot cross filesystems.
-            if (srcCanon.substringBeforeLast('/', "") !=
-                destCanon.substringBeforeLast('/', "")
-            ) {
-                failures.add(mapOf("path" to srcPath, "error" to "cross_volume"))
-                newPaths.add(null)
-                continue
-            }
             val dest = File(destDir, src.name)
             if (dest.exists()) {
                 failures.add(mapOf("path" to srcPath, "error" to "already_exists"))
                 newPaths.add(null)
                 continue
             }
+            // renameTo works within one filesystem (across directories too);
+            // when it fails and the parents differ, that is the cross-volume
+            // case we must refuse honestly instead of reporting "move_failed".
+            val srcParent = try { src.parentFile.canonicalPath } catch (e: Exception) { src.parentFile.absolutePath }
             val ok = try { src.renameTo(dest) } catch (e: Exception) { false }
             if (ok) {
                 moved++
                 newPaths.add(dest.absolutePath)
+            } else if (srcParent != destCanon) {
+                failures.add(mapOf("path" to srcPath, "error" to "cross_volume"))
+                newPaths.add(null)
             } else {
                 failures.add(mapOf("path" to srcPath, "error" to "move_failed"))
                 newPaths.add(null)

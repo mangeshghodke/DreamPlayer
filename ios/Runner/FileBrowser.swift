@@ -199,6 +199,8 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
                 result(FlutterError(code: "rename_failed", message: "Could not rename the file", details: nil))
                 break
             }
+            // Keep imported-file bookmarks reachable under the new path.
+            rekeyImportedBookmark(oldPath: target, newPath: dest)
             result(dest)
         case "createFolder":
             let args = call.arguments as? [String: Any]
@@ -286,6 +288,8 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
                     try fm.moveItem(atPath: src, toPath: dest)
                     moved += 1
                     newPaths[newPaths.count - 1] = dest
+                    // Keep imported-file bookmarks reachable under the new path.
+                    rekeyImportedBookmark(oldPath: src, newPath: dest)
                 } catch {
                     failures.append(["path": src, "error": "move_failed"])
                 }
@@ -906,6 +910,16 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
             if path.hasPrefix(prefix) { return true }
         }
         return false
+    }
+
+    /// After a rename or move, keep an imported-file bookmark reachable under
+    /// the new path (the imported map is keyed by path).
+    private func rekeyImportedBookmark(oldPath: String, newPath: String) {
+        guard oldPath != newPath else { return }
+        var imported = loadImported()
+        guard let data = imported.removeValue(forKey: oldPath) else { return }
+        imported[newPath] = data
+        saveImported(imported)
     }
 
     /// Remembers [url] as an imported video (keyed by path) so its security

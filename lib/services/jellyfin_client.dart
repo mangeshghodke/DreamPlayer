@@ -1379,7 +1379,16 @@ class JellyfinClient {
     if (!isVideoQualityAvailable(mediaTypeForVideo(video))) return null;
     final server = await serverForVideo(video);
     if (server == null) return null;
-    final item = JellyfinItem(id: video.jellyfinItemId!, name: video.title);
+    // Preserve the selected media source id so a server with multiple versions
+    // keeps playing the version that was actually chosen. mediaSourceId is
+    // carried on the video item itself, and falls back to the URI query param.
+    final mediaSourceId =
+        video.mediaSourceId ?? Uri.parse(video.uri ?? '').queryParameters['mediaSourceId'];
+    final item = JellyfinItem(
+      id: video.jellyfinItemId!,
+      name: video.title,
+      mediaSourceId: mediaSourceId,
+    );
     return VideoItem(
       id: video.id,
       title: video.title,
@@ -1397,7 +1406,13 @@ class JellyfinClient {
       allowSelfSigned: server.allowSelfSigned,
       jellyfinServerId: video.jellyfinServerId,
       jellyfinItemId: video.jellyfinItemId,
+      mediaSourceId: mediaSourceId,
       httpHeaders: video.httpHeaders,
+      externalSubtitles: video.externalSubtitles,
+      chapters: video.chapters,
+      seasonNumber: video.seasonNumber,
+      episodeNumber: video.episodeNumber,
+      seriesName: video.seriesName,
       isTranscoded: true,
     );
   }
@@ -1409,7 +1424,13 @@ class JellyfinClient {
     if (!isVideoQualityAvailable(mediaTypeForVideo(video))) return null;
     final server = await serverForVideo(video);
     if (server == null) return null;
-    final item = JellyfinItem(id: video.jellyfinItemId!, name: video.title);
+    final mediaSourceId =
+        video.mediaSourceId ?? Uri.parse(video.uri ?? '').queryParameters['mediaSourceId'];
+    final item = JellyfinItem(
+      id: video.jellyfinItemId!,
+      name: video.title,
+      mediaSourceId: mediaSourceId,
+    );
     return VideoItem(
       id: video.id,
       title: video.title,
@@ -1421,7 +1442,13 @@ class JellyfinClient {
       allowSelfSigned: server.allowSelfSigned,
       jellyfinServerId: video.jellyfinServerId,
       jellyfinItemId: video.jellyfinItemId,
+      mediaSourceId: mediaSourceId,
       httpHeaders: video.httpHeaders,
+      externalSubtitles: video.externalSubtitles,
+      chapters: video.chapters,
+      seasonNumber: video.seasonNumber,
+      episodeNumber: video.episodeNumber,
+      seriesName: video.seriesName,
     );
   }
 

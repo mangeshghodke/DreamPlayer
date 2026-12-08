@@ -149,6 +149,7 @@ class VideoItem {
     this.seasonNumber,
     this.episodeNumber,
     this.seriesName,
+    this.mediaSourceId,
   });
 
   final String id;
@@ -159,6 +160,10 @@ class VideoItem {
 
   /// e.g. a `content://` URI handed over from an "Open with" intent.
   final String? uri;
+
+  /// Jellyfin media source id carried in the stream URL, so a server with
+  /// multiple versions of an item resumes on the version that was selected.
+  final String? mediaSourceId;
 
   /// HTTP request headers to send when loading [uri] (e.g. WebDAV Basic auth).
   /// Only applied for HTTP(S) sources.
@@ -320,6 +325,7 @@ class VideoItem {
       jellyfinItemId: jellyfinItemId,
       webdavServerId: webdavServerId,
       ftpServerId: ftpServerId,
+      mediaSourceId: mediaSourceId,
       externalSubtitles: subs,
       chapters: chapters,
       isTranscoded: isTranscoded,
@@ -375,6 +381,7 @@ class VideoItem {
         if (seasonNumber != null) 'seasonNumber': seasonNumber,
         if (episodeNumber != null) 'episodeNumber': episodeNumber,
         if (seriesName != null) 'seriesName': seriesName,
+        if (mediaSourceId != null) 'mediaSourceId': mediaSourceId,
         if (videoCodec != null) 'videoCodec': videoCodec,
         if (audioCodec != null) 'audioCodec': audioCodec,
         if (audioChannels != null) 'audioChannels': audioChannels,
@@ -412,6 +419,7 @@ class VideoItem {
       seasonNumber: (json['seasonNumber'] as num?)?.toInt(),
       episodeNumber: (json['episodeNumber'] as num?)?.toInt(),
       seriesName: json['seriesName'] as String?,
+      mediaSourceId: json['mediaSourceId'] as String?,
       videoCodec: json['videoCodec'] as String?,
       audioCodec: json['audioCodec'] as String?,
       audioChannels: json['audioChannels'] as String?,

@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.PixelCopy
+import android.view.PixelCopy
 import android.os.Build
 import android.os.Environment
 import android.os.Handler
@@ -126,26 +126,39 @@ class MpvSurfaceView(
     /// bytes or null. MediaMetadataRetriever.getFrameAtTime is deliberately
     /// NOT used - it returns black frames for DV/HDR content.
     private fun captureFrame(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            result.success(null)
+            return
+        }
         if (surfaceView.width <= 0 || surfaceView.height <= 0) {
             result.success(null)
             return
         }
-        val bitmap = Bitmap.createBitmap(
-            surfaceView.width,
-            surfaceView.height,
-            Bitmap.Config.ARGB_8888,
-        )
-        PixelCopy.request(surfaceView, bitmap, { copyResult ->
-            if (copyResult == PixelCopy.SUCCESS) {
-                val out = java.io.ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-                bitmap.recycle()
-                result.success(out.toByteArray())
-            } else {
-                bitmap.recycle()
-                result.success(null)
-            }
-        }, mainHandler)
+        var bitmap: Bitmap? = null
+        try {
+            bitmap = Bitmap.createBitmap(
+                surfaceView.width,
+                surfaceView.height,
+                Bitmap.Config.ARGB_8888,
+            )
+            PixelCopy.request(surfaceView, bitmap!!, { copyResult: Int ->
+                if (copyResult == PixelCopy.SUCCESS) {
+                    val out = java.io.ByteArrayOutputStream()
+                    bitmap?.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    bitmap?.recycle()
+                    bitmap = null
+                    result.success(out.toByteArray())
+                } else {
+                    bitmap?.recycle()
+                    bitmap = null
+                    result.success(null)
+                }
+            }, mainHandler)
+        } catch (e: Throwable) {
+            bitmap?.recycle()
+            bitmap = null
+            result.success(null)
+        }
     }
 
     /// Saves a captured PNG (written by Dart into the cache dir) to the photo
@@ -161,8 +174,7 @@ class MpvSurfaceView(
             result.success(false)
             return
         }
-        val resolver = (context as? Activity)?.contentResolver
-            ?: context.contentResolver
+        val resolver = activity.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
@@ -199,19 +211,27 @@ class MpvSurfaceView(
             return
         }
         var ok = false
-        try {
-            resolver.openOutputStream(uri)?.use { out ->
-                file.inputStream().use { it.copyTo(out) }
-            }
-            ok = true
-        } catch (e: Exception) {
-            Log.w(TAG, "saveFrame write failed: ${e.message}")
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val stream = resolver.openOutputStream(uri)
+        if (stream != null) {
             try {
-                values.clear()
-                values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
+                stream.use { out -> file.inputStream().use { it.copyTo(out) } }
+                ok = true
+            } catch (e: Exception) {
+                Log.w(TAG, "saveFrame write failed: ${e.message}")
+                ok = false
+            }
+        }
+        if (ok) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                } catch (_: Exception) {}
+            }
+        } else {
+            try {
+                resolver.delete(uri, null, null)
             } catch (_: Exception) {}
         }
         result.success(ok)

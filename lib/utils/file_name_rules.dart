@@ -1,6 +1,6 @@
-/// Name and path rules for the file browser's rename / move / create-folder
-/// actions (quick win #20). Pure functions so the same rules hold on both
-/// platforms and in the native guards.
+// Name and path rules for the file browser's rename / move / create-folder
+// actions (quick win #20). Pure functions so the same rules hold on both
+// platforms and in the native guards.
 
 /// Why a name is not acceptable, as a small stable code the UI maps to a
 /// localized message. Null when the name is usable.
@@ -10,7 +10,7 @@ String? fileNameError(String name) {
   final trimmed = name.trim();
   if (trimmed.isEmpty) return 'empty';
   if (trimmed.contains('/')) return 'slash';
-  if (trimmed.replaceAll('.', '').isEmpty) return 'dots';
+  if (trimmed.replaceAll(RegExp(r'[\s.]'), '').isEmpty) return 'dots';
   return null;
 }
 

@@ -619,6 +619,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
     if (!_canManageFiles) return;
     setState(() {
       _pendingMove = (paths: _selected.toList(), uris: null);
+      _clearSelection();
     });
   }
 
@@ -632,7 +633,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
       return;
     }
     setState(() {
-      _pendingMove = (paths: const [], uris: null);
+      _pendingMove = null;
     });
     FileOpResult moved;
     try {

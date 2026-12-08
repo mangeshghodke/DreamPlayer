@@ -30,7 +30,7 @@ void main() {
   group('Android ExoPlayerView', () {
     test('captureFrame exists and uses PixelCopy', () {
       expect(kotlin, contains('"captureFrame" ->'));
-      expect(kotlin, contains('android.graphics.PixelCopy'));
+      expect(kotlin, contains('android.view.PixelCopy'));
       expect(kotlin, contains('PixelCopy.request('));
     });
 
@@ -84,7 +84,7 @@ void main() {
   group('Android MpvSurfaceView', () {
     test('captureFrame and saveFrame exist on the mpv channel', () {
       expect(mpvKotlin, contains('"captureFrame" ->'));
-      expect(mpvKotlin, contains('android.graphics.PixelCopy'));
+      expect(mpvKotlin, contains('android.view.PixelCopy'));
       expect(mpvKotlin, contains('"saveFrame" ->'));
       expect(mpvKotlin, isNot(contains('getFrameAtTime(')));
     });

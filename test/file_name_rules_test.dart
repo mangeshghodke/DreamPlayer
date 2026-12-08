@@ -23,6 +23,12 @@ void main() {
       expect(fileNameError('.'), 'dots');
       expect(fileNameError('..'), 'dots');
     });
+
+    test('dots mixed with whitespace are rejected (". .")', () {
+      expect(fileNameError('. .'), 'dots');
+      expect(fileNameError(' .. '), 'dots');
+      expect(fileNameError('.a.'), isNull);
+    });
   });
 
   group('isAncestorPath', () {

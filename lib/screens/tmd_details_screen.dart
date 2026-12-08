@@ -1617,51 +1617,54 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
     final l10n = AppLocalizations.of(context);
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: const Color(0xFF16161A),
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.playerStreamQuality,
-                    style: const TextStyle(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.playerStreamQuality,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
-                        fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.playerStreamQualityCaption,
-                    style: const TextStyle(
-                        color: Colors.white54, fontSize: 12),
-                  ),
-                ],
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.playerStreamQualityCaption,
+                      style: const TextStyle(
+                          color: Colors.white54, fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            for (final q in StreamQuality.values)
-              ListTile(
-                leading: Icon(
-                  q == StreamQuality.original
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
+              for (final q in StreamQuality.values)
+                ListTile(
+                  leading: Icon(
+                    q == StreamQuality.original
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
                   color: q == StreamQuality.original
                       ? Colors.white
                       : Colors.white54,
                 ),
-                title: Text(q.label,
-                    style: const TextStyle(color: Colors.white)),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  unawaited(_play(quality: q));
-                },
-              ),
-          ],
+                  title: Text(q.label,
+                      style: const TextStyle(color: Colors.white)),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    unawaited(_play(quality: q));
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );

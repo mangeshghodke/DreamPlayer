@@ -5048,7 +5048,14 @@ Future<void> _offerVc1Mpv() async {
     final next = quality.isTranscoded
         ? await client.transcodedVideoItem(video, quality)
         : await client.directPlayVideoItem(video);
-    if (next == null || !mounted) return;
+    if (next == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).playerStreamQualityFailed)),
+      );
+      return;
+    }
+    if (!mounted) return;
     final wasTranscoded = JellyfinClient.isTranscodeUri(video.uri);
     if (wasTranscoded) _stopTranscodeJob();
     final u = Uri.tryParse(next.uri ?? '');
@@ -8393,7 +8400,7 @@ if (mounted) setState(_applySwipeValue);
                     ],
                   // Screenshot (quick win #16): captures the displayed frame.
                   // No PiP - the pip window has no video surface to copy.
-                  if (!_inPip && ScreenshotCapture.isSupported)
+                  if (!_inPip && ScreenshotCapture.isSupported && _hasVideoTrack && _videoW > 0)
                     ...[
                       _tvListTile(
                         leading: const Icon(Icons.photo_camera_outlined,

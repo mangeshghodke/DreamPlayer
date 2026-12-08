@@ -207,12 +207,6 @@ class FileBrowserService {
     required String newName,
   }) async {
     if (path == null && uri == null) return null;
-    if (!Platform.isAndroid) {
-      throw PlatformException(
-        code: 'unsupported',
-        message: 'Renaming files is only supported on Android',
-      );
-    }
     return _channel.invokeMethod<String>('renameFile', {
       if (uri != null) 'uri': uri else 'path': path,
       'newName': newName,
@@ -227,12 +221,6 @@ class FileBrowserService {
     required String name,
   }) async {
     if (parentPath == null && parentUri == null) return null;
-    if (!Platform.isAndroid) {
-      throw PlatformException(
-        code: 'unsupported',
-        message: 'Creating folders is only supported on Android',
-      );
-    }
     return _channel.invokeMethod<String>('createFolder', {
       if (parentUri != null) 'parentUri': parentUri else 'parentPath': parentPath,
       'name': name,
@@ -251,12 +239,6 @@ class FileBrowserService {
         moved: 0,
         failures: const <Map<String, dynamic>>[],
         newPaths: const <String?>[],
-      );
-    }
-    if (!Platform.isAndroid) {
-      throw PlatformException(
-        code: 'unsupported',
-        message: 'Moving files is only supported on Android',
       );
     }
     final result = await _channel.invokeMethod<Map<dynamic, dynamic>>(

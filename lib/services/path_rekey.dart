@@ -47,11 +47,18 @@ Future<int> _rekeyResume(Map<String, String> oldToNew) async {
     if (newKey == null || newKey == key || newKey.isEmpty) continue;
     final value = prefs.get(storeKey);
     if (value is! num) continue;
+    // Merge-on-arrival: if the destination already holds a further-along
+    // playhead, keep it and only clear the source. Otherwise the source
+    // playhead wins.
+    final destKey = prefix + (engine != null ? '$engine:$newKey' : newKey);
+    final destValue = prefs.get(destKey);
+    if (destValue is num && destValue >= value.toInt()) {
+      await prefs.remove(storeKey);
+      moved++;
+      continue;
+    }
     await prefs.remove(storeKey);
-    await prefs.setInt(
-      prefix + (engine != null ? '$engine:$newKey' : newKey),
-      value.toInt(),
-    );
+    await prefs.setInt(destKey, value.toInt());
     moved++;
   }
   return moved;
@@ -63,6 +70,12 @@ Future<int> _rekeyWatched(Map<String, String> oldToNew) async {
   for (final key in watched) {
     final newKey = oldToNew[key];
     if (newKey == null || newKey == key || newKey.isEmpty) continue;
+    // Destination already watched: keep it true, just clear the source.
+    if (watched.contains(newKey)) {
+      await WatchedStore.set(key, false);
+      moved++;
+      continue;
+    }
     await WatchedStore.set(key, false);
     await WatchedStore.set(newKey, true);
     moved++;
@@ -84,15 +97,26 @@ Future<int> _rekeyContinueWatching(Map<String, String> oldToNew) async {
         ? null
         : oldToNew[video.resumeKey];
     if (newPath == null && newUri == null && newKey == null) continue;
+    // A local file's resume key IS its path - both move together.
+    final effectiveNewKey = newKey ?? (newPath != null && video.resumeKey == video.path ? newPath : null);
+    if (effectiveNewKey == null || effectiveNewKey == video.resumeKey) continue;
+    // Merge-on-arrival: if the destination already holds an entry at or past
+    // this position, keep the destination entry and just clear the source.
+    final dest = entries.firstWhere(
+      (e) => e.video.resumeKey == effectiveNewKey || e.video.path == effectiveNewKey,
+      orElse: () => entry,
+    );
+    if (dest != entry && dest.position >= entry.position) {
+      await ContinueWatchingStore.remove(
+        video.resumeKey ?? video.path ?? video.uri ?? '',
+      );
+      moved++;
+      continue;
+    }
     final map = video.toJson();
     if (newPath != null) map['path'] = newPath;
     if (newUri != null) map['uri'] = newUri;
-    if (newKey != null) {
-      map['resumeKey'] = newKey;
-    } else if (newPath != null && video.resumeKey == video.path) {
-      // A local file's resume key IS its path - both moved together.
-      map['resumeKey'] = newPath;
-    }
+    map['resumeKey'] = effectiveNewKey;
     final movedVideo = VideoItem.fromJson(map);
     // Re-save under the new identity (save de-duplicates by key) and drop the
     // old entry, keeping the position this entry already carried.
