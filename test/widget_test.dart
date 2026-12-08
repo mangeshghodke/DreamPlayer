@@ -291,7 +291,15 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(const MaterialApp(home: FileBrowserScreen()));
+    // Localization delegates: the file browser's app bar and menus resolve
+    // localized strings (quick win #20's New folder tooltip, rename/move
+    // rows), so the test host must provide them like the real app does.
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const FileBrowserScreen(),
+    ));
     await tester.pumpAndSettle();
 
     // Roots list.
