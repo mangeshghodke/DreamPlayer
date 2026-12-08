@@ -43,6 +43,16 @@ class FileEntry {
   }
 }
 
+/// The result of a browser move (quick win #20): how many items moved, the
+/// per-item refusals (`{path, error}` maps) and the destination path for each
+/// input path (null = refused), so callers can re-key the user's path-keyed
+/// state exactly where the move actually landed.
+typedef FileOpResult = ({
+  int moved,
+  List<Map<String, dynamic>> failures,
+  List<String?> newPaths,
+});
+
 /// Wraps the native `dreamplayer/files` channel (see `FileBrowser.kt`).
 class FileBrowserService {
   FileBrowserService._();
@@ -185,7 +195,98 @@ class FileBrowserService {
     }
   }
 
-  /// True when this entry can be offered a Delete action.
+  /// Renames a local file to [newName] (quick win #20), answering the new
+  /// path or null on refusal. Files only this batch - folders keep the
+  /// browser's current path and library bookmarks valid.
+  ///
+  /// Throws a [PlatformException] on failure; the error codes are mapped by
+  /// [fileOpError] instead of strings built here.
+  Future<String?> renameFile({
+    String? path,
+    String? uri,
+    required String newName,
+  }) async {
+    if (path == null && uri == null) return null;
+    if (!Platform.isAndroid) {
+      throw PlatformException(
+        code: 'unsupported',
+        message: 'Renaming files is only supported on Android',
+      );
+    }
+    return _channel.invokeMethod<String>('renameFile', {
+      if (uri != null) 'uri': uri else 'path': path,
+      'newName': newName,
+    });
+  }
+
+  /// Creates a folder under [parentPath] (or the [parentUri] tree), answering
+  /// the new path/uri. An existing name fails - nothing is overwritten.
+  Future<String?> createFolder({
+    String? parentPath,
+    String? parentUri,
+    required String name,
+  }) async {
+    if (parentPath == null && parentUri == null) return null;
+    if (!Platform.isAndroid) {
+      throw PlatformException(
+        code: 'unsupported',
+        message: 'Creating folders is only supported on Android',
+      );
+    }
+    return _channel.invokeMethod<String>('createFolder', {
+      if (parentUri != null) 'parentUri': parentUri else 'parentPath': parentPath,
+      'name': name,
+    });
+  }
+
+  /// Moves files into [destPath] (quick win #20), answering how many moved,
+  /// per-item failures and each moved item's new path.
+  Future<FileOpResult> moveFiles({
+    required List<String> paths,
+    required String destPath,
+    String? destUri,
+  }) async {
+    if (paths.isEmpty) {
+      return (
+        moved: 0,
+        failures: const <Map<String, dynamic>>[],
+        newPaths: const <String?>[],
+      );
+    }
+    if (!Platform.isAndroid) {
+      throw PlatformException(
+        code: 'unsupported',
+        message: 'Moving files is only supported on Android',
+      );
+    }
+    final result = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+      'moveSelection',
+      {
+        'paths': paths,
+        if (destUri != null) 'destUri': destUri else 'destPath': destPath,
+      },
+    );
+    if (result == null) {
+      return (
+        moved: 0,
+        failures: const <Map<String, dynamic>>[],
+        newPaths: const <String?>[],
+      );
+    }
+    final moved = (result['moved'] as num?)?.toInt() ?? 0;
+    final rawFailures = result['failures'] as List?;
+    final failures = rawFailures == null
+        ? const <Map<String, dynamic>>[]
+        : rawFailures
+            .map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+    final rawPaths = result['newPaths'] as List?;
+    final newPaths = rawPaths == null
+        ? const <String?>[]
+        : rawPaths.map<String?>((e) => e as String?).toList();
+    return (moved: moved, failures: failures, newPaths: newPaths);
+  }
+
   ///
   /// Deliberately narrow: a local file only. Network-backed entries return
   /// false so the UI hides the option instead of offering something that
