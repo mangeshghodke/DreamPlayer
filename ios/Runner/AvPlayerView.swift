@@ -7,6 +7,7 @@ import CoreText
 import CoreVideo
 import Flutter
 import MediaPlayer
+import Photos
 import UIKit
 
 /// Wrapper view around AetherEngine's `AetherPlayerView`. Forces the engine's
@@ -1125,6 +1126,49 @@ final class AvPlayerView: NSObject, FlutterPlatformView, FlutterStreamHandler {
                     let on = (args?["on"] as? Bool) ?? true
                     self.setSubtitles(on)
                     result(nil)
+                case "captureFrame":
+                    // Screenshot (quick win #16): a frame grab on the native
+                    // AVPlayer path. The engine's software path has no
+                    // AVPlayerLayer - answer nil so the Dart side shows an
+                    // honest "not available for this playback path".
+                    guard let player = self.findPlayerLayer()?.player,
+                          let asset = player.currentItem?.asset else {
+                        result(nil)
+                        break
+                    }
+                    let t = player.currentTime()
+                    Task.detached {
+                        do {
+                            let generator = AVAssetImageGenerator(asset: asset)
+                            generator.appliesPreferredTrackTransform = true
+                            let cg = try generator.copyCGImage(at: t, actualTime: nil)
+                            let data = UIImage(cgImage: cg).pngData()
+                            await MainActor.run { result(data) }
+                        } catch {
+                            await MainActor.run { result(nil) }
+                        }
+                    }
+                case "saveFrame":
+                    // Photo-library save of a captured PNG (written by Dart
+                    // into the cache dir).
+                    guard let path = args?["path"] as? String else {
+                        result(FlutterError(code: "bad_args", message: "Missing path", details: nil))
+                        break
+                    }
+                    guard let image = UIImage(contentsOfFile: path) else {
+                        result(false)
+                        break
+                    }
+                    Task.detached {
+                        var ok = false
+                        do {
+                            try await PHPhotoLibrary.shared().performChanges {
+                                _ = PHAssetCreationRequest.creationRequest(forAsset: image)
+                            }
+                            ok = true
+                        } catch {}
+                        await MainActor.run { result(ok) }
+                    }
                 case "getSubtitleTracks":
                     result(self.subtitleTrackMaps())
                 case "setSubtitleTrack":
