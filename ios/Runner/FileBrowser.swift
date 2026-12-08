@@ -159,6 +159,138 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
                 removeLibraryBookmark(bookmarkId)
             }
             result(nil)
+        case "renameFile":
+            // Rename / create folder / move (quick win #20): local files and
+            // bookmarked-folder files only. Network sources refuse natively,
+            // same as the delete path.
+            let args = call.arguments as? [String: Any]
+            let path = args?["path"] as? String
+            let uri = args?["uri"] as? String
+            let newName = args?["newName"] as? String ?? ""
+            if let err = fileNameError(newName) {
+                result(FlutterError(code: "bad_args", message: "Invalid name: \(err)", details: nil))
+                break
+            }
+            let target = path ?? uri ?? ""
+            if Self.isNetworkPath(target) {
+                result(FlutterError(code: "unsupported", message: "That item cannot be renamed from here.", details: nil))
+                break
+            }
+            _ = resolvePath(target)
+            let fm = FileManager.default
+            guard fm.fileExists(atPath: target) else {
+                result(FlutterError(code: "not_found", message: "That file no longer exists.", details: nil))
+                break
+            }
+            var isDir: ObjCBool = false
+            fm.fileExists(atPath: target, isDirectory: &isDir)
+            if isDir.boolValue {
+                result(FlutterError(code: "unsupported", message: "Folders cannot be renamed yet.", details: nil))
+                break
+            }
+            let dest = (target as NSString).deletingLastPathComponent + "/" + newName
+            if fm.fileExists(atPath: dest) {
+                result(FlutterError(code: "already_exists", message: "A file called \(newName) already exists here.", details: nil))
+                break
+            }
+            do {
+                try fm.moveItem(atPath: target, toPath: dest)
+            } catch {
+                result(FlutterError(code: "rename_failed", message: "Could not rename the file", details: nil))
+                break
+            }
+            result(dest)
+        case "createFolder":
+            let args = call.arguments as? [String: Any]
+            let parentPath = args?["parentPath"] as? String
+            let parentUri = args?["parentUri"] as? String
+            let name = args?["name"] as? String ?? ""
+            if let err = fileNameError(name) {
+                result(FlutterError(code: "bad_args", message: "Invalid name: \(err)", details: nil))
+                break
+            }
+            let parent = parentPath ?? parentUri ?? ""
+            if Self.isNetworkPath(parent) {
+                result(FlutterError(code: "unsupported", message: "A folder cannot be created here.", details: nil))
+                break
+            }
+            _ = resolvePath(parent)
+            let fm = FileManager.default
+            var parentIsDir: ObjCBool = false
+            guard fm.fileExists(atPath: parent, isDirectory: &parentIsDir),
+                  parentIsDir.boolValue else {
+                result(FlutterError(code: "not_found", message: "That folder no longer exists.", details: nil))
+                break
+            }
+            let dir = parent + "/" + name
+            if fm.fileExists(atPath: dir) {
+                result(FlutterError(code: "already_exists", message: "A folder called \(name) already exists here.", details: nil))
+                break
+            }
+            do {
+                try fm.createDirectory(atPath: dir, withIntermediateDirectories: false)
+            } catch {
+                result(FlutterError(code: "create_failed", message: "Could not create the folder", details: nil))
+                break
+            }
+            result(dir)
+        case "moveSelection":
+            let args = call.arguments as? [String: Any]
+            let paths = args?["paths"] as? [String] ?? []
+            let destPath = args?["destPath"] as? String ?? ""
+            let destUri = args?["destUri"] as? String ?? ""
+            if paths.isEmpty {
+                result(FlutterError(code: "bad_args", message: "Missing paths", details: nil))
+                break
+            }
+            let destDir = destPath.isEmpty ? destUri : destPath
+            if Self.isNetworkPath(destDir) {
+                result(FlutterError(code: "unsupported", message: "Files cannot be moved here.", details: nil))
+                break
+            }
+            _ = resolvePath(destDir)
+            let fm = FileManager.default
+            var destIsDir: ObjCBool = false
+            guard fm.fileExists(atPath: destDir, isDirectory: &destIsDir),
+                  destIsDir.boolValue else {
+                result(FlutterError(code: "not_found", message: "That folder no longer exists.", details: nil))
+                break
+            }
+            var moved = 0
+            var failures: [[String: Any]] = []
+            var newPaths: [String?] = []
+            for src in paths {
+                newPaths.append(nil)
+                if Self.isNetworkPath(src) {
+                    failures.append(["path": src, "error": "unsupported"])
+                    continue
+                }
+                _ = resolvePath(src)
+                guard fm.fileExists(atPath: src) else {
+                    failures.append(["path": src, "error": "not_found"])
+                    continue
+                }
+                var srcIsDir: ObjCBool = false
+                fm.fileExists(atPath: src, isDirectory: &srcIsDir)
+                if srcIsDir.boolValue {
+                    // Files only this batch.
+                    failures.append(["path": src, "error": "unsupported"])
+                    continue
+                }
+                let dest = destDir + "/" + (src as NSString).lastPathComponent
+                if fm.fileExists(atPath: dest) {
+                    failures.append(["path": src, "error": "already_exists"])
+                    continue
+                }
+                do {
+                    try fm.moveItem(atPath: src, toPath: dest)
+                    moved += 1
+                    newPaths[newPaths.count - 1] = dest
+                } catch {
+                    failures.append(["path": src, "error": "move_failed"])
+                }
+            }
+            result(["moved": moved, "failures": failures, "newPaths": newPaths])
         default:
             result(FlutterMethodNotImplemented)
         }
@@ -753,6 +885,27 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
 
     private func loadImported() -> [String: Data] {
         UserDefaults.standard.dictionary(forKey: Self.importedKey) as? [String: Data] ?? [:]
+    }
+
+    /// Same rule as the Dart helper (lib/utils/file_name_rules.dart),
+    /// duplicated so a wrong caller cannot bypass it:
+    /// 'empty' | 'slash' | 'dots' | nil.
+    static func fileNameError(_ name: String) -> String? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return "empty" }
+        if trimmed.contains("/") { return "slash" }
+        if trimmed.replacingOccurrences(of: ".", with: "").isEmpty { return "dots" }
+        return nil
+    }
+
+    /// True for paths that are not inside the app's sandbox or a bookmarked
+    /// folder - network sources and the SMB token URLs have no local file to
+    /// rename or move.
+    static func isNetworkPath(_ path: String) -> Bool {
+        for prefix in ["smb://", "dreamplayersmb://", "http://", "https://", "ftp://", "sftp://", "jellyfin:", "upnp:"] {
+            if path.hasPrefix(prefix) { return true }
+        }
+        return false
     }
 
     /// Remembers [url] as an imported video (keyed by path) so its security
