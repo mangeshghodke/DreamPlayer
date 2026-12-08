@@ -70,7 +70,7 @@ Full detail, with the hi-res rule and the audio info-sheet rows: [Music playback
 ## Network Playback
 - **SMB / NAS** - in-app SMB browser on **both** iOS and Android: add a server, browse its shares, pin a folder to Home, and play. A subnet sweep finds servers on the LAN and reports each one's SMB version; saved servers show a green/red reachability dot. Playback reads go straight to the share over **libsmb2**, with parallel read-ahead, on both engines - resume plus the saved audio track both survive reopening. CX Explorer "Open with" handoff also works
 - **WebDAV** - browse and stream from WebDAV servers on both platforms
-- **Jellyfin / Emby** - browse libraries, direct-play with auto-discovery
+- **Jellyfin / Emby** - browse libraries, direct-play with auto-discovery, plus a **stream quality picker**: long-press Play/Resume (or the player's ⋮ sheet mid-playback) to ask the server for Original / 1080p / 720p / 480p. Switching lands at the current position on both engines; tiers are session-only, never automatic, and they re-encode on the server so Dolby Vision and HDR are traded for a stream that always plays
 - **FTP / SFTP** - browse and stream from FTP servers and SSH/SFTP file hosts
 - **DLNA / UPnP** - discover and play from media servers on your LAN
 - **Files app "Open with"** on iPad with bookmarked folders
