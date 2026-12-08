@@ -19,6 +19,7 @@ import '../widgets/episode_row.dart';
 import '../widgets/tv_tile.dart';
 import '../widgets/move_dest_banner.dart';
 import '../utils/file_name_rules.dart';
+import '../services/path_rekey.dart';
 import 'tmd_details_screen.dart';
 import '../l10n/app_localizations.dart';
 
@@ -597,6 +598,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
       return;
     }
     if (renamed == null || !mounted) return;
+    // Carry the watched mark, playhead and Continue Watching card over
+    // (quick win #20): the resume key of a local file IS its path.
+    await rekeyPaths({path: renamed});
     _clearSelection();
     if (_currentPath == null) {
       await _loadRoots();
@@ -645,6 +649,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
     }
     _clearSelection();
     if (!mounted) return;
+    // Carry the user's path-keyed state into the new locations.
+    await rekeyPaths({
+      for (var i = 0; i < pending.paths.length; i++)
+        if (moved.newPaths.length > i && moved.newPaths[i] != null)
+          pending.paths[i]: moved.newPaths[i]!,
+    });
     await _load(_currentPath!);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
