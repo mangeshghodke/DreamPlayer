@@ -7,6 +7,7 @@ import 'package:dream_player/models/video_item.dart';
 import 'package:dream_player/services/jellyfin_client.dart';
 import 'package:dream_player/services/opensubtitles_client.dart';
 import 'package:dream_player/services/resume_progress_helper.dart';
+import 'package:dream_player/utils/stream_quality.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -535,6 +536,178 @@ void main() {
       expect(first, isNotEmpty);
       final second = await JellyfinClient().deviceId;
       expect(second, first);
+    });
+  });
+
+  group('JellyfinClient stream-quality builders', () {
+    const server = JellyfinServer(
+      name: 'Home',
+      url: 'http://192.168.1.16:8096',
+      username: 'me',
+      token: 'tok123',
+      userId: 'u1',
+    );
+
+    const item = JellyfinItem(
+      id: 'vid42',
+      name: 'Oldboy',
+      mediaType: 'Video',
+      mediaSourceId: 'msrc9',
+    );
+
+    test('transcodeUrl adds the tier height when asked', () {
+      final url = JellyfinClient().transcodeUrl(server, item,
+          devId: 'd', maxBitrateBps: 4000000, heightPx: 720);
+      expect(url, contains('VideoBitrate=4000000'));
+      expect(url, contains('MaxStreamingBitrate=4000000'));
+      expect(url, contains('Height=720'));
+    });
+
+    test('transcodeUrl without the new params emits no Height', () {
+      final url = JellyfinClient().transcodeUrl(server, item, devId: 'dev1');
+      expect(url, isNot(contains('Height=')));
+      expect(url, contains('VideoBitrate=${JellyfinClient.defaultTranscodeBitrateBps}'));
+    });
+
+    test('transcodedVideoItem returns the input unchanged for original',
+        () async {
+      const video = VideoItem(
+        id: 'jf1',
+        title: 'Oldboy',
+        uri: 'http://192.168.1.16:8096/Videos/vid42/stream?static=true',
+        resumeKey: 'jellyfin:192.168.1.16/vid42',
+        duration: Duration(minutes: 97),
+        jellyfinServerId: '192.168.1.16',
+        jellyfinItemId: 'vid42',
+      );
+      final out = await JellyfinClient().transcodedVideoItem(
+        video,
+        StreamQuality.original,
+      );
+      expect(out, same(video));
+    });
+
+    test('transcodedVideoItem null for non-Jellyfin items', () async {
+      const video = VideoItem(
+        id: 'loc',
+        title: 'Local file',
+        duration: Duration.zero,
+      );
+      expect(
+        await JellyfinClient()
+            .transcodedVideoItem(video, StreamQuality.p720),
+        isNull,
+      );
+      const noId = VideoItem(
+        id: 'jf0',
+        title: 'No item id',
+        duration: Duration.zero,
+        jellyfinServerId: '192.168.1.16',
+      );
+      expect(
+        await JellyfinClient().transcodedVideoItem(noId, StreamQuality.p720),
+        isNull,
+      );
+    });
+
+    test('transcodedVideoItem builds the tier URL and keeps identity',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'dreamplayer.jellyfinServers':
+            '[{"name":"Home","url":"http://192.168.1.16:8096","username":"me","token":"tok123","userId":"u1","allowSelfSigned":true}]',
+      });
+      const video = VideoItem(
+        id: 'jf1',
+        title: 'Oldboy',
+        uri: 'http://192.168.1.16:8096/Videos/vid42/stream?static=true',
+        resumeKey: 'jellyfin:192.168.1.16/vid42',
+        duration: Duration(minutes: 97),
+        sizeBytes: 1024,
+        jellyfinServerId: '192.168.1.16',
+        jellyfinItemId: 'vid42',
+        httpHeaders: {'X-Test': '1'},
+      );
+      final out = await JellyfinClient().transcodedVideoItem(
+        video,
+        StreamQuality.p720,
+      );
+      expect(out, isNotNull);
+      expect(out!.uri, contains('/Videos/vid42/master.m3u8'));
+      expect(out.uri, contains('MaxStreamingBitrate=4000000'));
+      expect(out.uri, contains('Height=720'));
+      expect(out.resumeKey, video.resumeKey);
+      expect(out.title, video.title);
+      expect(out.duration, video.duration);
+      expect(out.jellyfinItemId, video.jellyfinItemId);
+      expect(out.httpHeaders, video.httpHeaders);
+      expect(out.isTranscoded, isTrue);
+      expect(out.allowSelfSigned, isTrue);
+    });
+
+    test('transcodedVideoItem null when the saved server is gone',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'dreamplayer.jellyfinServers':
+            '[{"name":"Far","url":"http://10.0.0.99:8096","username":"me"}]',
+      });
+      const video = VideoItem(
+        id: 'jf2',
+        title: 'Movie',
+        duration: Duration.zero,
+        jellyfinServerId: '192.168.1.16',
+        jellyfinItemId: 'vid42',
+      );
+      expect(
+        await JellyfinClient()
+            .transcodedVideoItem(video, StreamQuality.p480),
+        isNull,
+      );
+    });
+
+    test('transcodedVideoItem refuses an audio stream', () async {
+      SharedPreferences.setMockInitialValues({
+        'dreamplayer.jellyfinServers':
+            '[{"name":"Home","url":"http://192.168.1.16:8096","username":"me","token":"tok123","userId":"u1"}]',
+      });
+      const video = VideoItem(
+        id: 'jf3',
+        title: 'Song',
+        uri: 'http://192.168.1.16:8096/Audio/track7/stream?static=true',
+        resumeKey: 'jellyfin:192.168.1.16/track7',
+        duration: Duration.zero,
+        jellyfinServerId: '192.168.1.16',
+        jellyfinItemId: 'track7',
+      );
+      expect(
+        await JellyfinClient()
+            .transcodedVideoItem(video, StreamQuality.p1080),
+        isNull,
+      );
+    });
+
+    test('directPlayVideoItem rebuilds the direct stream URL', () async {
+      SharedPreferences.setMockInitialValues({
+        'dreamplayer.jellyfinServers':
+            '[{"name":"Home","url":"http://192.168.1.16:8096","username":"me","token":"tok123","userId":"u1"}]',
+      });
+      const video = VideoItem(
+        id: 'jf1',
+        title: 'Oldboy',
+        uri: 'http://192.168.1.16:8096/Videos/vid42/master.m3u8?ApiKey=tok123',
+        resumeKey: 'jellyfin:192.168.1.16/vid42',
+        duration: Duration(minutes: 97),
+        jellyfinServerId: '192.168.1.16',
+        jellyfinItemId: 'vid42',
+        httpHeaders: {'X-Test': '1'},
+      );
+      final out = await JellyfinClient().directPlayVideoItem(video);
+      expect(out, isNotNull);
+      expect(out!.uri, contains('/Videos/vid42/stream'));
+      expect(out.uri, contains('static=true'));
+      expect(out.resumeKey, video.resumeKey);
+      expect(out.httpHeaders, video.httpHeaders);
+      expect(out.isTranscoded, isFalse);
+      expect(JellyfinClient.isTranscodeUri(out.uri), isFalse);
     });
   });
 

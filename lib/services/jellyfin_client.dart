@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/video_item.dart';
 import '../utils/codec_info.dart' show languageName;
+import '../utils/stream_quality.dart';
 
 /// A saved (or discovered) Jellyfin / Emby server.
 class JellyfinServer {
@@ -1126,14 +1127,17 @@ class JellyfinClient {
   /// H.264 + a broadly-supported audio codec in an HLS live playlist, so files
   /// whose codecs the device can't decode natively still play. Hitting
   /// `master.m3u8` directly starts the transcode job - no PlaybackInfo round
-  /// trip needed. [maxBitrateBps] caps the output quality; [devId] tags the
+  /// trip needed. [maxBitrateBps] caps the output quality; [heightPx] caps the
+  /// output height (quality-picker tiers, quick win #7); [devId] tags the
   /// server-side job so [stopActiveEncoding] can find it later.
   String transcodeUrl(
     JellyfinServer server,
     JellyfinItem item, {
     required String devId,
-    int maxBitrateBps = defaultTranscodeBitrateBps,
+    int? maxBitrateBps,
+    int? heightPx,
   }) {
+    final bitrate = maxBitrateBps ?? defaultTranscodeBitrateBps;
     final uri = Uri.parse('${server.url}/Videos/${item.id}/master.m3u8')
         .replace(queryParameters: {
       'MediaSourceId': item.mediaSourceId ?? item.id,
@@ -1142,10 +1146,11 @@ class JellyfinClient {
       // AAC first; AC3/EAC3 kept for receivers that accept them without a
       // full re-encode on the audio leg.
       'AudioCodec': 'aac,ac3,eac3,mp3',
-      'VideoBitrate': '$maxBitrateBps',
-      'MaxStreamingBitrate': '$maxBitrateBps',
+      'VideoBitrate': '$bitrate',
+      'MaxStreamingBitrate': '$bitrate',
       'TranscodeReasons': 'CodecNotSupported',
       'ApiKey': server.token ?? '',
+      if (heightPx != null && heightPx > 0) 'Height': '$heightPx',
     });
     return uri.toString();
   }
@@ -1340,24 +1345,97 @@ class JellyfinClient {
     } catch (_) {}
   }
 
+  /// The saved, authenticated server a Jellyfin [VideoItem] plays from, or
+  /// null when the video isn't a Jellyfin item or its server is gone.
+  Future<JellyfinServer?> serverForVideo(VideoItem video) async {
+    final itemId = video.jellyfinItemId;
+    final serverId = video.jellyfinServerId;
+    if (itemId == null || itemId.isEmpty || serverId == null) return null;
+    final servers = await loadServers();
+    for (final s in servers) {
+      if (s.urlHost == serverId && s.isAuthenticated) return s;
+    }
+    return null;
+  }
+
+  /// Media type of a Jellyfin stream URL: `/Audio/` items are music tracks -
+  /// the video transcode tiers must never be offered (or built) for them.
+  static String? mediaTypeForVideo(VideoItem video) {
+    final uri = video.uri;
+    if (uri == null) return null;
+    return uri.contains('/Audio/') ? 'Audio' : 'Video';
+  }
+
+  /// Rebuilds [video] as a server-transcoded stream at [quality]
+  /// (quick win #7): same identity, resume key and headers, but the playable
+  /// URI is the HLS master playlist capped to the tier. Returns the input
+  /// unchanged for [StreamQuality.original], and null when the item is not a
+  /// Jellyfin video item, its server is gone, or it is an audio track.
+  Future<VideoItem?> transcodedVideoItem(
+    VideoItem video,
+    StreamQuality quality,
+  ) async {
+    if (!quality.isTranscoded) return video;
+    if (!isVideoQualityAvailable(mediaTypeForVideo(video))) return null;
+    final server = await serverForVideo(video);
+    if (server == null) return null;
+    final item = JellyfinItem(id: video.jellyfinItemId!, name: video.title);
+    return VideoItem(
+      id: video.id,
+      title: video.title,
+      uri: transcodeUrl(
+        server,
+        item,
+        devId: await deviceId,
+        maxBitrateBps: quality.maxBitrateBps,
+        heightPx: quality.heightPx,
+      ),
+      resumeKey: video.resumeKey,
+      duration: video.duration,
+      sizeBytes: video.sizeBytes,
+      resolution: video.resolution,
+      allowSelfSigned: server.allowSelfSigned,
+      jellyfinServerId: video.jellyfinServerId,
+      jellyfinItemId: video.jellyfinItemId,
+      httpHeaders: video.httpHeaders,
+      isTranscoded: true,
+    );
+  }
+
+  /// Rebuilds [video] as the direct-play `stream` URL - the counterpart of
+  /// [transcodedVideoItem] for switching back to [StreamQuality.original]
+  /// mid-playback. Null when the server is gone or the item is audio.
+  Future<VideoItem?> directPlayVideoItem(VideoItem video) async {
+    if (!isVideoQualityAvailable(mediaTypeForVideo(video))) return null;
+    final server = await serverForVideo(video);
+    if (server == null) return null;
+    final item = JellyfinItem(id: video.jellyfinItemId!, name: video.title);
+    return VideoItem(
+      id: video.id,
+      title: video.title,
+      uri: streamUrl(server, item),
+      resumeKey: video.resumeKey,
+      duration: video.duration,
+      sizeBytes: video.sizeBytes,
+      resolution: video.resolution,
+      allowSelfSigned: server.allowSelfSigned,
+      jellyfinServerId: video.jellyfinServerId,
+      jellyfinItemId: video.jellyfinItemId,
+      httpHeaders: video.httpHeaders,
+    );
+  }
+
   /// Builds the direct-play [VideoItem] for [item] as a server-transcoded
   /// fallback: same identity/resume key, but the playable URI is the HLS
   /// master playlist. Returns null when [video] isn't a Jellyfin item or its
   /// server is no longer saved (nothing to fall back to).
   Future<VideoItem?> transcodeFallbackFor(VideoItem video) async {
-    final itemId = video.jellyfinItemId;
-    final serverId = video.jellyfinServerId;
-    if (itemId == null || itemId.isEmpty || serverId == null) return null;
-    final servers = await loadServers();
-    JellyfinServer? server;
-    for (final s in servers) {
-      if (s.urlHost == serverId && s.isAuthenticated) {
-        server = s;
-        break;
-      }
-    }
+    final server = await serverForVideo(video);
     if (server == null) return null;
-    final item = JellyfinItem(id: itemId, name: video.title);
+    final item = JellyfinItem(
+      id: video.jellyfinItemId!,
+      name: video.title,
+    );
     return VideoItem(
       id: video.id,
       title: video.title,
@@ -1367,8 +1445,9 @@ class JellyfinClient {
       sizeBytes: video.sizeBytes,
       resolution: video.resolution,
       allowSelfSigned: server.allowSelfSigned,
-      jellyfinServerId: serverId,
-      jellyfinItemId: itemId,
+      jellyfinServerId: video.jellyfinServerId,
+      jellyfinItemId: video.jellyfinItemId,
+      httpHeaders: video.httpHeaders,
     );
   }
 
