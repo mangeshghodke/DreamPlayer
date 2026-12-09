@@ -193,22 +193,49 @@ void main() {
       expect(before, contains('effectiveMpvHttpHeaders('));
     });
 
-    test('the WebView UA is loaded once and cached on the player', () {
-      expect(player.contains('webViewUserAgent()'), isTrue);
-      expect(player.contains('_mpvDefaultUserAgent = mpvBrowserUserAgent'),
-          isTrue);
+    test('the browser UA is loaded once and cached on the player', () {
+      expect(player.contains('browserUserAgent()'), isTrue);
       expect(player.contains('_loadMpvDefaultUserAgent()'), isTrue);
     });
 
-    test('Android answers webViewUserAgent via the device channel', () {
-      expect(mainActivity.contains('"webViewUserAgent"'), isTrue);
-      expect(mainActivity.contains('WebSettings'), isTrue);
-      expect(mainActivity.contains('getDefaultUserAgent'), isTrue);
+    test('Android answers the browser UA WITHOUT loading WebView', () {
+      // The WebView load was a hard crash: WebView 158 multiprocess aborted
+      // the whole process in fdopendir ("fdsan: failed to exchange ownership
+      // of file descriptor") on this device. The UA now comes from the
+      // installed WebView's package version (PackageManager), no native load.
+      expect(mainActivity.contains('"browserUserAgent"'), isTrue);
+      // Comments may explain WHY WebView is not loaded; the CODE must not
+      // load it. Strip line comments before the negative checks.
+      final code = mainActivity
+          .split('\n')
+          .where((l) => !l.trimLeft().startsWith('//'))
+          .join('\n');
+      expect(code.contains('getDefaultUserAgent'), isFalse);
+      expect(code.contains('WebSettings'), isFalse);
+      expect(code.contains('getPackageInfo'), isTrue);
     });
 
-    test('Dart exposes webViewUserAgent() on the same channel', () {
+    test('Dart exposes browserUserAgent() on the same channel', () {
       final osSrc = File('lib/utils/os_version.dart').readAsStringSync();
-      expect(osSrc, contains("invokeMethod<String>('webViewUserAgent')"));
+      expect(osSrc, contains("invokeMethod<String>('browserUserAgent')"));
+    });
+  });
+
+  group('mpv opens https directly (CA bundle) with the bridge as fallback', () {
+    test('the direct URL is what mpv opens for http(s)', () {
+      // https verifies via the CA bundle (see the TLS test), so the bridge is
+      // only the CDN/UA-refusal fallback, exactly as before.
+      final openAt = player.indexOf('Future<void> _mpvOpen(');
+      expect(openAt, greaterThan(-1));
+      final body = player.substring(openAt, openAt + 12000);
+      expect(body, contains('var playable = src;'));
+      expect(body, isNot(contains('_needsMpvHttpBridgeFirst(')));
+    });
+
+    test('the bridge-start helper is reusable without a reload', () {
+      // Still extracted from the retry path, so a future caller (or a test)
+      // can start it without reloading the file.
+      expect(player.contains('Future<String?> _ensureMpvHttpBridge('), isTrue);
     });
   });
 

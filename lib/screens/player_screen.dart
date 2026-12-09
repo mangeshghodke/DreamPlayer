@@ -2224,7 +2224,29 @@ Future<void> _offerVc1Mpv() async {
         // (issue #44). With 'no', sub-scale is relative to video height.
         'sub-scale-with-window': 'no',
       'hwdec-codecs': 'h264,hevc,mpeg4,mpeg2video,vp8,vp9,av1',
+      // yt-dlp must NEVER run for a direct media link. The bundled mpv loads
+      // ytdl_hook, and on 2026-12-09 an ordinary https .mkv made it fork a
+      // yt-dlp subprocess that died of an fdsan abort (and a URL is never a
+      // video-site link here - every source is already a direct file). The
+      // fork is also what carries a poisoned descriptor table into a child.
+      'ytdl': 'no',
+      'script-opts': 'ytdl_hook-enable=no',
     };
+
+    // https: mpv's bundled FFmpeg cannot read Android's per-user CA store, so
+    // a direct https open failed TLS verification ("SSL peer certificate...
+    // not OK"). mpv's own option pair - tls-verify + tls-ca-file pointed at a
+    // real PEM bundle - is the fix Mpv∞ uses; the bundle is an asset copied
+    // next to the app's files. A missing path leaves mpv's default alone.
+    final caFile = await cacertPath();
+    if (caFile != null && caFile.isNotEmpty) {
+      try {
+        await platform.setProperty('tls-verify', 'yes');
+        await platform.setProperty('tls-ca-file', caFile);
+      } catch (err) {
+        debugPrint('mpv: tls-ca-file unavailable: $err');
+      }
+    }
 
     for (final e in props.entries) {
       try {
@@ -3717,11 +3739,12 @@ Future<void> _offerVc1Mpv() async {
       }
       if (!mounted) return;
     }
-    // Remote http(s) sources: once the direct open has failed, the URL is
-    // served through the OkHttp-backed loopback bridge (see
-    // [_maybeMpvHttpBridgeRetry]) - the same HTTP stack Media3 uses, which is
-    // what the origin accepts. The bridge for THIS source is kept; a bridge
-    // left over from another file is torn down.
+    // Remote http(s) sources: the direct URL opens first (https now verifies,
+    // thanks to the CA bundle in _initMpvVideoOutput); when a CDN or a UA
+    // check refuses it, the URL is served through the OkHttp-backed loopback
+    // bridge (see [_maybeMpvHttpBridgeRetry]) - the same HTTP stack Media3
+    // uses, which is what the origin accepts. The bridge for THIS source is
+    // kept; a bridge left over from another file is torn down.
     var viaHttpBridge = false;
     if (_isHttpSource(src)) {
       final bridged = _mpvHttpBridgeUrl;
@@ -4064,10 +4087,10 @@ Future<void> _offerVc1Mpv() async {
   String _mpvDefaultUserAgent = mpvBrowserUserAgent;
 
   Future<void> _loadMpvDefaultUserAgent() async {
-    final ua = await webViewUserAgent();
+    final ua = await browserUserAgent();
     if (ua != null && ua.isNotEmpty) {
       _mpvDefaultUserAgent = ua;
-      debugPrint('mpv: default user-agent = WebView UA');
+      debugPrint('mpv: default user-agent = browser UA (no WebView load)');
     }
   }
 
@@ -4121,10 +4144,30 @@ Future<void> _offerVc1Mpv() async {
   /// Starts the loopback bridge for [video]'s source and re-opens through it.
   Future<void> _startMpvHttpBridge(
       VideoItem video, int pos, String originalError) async {
+    final bridged = await _ensureMpvHttpBridge(video);
+    if (!mounted) return;
+    if (bridged == null) {
+      debugPrint('mpv: the local media bridge could not be started');
+      _markMpvFailed('Fallback player error: $originalError');
+      return;
+    }
+    debugPrint('mpv: retrying through the local media bridge: $bridged');
+    await _reloadMpv(video, pos);
+  }
+
+  /// Starts (or reuses) the OkHttp-backed loopback bridge for [video] and
+  /// answers its local URL, WITHOUT reloading the file - so [_mpvOpen] can
+  /// open through it directly. Null when the bridge could not start.
+  ///
+  /// The bridge must send the SAME request the direct open would have:
+  /// source headers plus the browser defaults (browser UA + origin
+  /// Referer) - effectiveMpvHttpHeaders fills those in.
+  Future<String?> _ensureMpvHttpBridge(VideoItem video) async {
     final src = _mpvSourceFor(video);
-    // The bridge must send the SAME request the direct open would have:
-    // source headers plus the browser defaults (WebView UA + origin
-    // Referer) - effectiveMpvHttpHeaders fills those in.
+    final existing = _mpvHttpBridgeUrl;
+    if (existing != null && existing.isNotEmpty && _mpvHttpBridgeSource == src) {
+      return existing;
+    }
     final headers = effectiveMpvHttpHeaders(
       video.httpHeaders,
       src,
@@ -4135,17 +4178,12 @@ Future<void> _offerVc1Mpv() async {
       headers: headers,
       allowSelfSigned: video.allowSelfSigned,
     );
-    if (!mounted) return;
-    if (bridged == null || bridged.isEmpty) {
-      debugPrint('mpv: the local media bridge could not be started');
-      _markMpvFailed('Fallback player error: $originalError');
-      return;
-    }
+    if (!mounted) return null;
+    if (bridged == null || bridged.isEmpty) return null;
     _mpvHttpBridgeUrl = bridged;
     _mpvHttpBridgeSource = src;
     _mpvHttpProxyToken = Uri.parse(bridged).pathSegments.firstOrNull;
-    debugPrint('mpv: retrying through the local media bridge: $bridged');
-    await _reloadMpv(video, pos);
+    return bridged;
   }
 
   /// Auto-retry with software decode when mpv surfaces a mid-stream codec

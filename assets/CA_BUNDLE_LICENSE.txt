@@ -1,0 +1,19 @@
+assets/cacert.pem - Bundle of CA Root Certificates
+
+Source: https://curl.se/ca/cacert.pem (Mozilla root certificates,
+extracted with mk-ca-bundle). Certificate data from Mozilla as of
+the date recorded in the file header.
+
+Purpose: the mpv engine's bundled FFmpeg cannot read Android's per-user
+CA store, so https direct opens failed TLS verification. mpv's own
+`tls-ca-file` option is pointed at this bundle, which is how Mpv∞
+(ZHINFINITY/Mpv-infinity, MPVView.kt) solves the same problem.
+
+License: Mozilla Public License 2.0 (the extraction tool is MPL 2.0;
+the certificates themselves are the property of their respective
+owners and are redistributed under their terms).
+Full MPL 2.0 text: https://www.mozilla.org/en-US/MPL/2.0/
+
+Refresh: download the current bundle from the URL above and replace
+this file; the app copies it to its files directory on demand and
+replaces the copy when the size differs.

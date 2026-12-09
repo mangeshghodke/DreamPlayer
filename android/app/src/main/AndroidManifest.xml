@@ -37,6 +37,15 @@
         android:usesCleartextTraffic="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules">
+        <!-- OpenGL/Skia instead of Impeller/Vulkan: this device's vendor
+             Vulkan driver closes a file descriptor it does not own inside
+             QueuePresentKHR, and Android's fdsan turns that driver bug into a
+             fatal process abort (2026-12-09). Video decoding is unaffected -
+             it renders on a native SurfaceView, not on the Flutter renderer.
+             Pinned by test/impeller_gpu_crash_test.dart before removing. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

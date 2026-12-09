@@ -24,11 +24,13 @@ library;
 /// A browser-ish `User-Agent` used for the mpv engine's http requests.
 ///
 /// ffmpeg's own default (`Lavf/63.1.100`) is on plenty of CDN blocklists.
-/// On Android the preferred value is the device's REAL WebView UA
-/// (`WebSettings.getDefaultUserAgent`, via the `dreamplayer/device` channel -
-/// see [webViewUserAgent]); this constant is the fallback for when that is
-/// unavailable (iOS does not run mpv; tests; old WebView). Mpv-infinity uses
-/// the same idea: the installed browser's UA beats a hardcoded one.
+/// On Android the preferred value is a device-browser UA composed from the
+/// installed WebView package version (via the `dreamplayer/device` channel -
+/// see [browserUserAgent]); WebView is deliberately NOT loaded for it, since
+/// that native init crashed the app on some devices. This constant is the
+/// fallback for when the channel answer is unavailable (iOS does not run mpv;
+/// tests; no readable package). Mpv-infinity uses the same idea: the installed
+/// browser's UA beats a hardcoded one.
 const String mpvBrowserUserAgent =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';

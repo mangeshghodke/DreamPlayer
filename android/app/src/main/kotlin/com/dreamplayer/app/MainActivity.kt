@@ -12,10 +12,51 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.WindowManager
+import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+
+/// A browser User-Agent for the mpv engine's http requests, built WITHOUT
+/// loading WebView (see the `browserUserAgent` channel note in MainActivity:
+/// WebSettings.getDefaultUserAgent loads libwebviewchromium.so, which on some
+/// devices aborts the process). The Chrome version comes from the installed
+/// WebView (or Chrome) package, so the UA stays as current as the device's
+/// browser is - that version number is what CDNs check.
+fun browserUserAgent(context: Context): String {
+    val chromeMajor = browserMajorVersion(context) ?: 0
+    val model = android.os.Build.MODEL ?: "Android"
+    val release = android.os.Build.VERSION.RELEASE ?: "15"
+    val chrome = if (chromeMajor > 0) "$chromeMajor.0.0.0" else FALLBACK_CHROME
+    return "Mozilla/5.0 (Linux; Android $release; $model) AppleWebKit/537.36 " +
+        "(KHTML, like Gecko) Chrome/$chrome Mobile Safari/537.36"
+}
+
+/// The installed browser's major version: the WebView provider package first
+/// (com.google.android.webview / com.android.webview), then Chrome. Null when
+/// neither is installed or the version cannot be parsed.
+private fun browserMajorVersion(context: Context): Int? {
+    val pm = context.packageManager
+    val candidates = listOf(
+        "com.google.android.webview",
+        "com.android.webview",
+        "com.android.chrome",
+        "com.chrome.beta",
+    )
+    for (pkg in candidates) {
+        try {
+            val versionName = pm.getPackageInfo(pkg, 0).versionName
+            val major = versionName?.substringBefore('.')?.toIntOrNull()
+            if (major != null && major > 0) return major
+        } catch (_: Exception) {
+            // Not installed / not readable - try the next candidate.
+        }
+    }
+    return null
+}
+
+private const val FALLBACK_CHROME = "131.0.0.0"
 
 class MainActivity : FlutterActivity() {
 
@@ -204,23 +245,21 @@ class MainActivity : FlutterActivity() {
                 // safe when the AO can take IEC61937, i.e. on HDMI - gated from
                 // Dart on this, same as PlayerCodecs.transcodeAc3Active.
                 "hasHdmiAudioOutput" -> result.success(PlayerCodecs.hasHdmiOutput(this))
-                // The installed WebView's real User-Agent, for the mpv
-                // engine's http requests (a device-browser UA beats a
-                // hardcoded one; ffmpeg's own "Lavf/…" UA is blocklisted by
-                // many CDNs). Must not run on the main thread on older
-                // Androids, so resolve it on a worker.
-                "webViewUserAgent" -> {
+                // A browser User-Agent for the mpv engine's http requests (ffmpeg's own
+                // "Lavf/…" UA is blocklisted by many CDNs). Deliberately does
+                // NOT load WebView: `WebSettings.getDefaultUserAgent` loads
+                // libwebviewchromium.so, and WebView 158 (multiprocess) then
+                // aborted the whole app process in fdopendir with an fdsan
+                // ownership error on this device (tombstone 2026-12-09). The
+                // version is read from the installed WebView package instead,
+                // and a Chrome UA string is composed from it - the version
+                // number is what CDNs check, and no native code is loaded.
+                "browserUserAgent" -> {
                     Thread {
-                        try {
-                            val ua = android.webkit.WebSettings
-                                .getDefaultUserAgent(this)
-                            result.success(if (ua.isNullOrBlank()) null else ua)
-                        } catch (e: Exception) {
-                            result.success(null)
-                        }
+                        result.success(browserUserAgent(this))
                     }.start()
                 }
-                // Settings "App crashed?" on Android: dump this app's own
+                                // Settings "App crashed?" on Android: dump this app's own
                 // logcat (no READ_LOGS needed since API 16 - logcat run from
                 // the app uid only sees the app's lines) into the Documents
                 // dir the Dart side passed, so the report form can attach it.

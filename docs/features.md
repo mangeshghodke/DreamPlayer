@@ -75,6 +75,7 @@ Full detail, with the hi-res rule and the audio info-sheet rows: [Music playback
 - **DLNA / UPnP** - discover and play from media servers on your LAN
 - **Files app "Open with"** on iPad with bookmarked folders
 - Encrypted credentials (Android Keystore / iOS Keychain)
+- **Play URL** - home **+** → Play URL, then paste any http(s) link. Direct file links, signed CDN links (S3/R2/Cloudflare), webserver paths and slow-LAN streams all work; the same link resumes where you left off. HTTPS certificates are verified against a bundled CA store on both engines
 
 ## WiFi file transfer
 A tiny HTTP server built into the app, started from the home **+** → *WiFi file transfer*. It works **both directions over the LAN**, no cable, no account:

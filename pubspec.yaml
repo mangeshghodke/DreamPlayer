@@ -114,6 +114,11 @@ flutter:
     # requires the object code to accompany the app. The zip is generated at
     # build time (see assets/libsmb2-objects/README.md).
     - assets/libsmb2-objects/
+    # Mozilla CA bundle: the mpv engine's bundled FFmpeg cannot read Android's
+    # per-user CA store, so mpv's `tls-ca-file` is pointed at this PEM bundle
+    # (copied next to the app's files on demand). MPL 2.0 - see
+    # assets/CA_BUNDLE_LICENSE.txt.
+    - assets/cacert.pem
 
   # To add assets to your application, add an assets section, like this:
   # assets:
