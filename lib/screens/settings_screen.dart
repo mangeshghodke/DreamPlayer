@@ -1241,7 +1241,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isTv = isTvMode(context);
     // Refresh cache size on every build so it stays live as images are cached.
     WidgetsBinding.instance.addPostFrameCallback((_) => _refreshDiskSize());
 
@@ -1261,110 +1260,172 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             // Premium section - shown when paywall is effective (iOS builds
             // with PAYWALL_ENABLED, or Android debug with simulate-free-user).
-            if (Entitlements.instance.effectivePaywallEnabled) ...[
-              ListenableBuilder(
-                listenable: Entitlements.instance,
-                builder: (context, _) {
-                  final e = Entitlements.instance;
-                  final entitled = e.isEntitled;
-                  // While the store has not answered yet, we do NOT know
-                  // whether the customer is subscribed - saying "Unlock"
-                  // would be a lie that shows up as a paywall for someone
-                  // who has been paying for months (the first StoreKit
-                  // query after an update took 3.5s on the iPad). Show
-                  // "Checking…" until the answer (or the cached
-                  // entitlement from this install) arrives. The window is
-                  // bounded, so the Unlock button always comes back.
-                  final checking = e.entitlementChecking;
-                  // Lifetime users: button vanishes entirely.
-                  final showButton = !checking && (!entitled || e.trialActive);
-                  return ListTile(
-                    leading: Icon(
-                      Icons.workspace_premium,
-                      color: entitled ? theme.colorScheme.primary : null,
-                    ),
-                    title: const Text('DreamPlayer Premium'),
-                    subtitle: Text(
-                      checking
-                          ? 'Checking your purchase…'
-                          : entitled
-                              ? 'Thank you for supporting DreamPlayer'
-                              : 'Unlock all premium features',
-                    ),
-                    trailing: checking
-                        ? const Icon(Icons.hourglass_empty, size: 16)
-                        : showButton
-                            ? TextButton(
-                                onPressed: () => showPaywall(context),
-                                style: TextButton.styleFrom(
-                                  backgroundColor: theme.colorScheme.primary,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 8),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Unlock',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600),
-                                ),
-                              )
-                            : const Text(
-                                'Active',
-                                style: TextStyle(
-                                  color: Colors.greenAccent,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                  );
-                },
-              ),
-              Divider(color: Theme.of(context).dividerColor),
-            ],
+            if (Entitlements.instance.effectivePaywallEnabled) ..._sectionPremium(),
             // Support (donations) is Android-only: it unlocks nothing (fine
             // under Guideline 3.1.1) but the Razorpay/GitHub-Sponsors links
             // are out of place on iOS, where the paid tier is the IAP paywall.
-            if (defaultTargetPlatform != TargetPlatform.iOS) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                child: Text(
-                  'Support',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              for (final option in supportOptions)
-                TvTile(
-                  leading: Icon(option.icon),
-                  title: Text(option.title),
-                  subtitle: Text(option.subtitle),
-                  trailing: const Icon(Icons.open_in_new, size: 18),
-                  onTap: () async {
-                    try {
-                      await openSupportUrl(option.url);
-                    } on PlatformException {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(AppLocalizations.of(context).settingsCouldNotOpenLink),
-                          ),
-                        );
-                      }
-                    }
-                  },
-                ),
-              Divider(color: Theme.of(context).dividerColor),
-            ],
+            if (defaultTargetPlatform != TargetPlatform.iOS) ..._sectionSupport(),
             // === General ===
             ExpansionTile(
               leading: const Icon(Icons.settings),
               title: Text('General'),
               childrenPadding: const EdgeInsets.only(bottom: 8),
-              children: [
+              children: _sectionGeneral(),
+            ),
+            const _LayoutSection(),
+            // === Player ===
+            ExpansionTile(
+              leading: const Icon(Icons.play_circle_outline),
+              title: Text(AppLocalizations.of(context).settingsPlayer),
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              children: _sectionPlayer(),
+            ),
+            // === Audio ===
+            // Android has the engine-level audio DSP (downmix, boost, night
+            // mode, HDMI passthrough); iOS has the spatial-audio opt-in.
+            // Gate the ROW, never the section - a blanket platform gate on a
+            // section silently takes every later row with it.
+            if (defaultTargetPlatform == TargetPlatform.android ||
+                defaultTargetPlatform == TargetPlatform.iOS)
+              ExpansionTile(
+                leading: const Icon(Icons.surround_sound),
+                title: Text(AppLocalizations.of(context).settingsAudio),
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                children: _sectionAudio(),
+              ),
+            // === Subtitles ===
+            ExpansionTile(
+              leading: const Icon(Icons.subtitles),
+              title: Text(AppLocalizations.of(context).settingsSubtitles),
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              children: _sectionSubtitles(),
+            ),
+            // === Metadata ===
+            ExpansionTile(
+              leading: const Icon(Icons.movie),
+              title: Text(AppLocalizations.of(context).settingsMetadata),
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              children: _sectionMetadata(),
+
+            ),
+            // === SIMKL ===
+            if (simklClientId.isNotEmpty)
+              ExpansionTile(
+                leading: const Icon(Icons.sync),
+                title: const Text('SIMKL'),
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                children: _sectionSimkl(),
+              ),
+            // === About ===
+            ExpansionTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(AppLocalizations.of(context).settingsAbout),
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              children: _sectionAbout(),
+            ),
+            Divider(color: Theme.of(context).dividerColor),
+            ..._sectionHelp(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              child: Column(
+                children: [
+                  Text(
+                    'Made with ❤️ by Mangesh Ghodke',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    'DreamPlayer',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          ),
+          ),
+      ),
+    );
+  }
+
+  Future<String> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      return info.version;
+    } on Exception {
+      return 'unknown';
+    }
+  }
+
+  String _formatWhen(DateTime t) {
+    final now = DateTime.now();
+    final diff = now.difference(t);
+    if (diff.inMinutes < 1) return 'just now';
+    if (diff.inHours < 1) return '${diff.inMinutes}m ago';
+    if (diff.inDays < 1) return '${diff.inHours}h ago';
+    return '${diff.inDays}d ago';
+  }
+
+  Future<void> _connectSimkl() async {
+    final client = SimklClient();
+    try {
+      final code = await client.requestPinCode();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => _SimklConnectDialog(client: client, code: code),
+      );
+      await _loadSimkl();
+    } on SimklException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
+  Future<void> _syncSimkl() async {
+    final client = SimklClient();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final items = await _collectSimklItems();
+      await client.markWatched(items);
+      if (mounted) {
+        setState(() => _simklLastSync = DateTime.now());
+        messenger.showSnackBar(SnackBar(content: Text('Synced ${items.length} item(s) to SIMKL')));
+      }
+    } on SimklException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
+  Future<List<SimklWatchItem>> _collectSimklItems() async {
+    final keys = await WatchedStore.load();
+    final items = <SimklWatchItem>[];
+    for (final key in keys) {
+      final meta = TmdService.instance.metaFor(key);
+      if (meta == null) continue;
+      final movie = meta.movie;
+      if (movie.id == 0) continue;
+      final parsed = ParsedFileName.parse(key);
+      items.add(
+        SimklWatchItem(
+          tmdbId: movie.id,
+          isTv: movie.kind == TmdKind.tv,
+          season: parsed.isEpisode ? parsed.season : null,
+          episode: parsed.isEpisode ? parsed.episode : null,
+        ),
+      );
+    }
+    return items;
+  }
+
+  List<Widget> _sectionGeneral() =>
+    [
                 ListenableBuilder(
                   listenable: LanguageService.instance,
                   builder: (context, _) => TvTile(
@@ -1491,16 +1552,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     },
                   ),
                 ],
-              ],
-            ),
-            const _LayoutSection(),
-            // === Player ===
-            ExpansionTile(
-              leading: const Icon(Icons.play_circle_outline),
-              title: Text(AppLocalizations.of(context).settingsPlayer),
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              children: [
-                if (!isTv)
+              ];
+
+  List<Widget> _sectionPlayer() => [
+                if (!isTvMode(context))
                   SwitchListTile(
                     secondary: const Icon(Icons.swipe),
                     title: Text(AppLocalizations.of(context).settingsSwipeGestures),
@@ -1514,7 +1569,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (mounted) setState(() => _swipeGestures = value);
                     },
                   ),
-                if (isTv)
+                if (isTvMode(context))
                   SwitchListTile(
                     secondary: const Icon(Icons.mouse_outlined),
                     title: const Text('Mouse pointer (remote D-pad)'),
@@ -1793,7 +1848,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (picked != null) {
                         await DecoderModeStore.save(picked);
                         if (mounted) setState(() => _decoderMode = picked);
-                        if (!context.mounted) return;
+                        if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(AppLocalizations.of(context).settingsTakesEffectNextVideo),
@@ -1856,103 +1911,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         title: Text(
                           AppLocalizations.of(context).settingsBadgeOptions,
                         ),
-                        children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(40, 8, 16, 4),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              'Format',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                        _BadgeToggle(
-                          icon: Icons.high_quality,
-                          label: 'HDR',
-                          subtitle: 'DV / HDR10 / HDR10+ / HLG / SDR',
-                          value: _badgeHdr,
-                          onChanged: (v) async {
-                            await BadgePrefs.setHdr(v);
-                            if (mounted) setState(() => _badgeHdr = v);
-                          },
-                        ),
-                        _BadgeToggle(
-                          icon: Icons.audiotrack,
-                          label: 'Audio codec',
-                          subtitle: 'E-AC3 · 5.1 / DTS-HD · 7.1 / AAC …',
-                          value: _badgeAudio,
-                          onChanged: (v) async {
-                            await BadgePrefs.setAudio(v);
-                            if (mounted) setState(() => _badgeAudio = v);
-                          },
-                        ),
-                        _BadgeToggle(
-                          icon: Icons.videocam,
-                          label: 'Video codec',
-                          subtitle: AppLocalizations.of(context).settingsBadgeVideoCodecDesc,
-                          value: _badgeVideoCodec,
-                          onChanged: (v) async {
-                            await BadgePrefs.setVideoCodec(v);
-                            if (mounted) setState(() => _badgeVideoCodec = v);
-                          },
-                        ),
-                        _BadgeToggle(
-                          icon: Icons.aspect_ratio,
-                          label: 'Resolution',
-                          value: _badgeResolution,
-                          onChanged: (v) async {
-                            await BadgePrefs.setResolution(v);
-                            if (mounted) setState(() => _badgeResolution = v);
-                          },
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(40, 8, 16, 4),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              AppLocalizations.of(context).settingsBadgePlayback,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (defaultTargetPlatform == TargetPlatform.android &&
-                            _showMedia3Settings)
-                          _BadgeToggle(
-                            icon: Icons.spatial_audio,
-                            label: 'Spatial audio',
-                            value: _badgeSpatialAudio,
-                            onChanged: (v) async {
-                              await BadgePrefs.setSpatialAudio(v);
-                              if (mounted) setState(() => _badgeSpatialAudio = v);
-                            },
-                          ),
-                        _BadgeToggle(
-                          icon: Icons.sync,
-                          label: AppLocalizations.of(context).settingsBadgeTranscoding,
-                          value: _badgeServerTranscode,
-                          onChanged: (v) async {
-                            await BadgePrefs.setServerTranscode(v);
-                            if (mounted) setState(() => _badgeServerTranscode = v);
-                          },
-                        ),
-                        _BadgeToggle(
-                          icon: Icons.memory,
-                          label: AppLocalizations.of(context).settingsBadgeDecoder,
-                          subtitle: AppLocalizations.of(context).settingsBadgeDecoderDesc,
-                          value: _badgeDecoder,
-                          onChanged: (v) async {
-                            await BadgePrefs.setDecoder(v);
-                            if (mounted) setState(() => _badgeDecoder = v);
-                          },
-                        ),
-                      ],
+                        children: _badgeOptionsRows(),
                     ),
                   ),
                 ),
@@ -1970,20 +1929,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     if (mounted) setState(() => _keepScreenOn = value);
                   },
                 ),
-              ],
-            ),
-            // === Audio ===
-            // Android has the engine-level audio DSP (downmix, boost, night
-            // mode, HDMI passthrough); iOS has the spatial-audio opt-in.
-            // Gate the ROW, never the section - a blanket platform gate on a
-            // section silently takes every later row with it.
-            if (defaultTargetPlatform == TargetPlatform.android ||
-                defaultTargetPlatform == TargetPlatform.iOS)
-              ExpansionTile(
-                leading: const Icon(Icons.surround_sound),
-                title: Text(AppLocalizations.of(context).settingsAudio),
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                children: [
+              ];
+
+  List<Widget> _sectionAudio() =>
+    [
                   // === Spatial audio (iOS, premium) ===
                   // Apple's system spatialization is a paid feature: the
                   // switch defaults OFF and turning it on for a free user
@@ -2084,20 +2033,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       title: const Text('AC-3 Volume Amplification & Channels'),
                       subtitle: Text(_ac3Volume.summaryLabel()),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      children: [
-                        Ac3VolumeControls(
-                          config: _ac3Volume,
-                          transcodeAllFormats:
-                              _audioTranscodeAc3 && _audioTranscodeAllFormats,
-                          statusNote: _audioTranscodeAc3
-                              ? null
-                              : 'Enable "Transcode audio to AC3" above for these gains to take effect.',
-                          onChanged: (next) async {
-                            setState(() => _ac3Volume = next);
-                            await Ac3VolumeStore.save(next);
-                          },
-                        ),
-                      ],
+                      children: _ac3VolumeBody(),
                     ),
                   // === Volume Boost / Night Mode (both engines) ===
                   // MPV only: an mpv engine property. Defaults off so the two
@@ -2184,14 +2120,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         if (mounted) setState(() => _passthrough = value);
                       },
                     ),
-                ],
-              ),
-            // === Subtitles ===
-            ExpansionTile(
-              leading: const Icon(Icons.subtitles),
-              title: Text(AppLocalizations.of(context).settingsSubtitles),
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              children: [
+                ];
+
+  List<Widget> _sectionSubtitles() =>
+    [
                 TvTile(
                   leading: const Icon(Icons.subtitles),
                   title: Text(AppLocalizations.of(context).settingsOpensubtitles),
@@ -2246,14 +2178,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     if (mounted) setState(() => _autoFetchSubs = v);
                   },
                 ),
-              ],
-            ),
-            // === Metadata ===
-            ExpansionTile(
-              leading: const Icon(Icons.movie),
-              title: Text(AppLocalizations.of(context).settingsMetadata),
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              children: [
+              ];
+
+  List<Widget> _sectionMetadata() =>
+    [
                  // Check metadata before playback (Discord request 2026-11-30):
                  // OFF = tapping a video file plays it directly, skipping the
                  // online metadata lookup (poster/title/details page).
@@ -2402,16 +2330,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                    ),
                    onTap: _editIntroDbKey,
                  ),
-               ],
+               ];
 
-            ),
-            // === SIMKL ===
-            if (simklClientId.isNotEmpty)
-              ExpansionTile(
-                leading: const Icon(Icons.sync),
-                title: const Text('SIMKL'),
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                children: [
+  List<Widget> _sectionSimkl() =>
+    [
                   if (_simklConnected) ...[
                     TvTile(
                       leading: const Icon(Icons.sync),
@@ -2444,14 +2366,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       subtitle: Text(AppLocalizations.of(context).settingsSimklSyncDesc),
                       onTap: _connectSimkl,
                     ),
-                ],
-              ),
-            // === About ===
-            ExpansionTile(
-              leading: const Icon(Icons.info_outline),
-              title: Text(AppLocalizations.of(context).settingsAbout),
-              childrenPadding: const EdgeInsets.only(bottom: 8),
-              children: [
+                ];
+
+  List<Widget> _sectionAbout() =>
+    [
                 TvTile(
                   leading: const Icon(Icons.memory),
                   title: Text(AppLocalizations.of(context).settingsEngine),
@@ -2538,9 +2456,123 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Uri.parse('https://discord.gg/sAnXAAA8R'),
                   ),
                 ),
-              ],
-            ),
-            Divider(color: Theme.of(context).dividerColor),
+              ];
+
+  List<Widget> _sectionPremium() => [
+
+              ListenableBuilder(
+                listenable: Entitlements.instance,
+                builder: (context, _) {
+                  final e = Entitlements.instance;
+                  final entitled = e.isEntitled;
+                  // While the store has not answered yet, we do NOT know
+                  // whether the customer is subscribed - saying "Unlock"
+                  // would be a lie that shows up as a paywall for someone
+                  // who has been paying for months (the first StoreKit
+                  // query after an update took 3.5s on the iPad). Show
+                  // "Checking…" until the answer (or the cached
+                  // entitlement from this install) arrives. The window is
+                  // bounded, so the Unlock button always comes back.
+                  final checking = e.entitlementChecking;
+                  // Lifetime users: button vanishes entirely.
+                  final showButton = !checking && (!entitled || e.trialActive);
+                  return ListTile(
+                    leading: Icon(
+                      Icons.workspace_premium,
+                      color: entitled ? Theme.of(context).colorScheme.primary : null,
+                    ),
+                    title: const Text('DreamPlayer Premium'),
+                    subtitle: Text(
+                      checking
+                          ? 'Checking your purchase…'
+                          : entitled
+                              ? 'Thank you for supporting DreamPlayer'
+                              : 'Unlock all premium features',
+                    ),
+                    trailing: checking
+                        ? const Icon(Icons.hourglass_empty, size: 16)
+                        : showButton
+                            ? TextButton(
+                                onPressed: () => showPaywall(context),
+                                style: TextButton.styleFrom(
+                                  backgroundColor: Theme.of(context).colorScheme.primary,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 8),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Unlock',
+                                  style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              )
+                            : const Text(
+                                'Active',
+                                style: TextStyle(
+                                  color: Colors.greenAccent,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                  );
+                },
+              ),
+              Divider(color: Theme.of(context).dividerColor),
+
+
+            // Opens the paywall sheet so the user can see which product is
+            // active and explicitly tap Restore there.
+              ListTile(
+                leading: const Icon(Icons.restore),
+                title: const Text('Restore Purchases'),
+                subtitle: const Text('Restore or view subscription'),
+                // The sheet must stay open: the customer opened it on
+                // purpose to use the Restore button. A sheet that closes
+                // itself because the entitlement is already there leaves
+                // them with nothing to tap (iPad log, build 67).
+                onTap: () => showPaywall(context, closeOnEntitlement: false),
+              ),
+              Divider(color: Theme.of(context).dividerColor),
+  ];
+
+  List<Widget> _sectionSupport() => [
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Text(
+                  'Support',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              for (final option in supportOptions)
+                TvTile(
+                  leading: Icon(option.icon),
+                  title: Text(option.title),
+                  subtitle: Text(option.subtitle),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () async {
+                    try {
+                      await openSupportUrl(option.url);
+                    } on PlatformException {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(AppLocalizations.of(context).settingsCouldNotOpenLink),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                ),
+              Divider(color: Theme.of(context).dividerColor),
+  ];
+
+  List<Widget> _sectionHelp() => [
             // === FAQ ===
             // Collapsed by default: five long answers sat below every other
             // section and pushed the footer off the bottom of the screen.
@@ -2550,7 +2582,132 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 leading: const Icon(Icons.help_outline),
                 title: const Text('FAQ'),
                 childrenPadding: const EdgeInsets.only(bottom: 8),
-                children: [
+                children: _faqTiles(),
+              ),
+            ),
+            // "App crashed?" - both platforms: hands the debug logs the app
+            // already writes (plus a fresh logcat dump on Android, the only
+            // log that carries native crashes) out to support via the in-app
+            // report form or the share sheet (mailto: cannot carry
+            // attachments).
+            if (CrashReportNote.isSupported) const CrashReportNote(),
+  ];
+
+  List<Widget> _badgeOptionsRows() => [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(40, 8, 16, 4),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Format',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        _BadgeToggle(
+                          icon: Icons.high_quality,
+                          label: 'HDR',
+                          subtitle: 'DV / HDR10 / HDR10+ / HLG / SDR',
+                          value: _badgeHdr,
+                          onChanged: (v) async {
+                            await BadgePrefs.setHdr(v);
+                            if (mounted) setState(() => _badgeHdr = v);
+                          },
+                        ),
+                        _BadgeToggle(
+                          icon: Icons.audiotrack,
+                          label: 'Audio codec',
+                          subtitle: 'E-AC3 · 5.1 / DTS-HD · 7.1 / AAC …',
+                          value: _badgeAudio,
+                          onChanged: (v) async {
+                            await BadgePrefs.setAudio(v);
+                            if (mounted) setState(() => _badgeAudio = v);
+                          },
+                        ),
+                        _BadgeToggle(
+                          icon: Icons.videocam,
+                          label: 'Video codec',
+                          subtitle: AppLocalizations.of(context).settingsBadgeVideoCodecDesc,
+                          value: _badgeVideoCodec,
+                          onChanged: (v) async {
+                            await BadgePrefs.setVideoCodec(v);
+                            if (mounted) setState(() => _badgeVideoCodec = v);
+                          },
+                        ),
+                        _BadgeToggle(
+                          icon: Icons.aspect_ratio,
+                          label: 'Resolution',
+                          value: _badgeResolution,
+                          onChanged: (v) async {
+                            await BadgePrefs.setResolution(v);
+                            if (mounted) setState(() => _badgeResolution = v);
+                          },
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(40, 8, 16, 4),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              AppLocalizations.of(context).settingsBadgePlayback,
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (defaultTargetPlatform == TargetPlatform.android &&
+                            _showMedia3Settings)
+                          _BadgeToggle(
+                            icon: Icons.spatial_audio,
+                            label: 'Spatial audio',
+                            value: _badgeSpatialAudio,
+                            onChanged: (v) async {
+                              await BadgePrefs.setSpatialAudio(v);
+                              if (mounted) setState(() => _badgeSpatialAudio = v);
+                            },
+                          ),
+                        _BadgeToggle(
+                          icon: Icons.sync,
+                          label: AppLocalizations.of(context).settingsBadgeTranscoding,
+                          value: _badgeServerTranscode,
+                          onChanged: (v) async {
+                            await BadgePrefs.setServerTranscode(v);
+                            if (mounted) setState(() => _badgeServerTranscode = v);
+                          },
+                        ),
+                        _BadgeToggle(
+                          icon: Icons.memory,
+                          label: AppLocalizations.of(context).settingsBadgeDecoder,
+                          subtitle: AppLocalizations.of(context).settingsBadgeDecoderDesc,
+                          value: _badgeDecoder,
+                          onChanged: (v) async {
+                            await BadgePrefs.setDecoder(v);
+                            if (mounted) setState(() => _badgeDecoder = v);
+                          },
+                        ),
+                      ];
+
+  List<Widget> _ac3VolumeBody() =>
+    [
+                        Ac3VolumeControls(
+                          config: _ac3Volume,
+                          transcodeAllFormats:
+                              _audioTranscodeAc3 && _audioTranscodeAllFormats,
+                          statusNote: _audioTranscodeAc3
+                              ? null
+                              : 'Enable "Transcode audio to AC3" above for these gains to take effect.',
+                          onChanged: (next) async {
+                            setState(() => _ac3Volume = next);
+                            await Ac3VolumeStore.save(next);
+                          },
+                        ),
+                      ];
+
+  List<Widget> _faqTiles() => [
                 if (defaultTargetPlatform == TargetPlatform.android)
                   _FaqTile(
                     icon: Icons.play_circle_outline,
@@ -2615,129 +2772,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       'configured and show one combined result list, so a title '
                       'that is only on TheTVDB will still turn up.',
                 ),
-                ],
-              ),
-            ),
-            // "App crashed?" - both platforms: hands the debug logs the app
-            // already writes (plus a fresh logcat dump on Android, the only
-            // log that carries native crashes) out to support via the in-app
-            // report form or the share sheet (mailto: cannot carry
-            // attachments).
-            if (CrashReportNote.isSupported) const CrashReportNote(),
-            // Restore Purchases - always visible when paywall is effective.
-            // Opens the paywall sheet so the user can see which product is
-            // active and explicitly tap Restore there.
-            if (Entitlements.instance.effectivePaywallEnabled) ...[
-              ListTile(
-                leading: const Icon(Icons.restore),
-                title: const Text('Restore Purchases'),
-                subtitle: const Text('Restore or view subscription'),
-                // The sheet must stay open: the customer opened it on
-                // purpose to use the Restore button. A sheet that closes
-                // itself because the entitlement is already there leaves
-                // them with nothing to tap (iPad log, build 67).
-                onTap: () => showPaywall(context, closeOnEntitlement: false),
-              ),
-              Divider(color: Theme.of(context).dividerColor),
-            ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              child: Column(
-                children: [
-                  Text(
-                    'Made with ❤️ by Mangesh Ghodke',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'DreamPlayer',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.outline,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          ),
-          ),
-      ),
-    );
-  }
-
-  Future<String> _loadVersion() async {
-    try {
-      final info = await PackageInfo.fromPlatform();
-      return info.version;
-    } on Exception {
-      return 'unknown';
-    }
-  }
-
-  String _formatWhen(DateTime t) {
-    final now = DateTime.now();
-    final diff = now.difference(t);
-    if (diff.inMinutes < 1) return 'just now';
-    if (diff.inHours < 1) return '${diff.inMinutes}m ago';
-    if (diff.inDays < 1) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
-  }
-
-  Future<void> _connectSimkl() async {
-    final client = SimklClient();
-    try {
-      final code = await client.requestPinCode();
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => _SimklConnectDialog(client: client, code: code),
-      );
-      await _loadSimkl();
-    } on SimklException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
-      }
-    }
-  }
-
-  Future<void> _syncSimkl() async {
-    final client = SimklClient();
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final items = await _collectSimklItems();
-      await client.markWatched(items);
-      if (mounted) {
-        setState(() => _simklLastSync = DateTime.now());
-        messenger.showSnackBar(SnackBar(content: Text('Synced ${items.length} item(s) to SIMKL')));
-      }
-    } on SimklException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-    }
-  }
-
-  Future<List<SimklWatchItem>> _collectSimklItems() async {
-    final keys = await WatchedStore.load();
-    final items = <SimklWatchItem>[];
-    for (final key in keys) {
-      final meta = TmdService.instance.metaFor(key);
-      if (meta == null) continue;
-      final movie = meta.movie;
-      if (movie.id == 0) continue;
-      final parsed = ParsedFileName.parse(key);
-      items.add(
-        SimklWatchItem(
-          tmdbId: movie.id,
-          isTv: movie.kind == TmdKind.tv,
-          season: parsed.isEpisode ? parsed.season : null,
-          episode: parsed.isEpisode ? parsed.episode : null,
-        ),
-      );
-    }
-    return items;
-  }
+                ];
 }
 
 /// Device-flow dialog: shows the user code + activation URL and polls in the
@@ -2915,7 +2950,12 @@ Future<bool> settingsGate(BuildContext context) async {
 /// Library layout preferences (issue #34, item 6): how dense the home grids
 /// are, and how many cards per row.
 class _LayoutSection extends StatelessWidget {
-  const _LayoutSection();
+  /// [bare] renders only the section's rows, without the accordion header -
+  /// the TV two-pane layout uses it as the right pane's body so the rows stay
+  /// shared between the two layouts instead of being copied.
+  const _LayoutSection({this.bare = false});
+
+  final bool bare;
 
   static String _modeLabel(LibraryViewMode m) => switch (m) {
         LibraryViewMode.poster => 'Poster',
@@ -3114,18 +3154,7 @@ class _LayoutSection extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    // Material 3's ExpansionTile paints its bottom divider from the ambient
-    // dividerColor, which left a stray rule under this section. The section
-    // header and the surrounding spacing already separate it, so drop it.
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-      leading: const Icon(Icons.palette_outlined),
-      title: const Text('Appearance'),
-      childrenPadding: const EdgeInsets.only(bottom: 8),
-      children: [
+  List<Widget> _layoutRows() => [
         ListenableBuilder(
           listenable: Listenable.merge([
             LayoutStore.instance,
@@ -3242,7 +3271,25 @@ class _LayoutSection extends StatelessWidget {
             );
           },
         ),
-      ],
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    // Material 3's ExpansionTile paints its bottom divider from the ambient
+    // dividerColor, which left a stray rule under this section. The section
+    // header and the surrounding spacing already separate it, so drop it.
+    if (bare) {
+      // TV two-pane: the rows alone, no accordion header, so the Appearance
+      // settings sit in the right pane like every other section's.
+      return Column(children: _layoutRows());
+    }
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+      leading: const Icon(Icons.palette_outlined),
+      title: const Text('Appearance'),
+      childrenPadding: const EdgeInsets.only(bottom: 8),
+      children: _layoutRows(),
       ),
     );
   }
