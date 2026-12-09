@@ -76,9 +76,29 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
+/// A category in the TV Settings rail.
+class _SettingsDestination {
+  _SettingsDestination({
+    required this.label,
+    required this.icon,
+    required this.rows,
+  });
+
+  final String label;
+  final IconData icon;
+
+  /// The section's rows - the same builder the accordion passes to
+  /// `ExpansionTile(children:)`.
+  final List<Widget> Function() rows;
+}
+
 class _SettingsScreenState extends State<SettingsScreen> {
   int _diskBytes = 0;
   int _imageCacheBytes = 0;
+  /// The TV rail's selected destination label. State-only: the shell's
+  /// IndexedStack keeps the screen alive across tab switches, which is the
+  /// only lifetime this needs (it is not persisted across sessions).
+  String _selectedCategoryLabel = 'General';
   bool _otherVideos = false;
   bool _cleared = false;
   bool _passthrough = false;
@@ -1244,6 +1264,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Refresh cache size on every build so it stays live as images are cached.
     WidgetsBinding.instance.addPostFrameCallback((_) => _refreshDiskSize());
 
+    final isTv = isTvMode(context);
     return SafeArea(
       child: TvOverscan(
         child: Theme(
@@ -1255,7 +1276,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           data: Theme.of(context).copyWith(
             dividerColor: Colors.transparent,
           ),
-          child: ListView(
+          // TV gets the two-pane layout (contributor report 2026-12-09: the
+          // accordion made every setting an expand-then-scroll hunt with a
+          // D-pad). Phone and tablet keep the single-column accordion.
+          child: isTv ? _tvTwoPane() : ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             // Premium section - shown when paywall is effective (iOS builds
@@ -1350,6 +1374,193 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
       ),
     );
+  }
+
+  /// One entry of the TV Settings rail: the section's icon and label plus the
+  /// rows it renders in the right pane.
+  ///
+  /// The [rows] function is the SAME builder the accordion renders inside its
+  /// `ExpansionTile(children:)`, so a section's rows exist exactly once in
+  /// this file and the two layouts cannot drift.
+  List<_SettingsDestination> _tvDestinations() {
+    final list = <_SettingsDestination>[
+      if (Entitlements.instance.effectivePaywallEnabled)
+        _SettingsDestination(
+          label: 'Premium',
+          icon: Icons.workspace_premium,
+          rows: _sectionPremium,
+        ),
+      if (defaultTargetPlatform != TargetPlatform.iOS)
+        _SettingsDestination(
+          label: 'Support',
+          icon: Icons.volunteer_activism,
+          rows: _sectionSupport,
+        ),
+      _SettingsDestination(
+        label: 'General',
+        icon: Icons.settings,
+        rows: _sectionGeneral,
+      ),
+      _SettingsDestination(
+        label: 'Appearance',
+        icon: Icons.palette_outlined,
+        rows: _sectionAppearance,
+      ),
+      _SettingsDestination(
+        label: 'Player',
+        icon: Icons.play_circle_outline,
+        rows: _sectionPlayer,
+      ),
+      _SettingsDestination(
+        label: 'Audio',
+        icon: Icons.surround_sound,
+        rows: _sectionAudio,
+      ),
+      _SettingsDestination(
+        label: 'Subtitles',
+        icon: Icons.subtitles,
+        rows: _sectionSubtitles,
+      ),
+      _SettingsDestination(
+        label: 'Metadata',
+        icon: Icons.movie,
+        rows: _sectionMetadata,
+      ),
+      if (simklClientId.isNotEmpty)
+        _SettingsDestination(
+          label: 'SIMKL',
+          icon: Icons.sync,
+          rows: _sectionSimkl,
+        ),
+      _SettingsDestination(
+        label: 'About',
+        icon: Icons.info_outline,
+        rows: _sectionAbout,
+      ),
+      _SettingsDestination(
+        label: 'Help',
+        icon: Icons.help_outline,
+        rows: _sectionHelp,
+      ),
+    ];
+    return list;
+  }
+
+  /// The TV two-pane Settings: a category rail on the left, the selected
+  /// category's settings on the right. Every section body is shared with the
+  /// accordion (see the [_SettingsDestination] builders), so the two layouts
+  /// cannot drift.
+  Widget _tvTwoPane() {
+    final destinations = _tvDestinations();
+    // Keep the selection valid when a conditional section disappears (SIMKL
+    // only exists in some builds) - fall back to the first visible one.
+    final selected = destinations.firstWhere(
+      (d) => d.label == _selectedCategoryLabel,
+      orElse: () => destinations.first,
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: 264,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            children: [
+              for (final dest in destinations)
+                TvTile(
+                  leading: Icon(dest.icon),
+                  title: Text(dest.label),
+                  selected: dest.label == selected.label,
+                  autofocus: dest.label == selected.label,
+                  onTap: () => _selectCategory(dest.label),
+                ),
+            ],
+          ),
+        ),
+        VerticalDivider(
+          width: 1,
+          color: Theme.of(context).dividerColor,
+        ),
+        Expanded(
+          // The key resets the scroll offset when the category changes, so a
+          // long section never opens scrolled to where the last one ended.
+          child: ListView(
+            key: ValueKey(selected.label),
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              ...selected.rows(),
+              _settingsFooter(),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Appearance rows for the TV pane. `_LayoutSection` owns the rows (it is a
+  /// separate StatelessWidget), so [bare] asks it for the rows without the
+  /// accordion header instead of copying them here.
+  List<Widget> _sectionAppearance() => [const _LayoutSection(bare: true)];
+
+  /// The attribution footer. Rendered at the bottom of the accordion today and
+  /// at the bottom of every TV right pane.
+  Widget _settingsFooter() {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      child: Column(
+        children: [
+          Text(
+            'Made with ❤️ by Mangesh Ghodke',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            'DreamPlayer',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.outline,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A nested settings block rendered flat: a sub-header plus its rows, no
+  /// chevron, no expand. Used on TV where "collapsed behind a chevron" is the
+  /// expand-then-read hunt the two-pane layout exists to remove. The rows are
+  /// the same list the accordion's ExpansionTile renders, so nothing is
+  /// duplicated.
+  Widget _flatSubSection(String title, List<Widget> rows) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 16, 4),
+          child: Text(
+            title,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.primary,
+            ),
+          ),
+        ),
+        ...rows,
+      ],
+    );
+  }
+
+  /// Selects a rail destination and hands focus to the right pane, so the
+  /// next D-pad press acts on the settings rather than staying on the rail.
+  void _selectCategory(String label) {
+    setState(() => _selectedCategoryLabel = label);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      FocusScope.of(context).nextFocus();
+    });
   }
 
   Future<String> _loadVersion() async {
@@ -1898,8 +2109,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (_badgeEnabled)
                   // The badge list is long and rarely changed, so it is
                   // collapsed behind a chevron instead of always open -- it
-                  // used to push every control below it down the page.
-                  Theme(
+                  // used to push every control below it down the page. On TV
+                  // the chevron is the complaint, so the rows are flattened
+                  // under a sub-header instead.
+                  isTvMode(context)
+                      ? _flatSubSection(
+                          AppLocalizations.of(context).settingsBadgeOptions,
+                          _badgeOptionsRows(),
+                        )
+                      : Theme(
                     data: Theme.of(context).copyWith(
                       dividerColor: Colors.transparent,
                     ),
@@ -2028,7 +2246,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           : null,
                     ),
                   if (defaultTargetPlatform == TargetPlatform.android)
-                    ExpansionTile(
+                    isTvMode(context)
+                        ? _flatSubSection(
+                            'AC-3 Volume Amplification & Channels',
+                            _ac3VolumeBody(),
+                          )
+                        : ExpansionTile(
                       leading: const Icon(Icons.tune),
                       title: const Text('AC-3 Volume Amplification & Channels'),
                       subtitle: Text(_ac3Volume.summaryLabel()),
@@ -2575,8 +2798,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   List<Widget> _sectionHelp() => [
             // === FAQ ===
             // Collapsed by default: five long answers sat below every other
-            // section and pushed the footer off the bottom of the screen.
-            Theme(
+            // section and pushed the footer off the bottom of the screen. On
+            // TV the answers themselves are flattened under a sub-header -
+            // a chevron in front of the content is the complaint.
+            isTvMode(context)
+                ? _flatSubSection('FAQ', _faqTiles())
+                : Theme(
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
                 leading: const Icon(Icons.help_outline),
