@@ -54,6 +54,10 @@ class Ac3TranscodeSink(
     private var pendingOffset = 0
     /** Consecutive handleBuffer callbacks the AudioTrack failed to drain. */
     private var failStreak = 0
+    /** Playback head as of the last failed drain - the liveness signal. */
+    private var lastHeadPosition = 0
+    /** Wall-clock ms at which the current (frozen) fail streak began. */
+    private var failStreakStartedAt = 0L
     /** Configure args retained so a mid-stream fallback can re-arm the delegate. */
     private var lastInputFormat: Format? = null
     /** handleBuffer call counter for first-calls diagnostics. */
@@ -62,8 +66,10 @@ class Ac3TranscodeSink(
     private var lastOutputPcmSampleRateHint: IntArray? = null
 
     companion object {
-        /** ~2 s of stuck audio at the renderer callback rate -> give up on AC3. */
+        /** Failed drains before a FROZEN head is treated as a dead track. */
         private const val AUDIO_DEADLOCK_FAILURES = 60
+        /** Minimum frozen wall time before giving up on the AC3 track. */
+        private const val AUDIO_DEADLOCK_MIN_MS = 5000L
     }
 
     private fun isSupportedPcm(format: Format): Boolean =
@@ -127,6 +133,8 @@ class Ac3TranscodeSink(
         writtenFrames = 0L
         handledEndOfStream = false
         failStreak = 0
+        lastHeadPosition = 0
+        failStreakStartedAt = 0
         pendingWrites.clear()
         pendingOffset = 0
         lastInputFormat = inputFormat
@@ -279,29 +287,58 @@ class Ac3TranscodeSink(
         enqueueAc3Frames(track, frames)
         // Track/encoder are healthy: reset the deadlock watchdog.
         failStreak = 0
+        lastHeadPosition = 0
+        failStreakStartedAt = 0
         return true
     }
 
     /**
-     * Safety net: if the AC3 AudioTrack stops draining (some TV HALs accept an
-     * ENCODING_AC3 track that never consumes - or the AVR rejects the
+     * Safety net: if the AC3 AudioTrack REALLY stops draining (some TV HALs
+     * accept an ENCODING_AC3 track that never consumes - or the AVR rejects the
      * bitstream), pending writes grow and the audio renderer retries the same
      * buffer forever, freezing the whole player in BUFFERING. After a bounded
      * number of failed drains, drop to the normal PCM delegate so playback
      * always continues.
+     *
+     * Liveness is PROVEN, not assumed (regression 2026-12-09, the contributor's
+     * Amlogic box): a failed drain only means the track's buffer is full, and
+     * that is NORMAL start-up backpressure on any box where Media3's decoder
+     * fills faster than the bitstream plays - a healthy track's
+     * playbackHeadPosition advances while its queue is full. The old code
+     * counted those as a deadlock and downgraded a working transcode to PCM.
+     * Now: an advancing head resets the streak, and only a FROZEN head for
+     * both a streak AND a minimum wall time can give up.
      */
     private fun checkAudioDeadlock(presentationTimeUs: Long) {
-        val pendingBytes = pendingWrites.sumOf { it.size.toLong() }
+        val track = audioTrack
+        val head = track?.playbackHeadPosition ?: 0
+        if (head != lastHeadPosition) {
+            // Consuming audio - the queue is merely full because the decoder
+            // ran ahead of the bitstream. Not a deadlock.
+            lastHeadPosition = head
+            failStreak = 0
+            failStreakStartedAt = 0
+            return
+        }
+        lastHeadPosition = head
         failStreak++
-        if (failStreak == 1 || failStreak == 20 || failStreak == 60) {
+        if (failStreak == 1) failStreakStartedAt = android.os.SystemClock.elapsedRealtime()
+        val pendingBytes = pendingWrites.sumOf { it.size.toLong() }
+        val frozenFor = android.os.SystemClock.elapsedRealtime() - failStreakStartedAt
+        if (failStreak == 1 || failStreak == 20 || failStreak == AUDIO_DEADLOCK_FAILURES) {
             Log.w(
                 TAG,
-                "AudioTrack not draining: pending=${pendingBytes}B failStreak=$failStreak " +
-                    "playState=${audioTrack?.playState} pos=$presentationTimeUs",
+                "AC3 track not draining: pending=${pendingBytes}B failStreak=$failStreak " +
+                    "head=$head frozenFor=${frozenFor}ms playState=${track?.playState} " +
+                    "pos=$presentationTimeUs",
             )
         }
-        if (failStreak >= AUDIO_DEADLOCK_FAILURES) {
-            Log.e(TAG, "AC3 track appears dead - falling back to the PCM delegate sink")
+        if (failStreak >= AUDIO_DEADLOCK_FAILURES && frozenFor >= AUDIO_DEADLOCK_MIN_MS) {
+            Log.e(
+                TAG,
+                "AC3 track appears dead (head frozen for ${frozenFor}ms over " +
+                    "$failStreak failed drains) - falling back to the PCM delegate sink",
+            )
             fallbackToPcm()
         }
     }
@@ -314,6 +351,8 @@ class Ac3TranscodeSink(
         started = false
         transcoding = false
         failStreak = 0
+        lastHeadPosition = 0
+        failStreakStartedAt = 0
         try {
             if (encoderHandle != 0L) {
                 Ac3Encoder.unregisterActiveHandle(encoderHandle)
@@ -413,6 +452,8 @@ class Ac3TranscodeSink(
             pendingOffset = 0
             handledEndOfStream = false
             failStreak = 0
+        lastHeadPosition = 0
+        failStreakStartedAt = 0
             audioTrack?.let { track ->
                 if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
                     track.pause()
@@ -431,6 +472,8 @@ class Ac3TranscodeSink(
             pendingOffset = 0
             handledEndOfStream = false
             failStreak = 0
+        lastHeadPosition = 0
+        failStreakStartedAt = 0
             audioTrack?.let { track ->
                 if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
                     track.pause()
@@ -463,6 +506,8 @@ class Ac3TranscodeSink(
             if (tail != null && track != null) enqueueAc3Frames(track, tail)
         }
         failStreak = 0
+        lastHeadPosition = 0
+        failStreakStartedAt = 0
     }
 
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {

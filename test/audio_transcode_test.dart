@@ -220,6 +220,30 @@ void main() {
       expect(at, lessThan(yml.indexOf('flutter build apk --release')));
     });
 
+    // 2026-12-09 regression (contributor's Amlogic/Android-11 box, worked in
+    // PR #73, broke in the v0.5.9 release): the deadlock watchdog counted
+    // EVERY failed drain as a deadlock. drainPending returns false whenever
+    // the AC3 AudioTrack's buffer is momentarily full, which is normal start-up
+    // backpressure on any box where Media3's decoder fills ahead of the
+    // bitstream - so a HEALTHY track was force-downgraded to PCM mid-playback
+    // and the AVR stopped receiving AC3. Liveness must be proven, not assumed.
+    test('the AC3 deadlock watchdog proves liveness before falling back to PCM',
+        () {
+      final sink = read('android/app/src/main/kotlin/com/dreamplayer/app/Ac3TranscodeSink.kt');
+      // The AudioTrack's playback head is the liveness signal: a track that
+      // advances it is consuming audio even while its queue is full.
+      expect(sink, contains('playbackHeadPosition'));
+      // An advancing head resets the streak instead of counting toward it.
+      final start = sink.indexOf('private fun checkAudioDeadlock');
+      expect(start, greaterThan(0));
+      final body = sink.substring(start, start + 1800);
+      expect(body, contains('failStreak = 0'));
+      // A frozen head needs BOTH a streak AND a minimum elapsed time, so a
+      // slow HAL ramp (seconds) can never look like a deadlock.
+      expect(body, contains('elapsedRealtime'));
+      expect(body, contains('frozenFor'));
+    });
+
     test('settings exposes the toggle (Android only) in the Audio section', () {
       final s = read('lib/screens/settings_screen.dart');
       expect(s, contains("title: const Text('Transcode audio to AC3 (Dolby Digital)')"));
