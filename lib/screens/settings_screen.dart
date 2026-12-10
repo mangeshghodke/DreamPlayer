@@ -99,6 +99,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// IndexedStack keeps the screen alive across tab switches, which is the
   /// only lifetime this needs (it is not persisted across sessions).
   String _selectedCategoryLabel = 'General';
+
+  /// Focus targets for the TV two-pane layout. Focus is requested explicitly
+  /// rather than with `autofocus`: a ListView's own internal Focus node
+  /// attaches BEFORE its children's, so an autofocus row always loses the
+  /// race to the scrollable it sits in.
+  final GlobalKey _selectedDestinationKey = GlobalKey();
+
+  /// The right pane's first row, focused once a destination is selected.
+  final GlobalKey _paneFirstRowKey = GlobalKey();
+
+  /// Arms the one-time "selected category holds focus" request.
+  bool _railFocusArmed = false;
   bool _otherVideos = false;
   bool _cleared = false;
   bool _passthrough = false;
@@ -1459,6 +1471,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       orElse: () => destinations.first,
     );
 
+    // First build of the pane: put focus on the selected category so the
+    // first D-pad press does something useful (the player does the same with
+    // play/pause on reveal). The request is re-armed on every build until the
+    // node actually reports focus, because a rebuild can replace the row's
+    // Focus node and silently drop the earlier request.
+    if (!_railFocusArmed) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final node = _focusNodeUnder(_selectedDestinationKey);
+        if (node == null) return;
+        if (node.hasFocus) {
+          _railFocusArmed = true;
+        } else {
+          node.requestFocus();
+        }
+      });
+    }
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1472,7 +1502,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   leading: Icon(dest.icon),
                   title: Text(dest.label),
                   selected: dest.label == selected.label,
-                  autofocus: dest.label == selected.label,
+                  key: dest.label == selected.label
+                      ? _selectedDestinationKey
+                      : null,
                   onTap: () => _selectCategory(dest.label),
                 ),
             ],
@@ -1489,7 +1521,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             key: ValueKey(selected.label),
             padding: const EdgeInsets.only(bottom: 24),
             children: [
-              ...selected.rows(),
+              if (selected.rows().isNotEmpty)
+                KeyedSubtree(
+                  key: _paneFirstRowKey,
+                  child: selected.rows().first,
+                ),
+              if (selected.rows().length > 1) ...selected.rows().skip(1),
               _settingsFooter(),
             ],
           ),
@@ -1555,11 +1592,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Selects a rail destination and hands focus to the right pane, so the
   /// next D-pad press acts on the settings rather than staying on the rail.
+  /// The first [FocusNode] inside the widget identified by [key], or null.
+  ///
+  /// Needed because [Focus.of] only walks ANCESTORS, and the rows we want to
+  /// focus own their Focus node as a descendant (TvTile builds TvFocusWrap
+  /// below itself). [Focus.focusNode] is null unless the caller supplied one
+  /// - the node is owned by the widget's State - so [Focus.of] is resolved
+  /// from a context strictly BELOW the Focus's `_FocusInheritedScope` (the
+  /// scope's own element is not a valid dependent of itself).
+  FocusNode? _focusNodeUnder(GlobalKey key) {
+    final root = key.currentContext;
+    if (root == null) return null;
+    Element? focusElement;
+    void find(Element element) {
+      if (focusElement != null) return;
+      if (element.widget is Focus) {
+        focusElement = element;
+        return;
+      }
+      element.visitChildren(find);
+    }
+
+    find(root as Element);
+    final focus = focusElement;
+    if (focus == null) return null;
+    Element? inner;
+    void findInner(Element element, int depth) {
+      if (inner != null) return;
+      if (depth >= 2) {
+        inner = element;
+        return;
+      }
+      element.visitChildren((c) => findInner(c, depth + 1));
+    }
+
+    findInner(focus, 0);
+    if (inner == null) return null;
+    try {
+      return Focus.of(inner!);
+    } on StateError {
+      return null;
+    }
+  }
+
+  /// Selects a rail destination and hands focus to the right pane's first row,
+  /// so the next D-pad press acts on the settings rather than staying on the
+  /// rail.
   void _selectCategory(String label) {
     setState(() => _selectedCategoryLabel = label);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      FocusScope.of(context).nextFocus();
+      final node = _focusNodeUnder(_paneFirstRowKey);
+      if (node != null) {
+        node.requestFocus();
+      } else {
+        FocusScope.of(context).nextFocus();
+      }
     });
   }
 

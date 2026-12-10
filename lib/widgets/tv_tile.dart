@@ -23,7 +23,6 @@ class TvTile extends StatelessWidget {
     this.onTap,
     this.onLongPress,
     this.selected = false,
-    this.autofocus = false,
   });
 
   final Widget? leading;
@@ -33,11 +32,6 @@ class TvTile extends StatelessWidget {
   final bool? dense;
   final bool enabled;
   final VoidCallback? onTap;
-
-  /// Take focus when this tile is first built. Used by the TV Settings rail so
-  /// the selected category holds focus on entry and the first D-pad press
-  /// lands somewhere useful.
-  final bool autofocus;
 
   /// Long-press (touch) or a held select key (TV). Used for destructive
   /// secondary actions such as delete, which must never be the primary tap.
@@ -64,7 +58,6 @@ class TvTile extends StatelessWidget {
     return TvFocusWrap(
       onTap: enabled ? onTap : null,
       onLongPress: enabled ? onLongPress : null,
-      autofocus: autofocus,
       child: ListTile(
         leading: leading,
         title: title,
@@ -97,16 +90,11 @@ class TvFocusWrap extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.margin = const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-    this.autofocus = false,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-
-  /// Forwarded to the wrapping [Focus] so the caller can decide which tile
-  /// holds focus when a list first appears.
-  final bool autofocus;
 
   /// Inset around the focused child.
   ///
@@ -186,7 +174,6 @@ class TvFocusWrapState extends State<TvFocusWrap> {
   Widget build(BuildContext context) {
     return Focus(
       onKeyEvent: _handleKeyEvent,
-      autofocus: widget.autofocus,
       child: Builder(
         builder: (context) {
           final focused = Focus.of(context).hasFocus;

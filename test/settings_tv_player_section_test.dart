@@ -42,9 +42,12 @@ void main() {
   Future<void> openPlayerSection(WidgetTester tester) async {
     await tester.pumpAndSettle();
     final playerTile = find.text(l10n(tester, (l) => l.settingsPlayer));
+    // On TV the sections live in the left rail, so the "header" is a rail
+    // destination - tap it to select the category. On phone it is the
+    // accordion header - tap expands it. Both are the same label.
     await scrollTo(tester, playerTile);
     expect(playerTile, findsOneWidget);
-    await tester.tap(playerTile);
+    await tester.tap(playerTile, warnIfMissed: false);
     await tester.pumpAndSettle();
   }
 
