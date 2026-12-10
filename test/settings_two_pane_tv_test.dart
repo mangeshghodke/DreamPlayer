@@ -142,6 +142,32 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(ListView), findsWidgets);
   });
+
+  testWidgets('the touch-only keep-screen-on row is absent on TV',
+      (tester) async {
+    await pumpTv(tester);
+    await tapRail(tester, 'Player');
+    // A TV never sleeps the way a phone's display does, so the row is noise
+    // with a remote (user report 2026-12-10).
+    expect(find.text(l10n(tester, (l) => l.settingsKeepScreenOn)), findsNothing);
+  });
+
+  testWidgets('the attribution footer appears only under About',
+      (tester) async {
+    await pumpTv(tester);
+    const footer = 'Made with ❤️ by Mangesh Ghodke';
+
+    // About: present.
+    await tapRail(tester, 'About');
+    expect(find.text(footer), findsOneWidget);
+
+    // Every other category: absent (it repeated at the bottom of every pane).
+    for (final category in const ['Player', 'Help', 'Support', 'Subtitles']) {
+      await tapRail(tester, category);
+      expect(find.text(footer), findsNothing,
+          reason: 'the footer must not repeat under $category');
+    }
+  });
 }
 
 Future<void> scrollUntilVisible(

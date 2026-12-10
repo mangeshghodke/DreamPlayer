@@ -91,6 +91,7 @@ import '../utils/codec_info.dart';
 import '../utils/vc1_codec.dart';
 import '../utils/file_info_extractor.dart';
 import '../utils/tv_helper.dart';
+import '../widgets/tv_tile.dart';
 import '../utils/thermal_policy.dart';
 import '../services/thermal_monitor.dart';
 import '../widgets/airplay_button.dart';
@@ -7424,7 +7425,7 @@ if (mounted) setState(_applySwipeValue);
                       itemCount: rows.length,
                       itemBuilder: (context, i) {
                         final r = rows[i];
-                        return Padding(
+                        final card = Padding(
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                           child: Container(
                             width: double.infinity,
@@ -7459,6 +7460,16 @@ if (mounted) setState(_applySwipeValue);
                               ],
                             ),
                           ),
+                        );
+                        // The sheet is read-only, but a TV needs focus to
+                        // scroll it: without a focusable row the D-pad's
+                        // up/down never reach the ListView (keys fall through
+                        // to the player underneath). TvFocusWrap adds the
+                        // focus on TV only - the phone layout is unchanged.
+                        if (!isTvMode(context)) return card;
+                        return TvFocusWrap(
+                          margin: EdgeInsets.zero,
+                          child: card,
                         );
                       },
                     ),

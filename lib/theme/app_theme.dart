@@ -14,6 +14,17 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: const Color(0xFF0E0E11),
+      // Focus/hover wash for the plain Material rows (SwitchListTile,
+      // ListTile, ListTile-based sheets) that do NOT use TvFocusWrap. Without
+      // this they fall back to the Material default (white 12% on a dark
+      // scheme) - a bland grey that ignores the app's accent (user report
+      // 2026-12-10: "some of the submenus focus highlight color is simple
+      // bland color not app ui color"). TvFocusWrap uses the same primary tint
+      // at 30%, so the rail and the submenu rows now read as one highlight.
+      focusColor: colorScheme.primary.withValues(alpha: 0.3),
+      hoverColor: colorScheme.primary.withValues(alpha: 0.12),
+      highlightColor: colorScheme.primary.withValues(alpha: 0.10),
+      splashColor: Colors.transparent,
       appBarTheme: AppBarTheme(
         backgroundColor: const Color(0xFF0E0E11),
         surfaceTintColor: Colors.transparent,

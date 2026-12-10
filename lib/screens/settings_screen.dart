@@ -70,7 +70,32 @@ import 'credential_dialogs.dart';
 import 'paywall_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.onFocusBottomNav});
+
+  /// Focuses one of the app shell's bottom tabs, by index.
+  ///
+  /// Used by the TV escape sentinels: DOWN past the end of the left rail goes
+  /// to the Library tab, DOWN past the end of the right pane to the Settings
+  /// tab - the tab below the pane the user was in, so UP brings them back.
+  final void Function(int tabIndex)? onFocusBottomNav;
+
+  /// The node focused immediately before the current one, recorded by the
+  /// State's focus listener. Only the node is kept synchronously - the
+  /// ancestor question below is answered lazily, because walking the tree
+  /// during a focus notification is unsafe (elements deactivate mid-change).
+  static FocusNode? _focusBeforeLast;
+
+  /// Whether the node focused just before the current one was inside this
+  /// screen - lets the escape sentinels tell "the user walked DOWN this
+  /// column" from "the user came back UP from the app's bottom bar". The two
+  /// need opposite destinations.
+  static bool get cameFromInsideSettings {
+    final ctx = _focusBeforeLast?.context;
+    // A deactivated element (the pane rebuilt under focus) has no safe
+    // ancestors to walk - read it as "outside".
+    if (ctx == null || !ctx.mounted) return false;
+    return ctx.findAncestorWidgetOfExactType<SettingsScreen>() != null;
+  }
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -92,6 +117,130 @@ class _SettingsDestination {
   final List<Widget> Function() rows;
 }
 
+/// One option in a chooser dialog.
+class _OptionSpec<T> {
+  const _OptionSpec(this.value, this.label, [this.subtitle, this.dense = false]);
+
+  final T value;
+  final String label;
+  final String? subtitle;
+  final bool dense;
+}
+
+/// Radio-style option list that works with a D-pad: options select on
+/// ACTIVATION (tap / OK key), never on focus move.
+///
+/// A `RadioGroup` selects as the arrow keys move focus (its documented
+/// keyboard behavior), so on a TV every arrow press picked an option and the
+/// dialog closed the moment the user browsed past their current choice.
+/// On TV the rows are therefore [TvTile]s; on touch the original radio group
+/// stays, where a tap IS the selection.
+class _OptionChooser<T> extends StatelessWidget {
+  const _OptionChooser({
+    required this.groupValue,
+    required this.options,
+    required this.onChanged,
+    this.scroll = true,
+  });
+
+  final T groupValue;
+  final List<_OptionSpec<T>> options;
+  final ValueChanged<T> onChanged;
+
+  /// Wrap the list in its own scroll view. Off when the caller already
+  /// scrolls (the interpolation sheet nests two choosers in one scroll view,
+  /// and a nested scrollable has unbounded height inside it).
+  final bool scroll;
+
+  @override
+  Widget build(BuildContext context) {
+    late final Widget rows;
+    if (!isTvMode(context)) {
+      rows = RadioGroup<T>(
+        groupValue: groupValue,
+        onChanged: (v) {
+          if (v != null) onChanged(v);
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final o in options)
+              RadioListTile<T>(
+                value: o.value,
+                dense: o.dense,
+                title: Text(o.label),
+                subtitle: o.subtitle == null
+                    ? null
+                    : Text(o.subtitle!, style: const TextStyle(fontSize: 12)),
+              ),
+          ],
+        ),
+      );
+    } else {
+      rows = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final o in options)
+            TvTile(
+              leading: Icon(
+                groupValue == o.value
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+              ),
+              title: Text(o.label),
+              subtitle: o.subtitle == null ? null : Text(o.subtitle!),
+              dense: o.dense,
+              selected: groupValue == o.value,
+              onTap: () => onChanged(o.value),
+            ),
+        ],
+      );
+    }
+    if (!scroll) return rows;
+    return SingleChildScrollView(child: rows);
+  }
+}
+
+/// A zero-height focusable at the end of a TV settings pane.
+///
+/// DOWN past the last row lands here, and focus is handed to the app's bottom
+/// navigation - specifically [tabIndex], the tab below THIS pane - so the
+/// D-pad never wraps back to the other pane half-way up the screen, and UP
+/// from the bottom bar returns the user where they came from.
+class _SettingsExitSentinel extends StatelessWidget {
+  const _SettingsExitSentinel({
+    required this.onArriveFromInside,
+    required this.onArriveFromOutside,
+  });
+
+  /// The user walked DOWN this column and wants to leave the screen.
+  final VoidCallback onArriveFromInside;
+
+  /// The user came back UP from the app's bottom bar and wants in.
+  final VoidCallback onArriveFromOutside;
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      canRequestFocus: true,
+      onFocusChange: (hasFocus) {
+        if (!hasFocus) return;
+        // Decide after the frame settles: the tree can be unstable while a
+        // focus notification is being dispatched, and the decision walks it.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!context.mounted) return;
+          if (SettingsScreen.cameFromInsideSettings) {
+            onArriveFromInside();
+          } else {
+            onArriveFromOutside();
+          }
+        });
+      },
+      child: const SizedBox(height: 1),
+    );
+  }
+}
+
 class _SettingsScreenState extends State<SettingsScreen> {
   int _diskBytes = 0;
   int _imageCacheBytes = 0;
@@ -106,11 +255,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// race to the scrollable it sits in.
   final GlobalKey _selectedDestinationKey = GlobalKey();
 
-  /// The right pane's first row, focused once a destination is selected.
-  final GlobalKey _paneFirstRowKey = GlobalKey();
+  /// The last rail entry and the last right-pane row - where focus returns
+  /// when the user comes back UP from the app's bottom navigation bar.
+  final GlobalKey _railLastRowKey = GlobalKey();
+  final GlobalKey _paneLastRowKey = GlobalKey();
+
+  /// The right pane's rows, focused (at its first focusable row) once a
+  /// destination is selected.
+  final GlobalKey _paneRowsKey = GlobalKey();
 
   /// Arms the one-time "selected category holds focus" request.
   bool _railFocusArmed = false;
+
+  /// The node focused immediately before the current one (for
+  /// [_trackFocus]).
+  FocusNode? _lastFocusNode;
   bool _otherVideos = false;
   bool _cleared = false;
   bool _passthrough = false;
@@ -183,6 +342,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    // Track where focus moves so the escape sentinels can tell "the user
+    // walked DOWN this column" from "the user came back UP from the app's
+    // bottom bar" - the two need opposite destinations.
+    FocusManager.instance.addListener(_trackFocus);
     unawaited(HideSpoilersStore.instance.load());
     _refreshDiskSize();
     _loadPassthrough();
@@ -211,6 +374,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _loadAutoCheckUpdates();
     _loadIosUpscaleSupport();
     _loadMetadataCheck();
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_trackFocus);
+    super.dispose();
+  }
+
+  /// Remembers the node focused just before the current one - the sentinels
+  /// read it to decide where focus should go.
+  void _trackFocus() {
+    final now = FocusManager.instance.primaryFocus;
+    if (now == _lastFocusNode) return;
+    SettingsScreen._focusBeforeLast = _lastFocusNode;
+    _lastFocusNode = now;
   }
 
   Future<void> _loadMetadataCheck() async {
@@ -513,64 +691,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       l.settingsMpvInterpolationTarget,
                       style: Theme.of(ctx).textTheme.labelLarge,
                     ),
-                    RadioGroup<int>(
+                    _OptionChooser<int>(
                       groupValue: fps,
+                      scroll: false,
+                      options: [
+                        for (final choice
+                            in MpvInterpolationStore.targetFpsChoices)
+                          _OptionSpec<int>(
+                            choice,
+                            choice <= 0
+                                ? l.settingsMpvInterpolationOff
+                                : l.settingsMpvInterpolationFps(choice),
+                            null,
+                            true,
+                          ),
+                      ],
                       onChanged: (v) async {
-                        if (v == null) return;
                         fps = v;
                         await save();
                         setDialogState(() {});
                       },
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final choice
-                              in MpvInterpolationStore.targetFpsChoices)
-                            RadioListTile<int>(
-                              value: choice,
-                              dense: true,
-                              title: Text(
-                                choice <= 0
-                                    ? l.settingsMpvInterpolationOff
-                                    : l.settingsMpvInterpolationFps(choice),
-                              ),
-                            ),
-                        ],
-                      ),
                     ),
                     const Divider(height: 16),
                     Text(
                       l.settingsMpvInterpolationQuality,
                       style: Theme.of(ctx).textTheme.labelLarge,
                     ),
-                    RadioGroup<MpvInterpolationFilter>(
+                    _OptionChooser<MpvInterpolationFilter>(
                       groupValue: filter,
+                      scroll: false,
+                      options: [
+                        for (final choice in MpvInterpolationFilter.values)
+                          _OptionSpec<MpvInterpolationFilter>(
+                            choice,
+                            switch (choice) {
+                              MpvInterpolationFilter.oversample =>
+                                l.settingsMpvInterpolationQualitySharp,
+                              MpvInterpolationFilter.linear =>
+                                l.settingsMpvInterpolationQualityBalanced,
+                              MpvInterpolationFilter.bicubic =>
+                                l.settingsMpvInterpolationQualitySmooth,
+                            },
+                            null,
+                            true,
+                          ),
+                      ],
                       onChanged: (v) async {
-                        if (v == null) return;
                         filter = v;
                         await save();
                         setDialogState(() {});
                       },
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final choice in MpvInterpolationFilter.values)
-                            RadioListTile<MpvInterpolationFilter>(
-                              value: choice,
-                              dense: true,
-                              title: Text(
-                                switch (choice) {
-                                  MpvInterpolationFilter.oversample =>
-                                    l.settingsMpvInterpolationQualitySharp,
-                                  MpvInterpolationFilter.linear =>
-                                    l.settingsMpvInterpolationQualityBalanced,
-                                  MpvInterpolationFilter.bicubic =>
-                                    l.settingsMpvInterpolationQualitySmooth,
-                                },
-                              ),
-                            ),
-                        ],
-                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -605,19 +775,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: SizedBox(
           width: double.maxFinite,
           height: 360,
-          child: RadioGroup<String>(
+          child: _OptionChooser<String>(
             groupValue: current,
+            options: [
+              for (final l in subtitleLanguages)
+                _OptionSpec<String>(l.novaCode, l.displayName),
+            ],
             onChanged: (v) => Navigator.pop(ctx, v),
-            child: ListView.builder(
-              itemCount: subtitleLanguages.length,
-              itemBuilder: (_, i) {
-                final l = subtitleLanguages[i];
-                return RadioListTile<String>(
-                  value: l.novaCode,
-                  title: Text(l.displayName),
-                );
-              },
-            ),
           ),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context).commonCancel))],
@@ -642,19 +806,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: SizedBox(
           width: double.maxFinite,
           height: 360,
-          child: RadioGroup<int>(
+          child: _OptionChooser<int>(
             groupValue: _subEncoding,
+            options: [
+              for (final e in subtitleEncodings)
+                _OptionSpec<int>(e.codepage, e.displayName),
+            ],
             onChanged: (v) => Navigator.pop(ctx, v),
-            child: ListView.builder(
-              itemCount: subtitleEncodings.length,
-              itemBuilder: (_, i) {
-                final e = subtitleEncodings[i];
-                return RadioListTile<int>(
-                  value: e.codepage,
-                  title: Text(e.displayName),
-                );
-              },
-            ),
           ),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Cancel'))],
@@ -1473,19 +1631,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     // First build of the pane: put focus on the selected category so the
     // first D-pad press does something useful (the player does the same with
-    // play/pause on reveal). The request is re-armed on every build until the
-    // node actually reports focus, because a rebuild can replace the row's
-    // Focus node and silently drop the earlier request.
+    // play/pause on reveal). One-shot: a re-arming loop would keep stealing
+    // focus back to the rail on every rebuild, which fights
+    // `_selectCategory`'s hand-off to the right pane.
     if (!_railFocusArmed) {
+      _railFocusArmed = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        final node = _focusNodeUnder(_selectedDestinationKey);
-        if (node == null) return;
-        if (node.hasFocus) {
-          _railFocusArmed = true;
-        } else {
-          node.requestFocus();
-        }
+        _focusNodeUnder(_selectedDestinationKey)?.requestFocus();
       });
     }
 
@@ -1507,6 +1660,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       : null,
                   onTap: () => _selectCategory(dest.label),
                 ),
+              // End of the rail: DOWN here goes to the Library tab (the
+              // bottom tab nearest this column); UP back from it returns to
+              // the last rail entry.
+              _SettingsExitSentinel(
+                onArriveFromInside: () =>
+                    widget.onFocusBottomNav?.call(0),
+                onArriveFromOutside: () =>
+                    _focusNodeUnder(_railLastRowKey)?.requestFocus(),
+              ),
             ],
           ),
         ),
@@ -1517,19 +1679,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
         Expanded(
           // The key resets the scroll offset when the category changes, so a
           // long section never opens scrolled to where the last one ended.
-          child: ListView(
+          child: Focus(
+            // LEFT inside the settings must land on the category the user is
+            // reading, not on whichever rail row happens to sit at a similar
+            // height - the default directional traversal only knows geometry.
+            onKeyEvent: (node, event) {
+              if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+                return KeyEventResult.ignored;
+              }
+              if (event.logicalKey != LogicalKeyboardKey.arrowLeft) {
+                return KeyEventResult.ignored;
+              }
+              _focusNodeUnder(_selectedDestinationKey)?.requestFocus();
+              return KeyEventResult.handled;
+            },
+            child: KeyedSubtree(
+            // The whole pane, so focus can be handed to its FIRST FOCUSABLE
+            // row: several sections open with a plain header (Support,
+            // Appearance), which is not focusable and would leave the request
+            // to fall through to whichever row the traversal happens to pick.
+            key: _paneRowsKey,
+            child: ListView(
             key: ValueKey(selected.label),
             padding: const EdgeInsets.only(bottom: 24),
             children: [
+              // All rows but the last, then the last one keyed - the sentinel
+              // returns focus here when the user comes back UP from the
+              // bottom bar.
+              if (selected.rows().isNotEmpty)
+                ...selected.rows().take(selected.rows().length - 1),
               if (selected.rows().isNotEmpty)
                 KeyedSubtree(
-                  key: _paneFirstRowKey,
-                  child: selected.rows().first,
+                  key: _paneLastRowKey,
+                  child: selected.rows().last,
                 ),
-              if (selected.rows().length > 1) ...selected.rows().skip(1),
-              _settingsFooter(),
+              // Attribution footer - About only (user report 2026-12-10: it
+              // repeated at the bottom of every pane).
+              if (selected.label == 'About') _settingsFooter(),
+              // Sentinel at the very bottom: DOWN past the last row lands
+              // here, and focus is handed out of the screen (to the Settings
+              // tab) instead of wrapping back to the left rail.
+              _SettingsExitSentinel(
+                onArriveFromInside: () =>
+                    widget.onFocusBottomNav?.call(1),
+                onArriveFromOutside: () =>
+                    _focusNodeUnder(_paneLastRowKey)?.requestFocus(),
+              ),
             ],
           ),
+          ),
+        ),
         ),
       ],
     );
@@ -1642,7 +1841,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _selectedCategoryLabel = label);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final node = _focusNodeUnder(_paneFirstRowKey);
+      final node = _focusNodeUnder(_paneRowsKey);
       if (node != null) {
         node.requestFocus();
       } else {
@@ -1924,20 +2123,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       context: context,
                       builder: (ctx) => AlertDialog(
                         title: const Text('Skip intro / recap / credits'),
-                        content: RadioGroup<SkipMode>(
+                        content: _OptionChooser<SkipMode>(
                           groupValue: _skipMode,
+                          options: [
+                            for (final m in SkipMode.values)
+                              _OptionSpec<SkipMode>(
+                                m,
+                                _skipModeLabel(m),
+                                _skipModeDesc(m),
+                              ),
+                          ],
                           onChanged: (v) => Navigator.pop(ctx, v),
-                          child: _ScrollableRadioList(
-                            children: SkipMode.values
-                                .map((m) => RadioListTile<SkipMode>(
-                                      value: m,
-                                      title: Text(_skipModeLabel(m)),
-                                      subtitle: Text(_skipModeDesc(m),
-                                          style:
-                                              const TextStyle(fontSize: 12)),
-                                    ))
-                                .toList(),
-                          ),
                         ),
                       ),
                     );
@@ -1957,12 +2153,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         context: context,
                         builder: (ctx) => AlertDialog(
                           title: Text(AppLocalizations.of(context).settingsDefaultEngine),
-                          content: RadioGroup<DefaultEngine>(
+                          content: _OptionChooser<DefaultEngine>(
                             groupValue: _defaultEngine,
-                            onChanged: (v) => Navigator.pop(ctx, v),
-                            child: _ScrollableRadioList(
-                              children: DefaultEngine.values.map((e) {
-                                final subtitle = switch (e) {
+                            options: [
+                              for (final e in DefaultEngine.values)
+                                _OptionSpec<DefaultEngine>(e, e.label, switch (e) {
                                   DefaultEngine.auto =>
                                     AppLocalizations.of(context).settingsEngineAutoDesc,
                                   DefaultEngine.media3 =>
@@ -1971,15 +2166,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     AppLocalizations.of(context).settingsEngineMpvDesc,
                                   DefaultEngine.ask =>
                                     AppLocalizations.of(context).settingsEngineAskDesc,
-                                };
-                                return RadioListTile<DefaultEngine>(
-                                  value: e,
-                                  title: Text(e.label),
-                                  subtitle: Text(subtitle,
-                                      style: const TextStyle(fontSize: 12)),
-                                );
-                              }).toList(),
-                            ),
+                                }),
+                            ],
+                            onChanged: (v) => Navigator.pop(ctx, v),
                           ),
                           actions: [
                             TextButton(
@@ -2023,12 +2212,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         context: context,
                         builder: (ctx) => AlertDialog(
                           title: Text(AppLocalizations.of(context).settingsToneMapMode),
-                          content: RadioGroup<ToneMapMode>(
+                          content: _OptionChooser<ToneMapMode>(
                             groupValue: _toneMapMode,
-                            onChanged: (v) => Navigator.pop(ctx, v),
-                            child: _ScrollableRadioList(
-                              children: ToneMapMode.values.map((m) {
-                                final subtitle = switch (m) {
+                            options: [
+                              for (final m in ToneMapMode.values)
+                                _OptionSpec<ToneMapMode>(m, m.label, switch (m) {
                                   ToneMapMode.sdr =>
                                     AppLocalizations.of(context).settingsToneMapSdrDesc,
                                   ToneMapMode.native =>
@@ -2041,15 +2229,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     AppLocalizations.of(context).settingsToneMapHlgDesc,
                                   ToneMapMode.bt2020 =>
                                     AppLocalizations.of(context).settingsToneMapBt2020Desc,
-                                };
-                                return RadioListTile<ToneMapMode>(
-                                  value: m,
-                                  title: Text(m.label),
-                                  subtitle: Text(subtitle,
-                                      style: const TextStyle(fontSize: 12)),
-                                );
-                              }).toList(),
-                            ),
+                                }),
+                            ],
+                            onChanged: (v) => Navigator.pop(ctx, v),
                           ),
                           actions: [
                             TextButton(
@@ -2118,28 +2300,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         builder: (context) => SimpleDialog(
                           title: Text(AppLocalizations.of(context).playerVideoDecoder),
                           children: [
-                            RadioGroup<DecoderMode>(
+                            _OptionChooser<DecoderMode>(
                               groupValue: _decoderMode,
+                              options: [
+                                for (final m in DecoderMode.values)
+                                  if (m != DecoderMode.ffmpegVideo)
+                                    _OptionSpec<DecoderMode>(m, m.label, switch (m) {
+                                      DecoderMode.hw =>
+                                        AppLocalizations.of(context).settingsDecoderHw,
+                                      DecoderMode.sw =>
+                                        AppLocalizations.of(context).settingsDecoderSw,
+                                      _ =>
+                                        AppLocalizations.of(context).settingsDecoderAuto,
+                                    }),
+                              ],
                               onChanged: (v) => Navigator.of(context).pop(v),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  for (final m in DecoderMode.values)
-                                    if (m != DecoderMode.ffmpegVideo)
-                                    RadioListTile<DecoderMode>(
-                                      value: m,
-                                      title: Text(m.label),
-                                      subtitle: Text(switch (m) {
-                                        DecoderMode.hw =>
-                                          AppLocalizations.of(context).settingsDecoderHw,
-                                        DecoderMode.sw =>
-                                          AppLocalizations.of(context).settingsDecoderSw,
-                                        _ =>
-                                          AppLocalizations.of(context).settingsDecoderAuto,
-                                      }),
-                                    ),
-                                ],
-                              ),
                             ),
                           ],
                         ),
@@ -2223,6 +2398,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 // Added LAST in the Player section so the tiles above keep
                 // their positions (a layout test taps the engine row).
+                // Phone/tablet only: a TV never sleeps the way a phone's
+                // display does, so the row is noise with a remote.
+                if (!isTvMode(context))
                 SwitchListTile(
                   secondary: const Icon(Icons.stay_current_portrait),
                   title: Text(AppLocalizations.of(context).settingsKeepScreenOn),
@@ -3008,19 +3186,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   List<Widget> _ac3VolumeBody() =>
     [
-                        Ac3VolumeControls(
-                          config: _ac3Volume,
-                          transcodeAllFormats:
-                              _audioTranscodeAc3 && _audioTranscodeAllFormats,
-                          statusNote: _audioTranscodeAc3
-                              ? null
-                              : 'Enable "Transcode audio to AC3" above for these gains to take effect.',
-                          onChanged: (next) async {
-                            setState(() => _ac3Volume = next);
-                            await Ac3VolumeStore.save(next);
-                          },
-                        ),
-                      ];
+      // Left inset of the section's leading-icon column + its gap (56 dp), so
+      // the channel labels line up with the SwitchListTile titles around them
+      // - flush left they read as a different column (user report 2026-12-10).
+      Padding(
+        padding: const EdgeInsets.only(left: 56),
+        child: Ac3VolumeControls(
+          config: _ac3Volume,
+          transcodeAllFormats:
+              _audioTranscodeAc3 && _audioTranscodeAllFormats,
+          statusNote: _audioTranscodeAc3
+              ? null
+              : 'Enable "Transcode audio to AC3" above for these gains to take effect.',
+          onChanged: (next) async {
+            setState(() => _ac3Volume = next);
+            await Ac3VolumeStore.save(next);
+          },
+        ),
+      ),
+    ];
 
   List<Widget> _faqTiles() => [
                 if (defaultTargetPlatform == TargetPlatform.android)
@@ -3718,42 +3902,6 @@ class _FontPickerSheetState extends State<_FontPickerSheet> {
     );
   }
 }
-
-/// Scrollable body for an option dialog's radio list.
-///
-/// A plain `Column(mainAxisSize: MainAxisSize.min)` is unbounded inside an
-/// `AlertDialog`. Four `RadioListTile`s that each carry a title *and* a
-/// description are around 410 px, but a landscape phone only gives the dialog
-/// roughly 230 px -- so it overflowed the bottom (148 px on a 2400x1080
-/// viewport, and still 28 px in portrait, which is why this was easy to miss).
-///
-/// The height cap also stops the dialog stretching edge-to-edge on a tablet,
-/// while leaving short lists completely untouched.
-///
-/// Note this only applies to `AlertDialog`. The decoder chooser uses
-/// `SimpleDialog`, which already scrolls its own children.
-class _ScrollableRadioList extends StatelessWidget {
-  const _ScrollableRadioList({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    // Plain scroll view, deliberately WITHOUT a ConstrainedBox height cap.
-    // Capping the child instead makes the Column overflow its own constraint
-    // (a Column that wants 292 px inside a 180 px box still overflows) rather
-    // than growing and scrolling. The scroll view is already bounded by the
-    // AlertDialog's Flexible, so it just needs room to be taller than the
-    // viewport and scroll within it.
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: children,
-      ),
-    );
-  }
-}
-
 
 /// A single box divided into equal cells - one per metadata provider.
 ///

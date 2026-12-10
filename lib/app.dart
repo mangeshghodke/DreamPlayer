@@ -174,6 +174,19 @@ class RootShell extends StatefulWidget {
 class _RootShellState extends State<RootShell> {
   int _selectedIndex = 0;
 
+  /// Keys on the bottom tabs so the Settings screen can hand focus to one of
+  /// them: DOWN past the end of the left rail goes to Library, past the right
+  /// pane to Settings (user request 2026-12-10) - the tab below the pane the
+  /// user was in, so UP brings them back.
+  final List<GlobalKey> _bottomTabKeys = List.generate(2, (_) => GlobalKey());
+
+  /// Focuses one of the bottom tabs by index.
+  void _focusBottomTab(int index) {
+    final context = _bottomTabKeys[index].currentContext;
+    if (context == null) return;
+    Focus.of(context).requestFocus();
+  }
+
   /// When the root back press happened, for the double-back-to-exit pattern.
   DateTime? _lastBackPress;
 
@@ -233,7 +246,9 @@ class _RootShellState extends State<RootShell> {
             index: _selectedIndex,
             children: [
               HomeScreen(refreshTick: _homeRefreshTick),
-              const SettingsScreen(),
+              SettingsScreen(
+                onFocusBottomNav: _focusBottomTab,
+              ),
             ],
           ),
         ),
@@ -247,11 +262,13 @@ class _RootShellState extends State<RootShell> {
           },
           destinations: [
             NavigationDestination(
+              key: _bottomTabKeys[0],
               icon: const Icon(Icons.video_library_outlined),
               selectedIcon: const Icon(Icons.video_library),
               label: AppLocalizations.of(context).navLibrary,
             ),
             NavigationDestination(
+              key: _bottomTabKeys[1],
               icon: const Icon(Icons.settings_outlined),
               selectedIcon: const Icon(Icons.settings),
               label: AppLocalizations.of(context).navSettings,
