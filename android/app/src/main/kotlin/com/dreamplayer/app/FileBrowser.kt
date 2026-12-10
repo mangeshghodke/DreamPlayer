@@ -692,65 +692,17 @@ class FileBrowser(private val activity: MainActivity) {
     /// [android.media.MediaMetadataRetriever.embeddedPicture] returns null -
     /// some SoC extractors (MediaTek on Android TV boxes) report no picture
     /// for a valid `covr` atom, so the vinyl UI shows no art on one box but
-    /// does on another (Discord report 2026-11-30). Parses the `covr` atom
-    /// directly: scans the head and tail of the file for the ASCII "covr"
-    /// fourCC (moov often sits at the end of non-fast-start files), then reads
-    /// its `data` child payload. Local/temp files only.
-    private fun mp4CovrArt(filePath: String): ByteArray? {
-        val ext = filePath.substringAfterLast('.').lowercase()
-        if (ext != "mp4" && ext != "m4a" && ext != "m4b" && ext != "mov") return null
-        return try {
-            val f = java.io.File(filePath)
-            if (!f.exists()) return null
-            val len = f.length()
-            val head = ByteArray(minOf(len, 8L * 1024 * 1024).toInt())
-            val tail = ByteArray(minOf(len, 8L * 1024 * 1024).toInt())
-            java.io.RandomAccessFile(f, "r").use { raf ->
-                raf.readFully(head)
-                if (len > head.size) raf.seek(len - tail.size)
-                raf.readFully(tail)
-            }
-            parseCovr(head) ?: parseCovr(tail)
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun parseCovr(buf: ByteArray): ByteArray? {
-        val needle = "covr".toByteArray(Charsets.US_ASCII)
-        var i = indexOf(buf, needle)
-        while (i >= 4) {
-            // covr atom: [size(4)]['covr'][data atom: size(4) 'data' ver/flags(4) reserved(4) payload]
-            if (i + 16 <= buf.size &&
-                buf[i + 4].toInt() == 'd'.code && buf[i + 5].toInt() == 'a'.code &&
-                buf[i + 6].toInt() == 't'.code && buf[i + 7].toInt() == 'a'.code
-            ) {
-                val dataSize = readUInt32BE(buf, i + 4)
-                val payloadLen = dataSize - 16
-                if (payloadLen > 0 && i + 16 + payloadLen <= buf.size) {
-                    return buf.copyOfRange(i + 16, i + 16 + payloadLen)
-                }
-            }
-            i = indexOf(buf, needle, i + 1)
-        }
-        return null
-    }
-
-    private fun indexOf(haystack: ByteArray, needle: ByteArray, from: Int = 0): Int {
-        outer@ for (i in from..(haystack.size - needle.size)) {
-            for (j in needle.indices) {
-                if (haystack[i + j] != needle[j]) continue@outer
-            }
-            return i
-        }
-        return -1
-    }
-
-    private fun readUInt32BE(buf: ByteArray, at: Int): Int =
-        ((buf[at].toInt() and 0xFF) shl 24) or
-            ((buf[at + 1].toInt() and 0xFF) shl 16) or
-            ((buf[at + 2].toInt() and 0xFF) shl 8) or
-            (buf[at + 3].toInt() and 0xFF)
+    /// does on another (Discord report 2026-11-30); an Atmos (E-AC3) m4a the
+    /// platform MP4 extractor refuses fails the same way. Parses the `covr`
+    /// atom directly: scans the head and tail of the file for the ASCII
+    /// "covr" fourCC (moov often sits at the end of non-fast-start files),
+    /// then reads its `data` child payload. Local/temp files only.
+    ///
+    /// The parse lives in [Mp4CoverArt] so it is JVM-unit-testable against a
+    /// real atom layout (the previous inline version checked the atom's SIZE
+    /// field for the "data" fourCC and never matched - see
+    /// `Mp4CoverArtTest`).
+    private fun mp4CovrArt(filePath: String): ByteArray? = Mp4CoverArt.read(filePath)
 
     private fun openAllFilesAccessSettings() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return

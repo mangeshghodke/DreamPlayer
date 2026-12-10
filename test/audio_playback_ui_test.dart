@@ -471,4 +471,88 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('m4a embedded cover art - the covr fallback actually parses (2026-12-10)', () {
+    final player = File('lib/screens/player_screen.dart').readAsStringSync();
+    // User report: "some m4a files don't show album art" on the vinyl disc or
+    // the plain-art card, reproduced on internal storage AND over SMB. The
+    // second art source for an m4a whose MediaMetadataRetriever returns no
+    // embedded picture (Atmos E-AC3 m4a, MediaTek boxes, loopback-probed SMB)
+    // is a direct `covr` atom parse - and that parse had two offset bugs that
+    // made it dead code. The fixed parse lives in Mp4CoverArt.kt and is pinned
+    // byte-exact by the JVM test Mp4CoverArtTest (9 cases).
+    test('FileBrowser delegates to the pure parser instead of the broken inline one', () {
+      final kt = File('android/app/src/main/kotlin/com/dreamplayer/app/FileBrowser.kt')
+          .readAsStringSync();
+      expect(kt.contains('private fun mp4CovrArt(filePath: String): ByteArray? = Mp4CoverArt.read(filePath)'),
+          isTrue);
+      // The broken offsets must be gone: the "data" fourCC at i+4 and the
+      // payload copied from i+16.
+      expect(kt.contains("buf[i + 4].toInt() == 'd'.code"), isFalse);
+    });
+
+    test('the parser reads the data fourCC at i+8 and the payload at i+20', () {
+      final src = File('android/app/src/main/kotlin/com/dreamplayer/app/Mp4CoverArt.kt')
+          .readAsStringSync();
+      expect(src.contains('matches(buf, i + 8, DATA)'), isTrue);
+      expect(src.contains('buf.copyOfRange(i + 20, i + 20 + payloadLen)'), isTrue);
+      expect(src.contains('val payloadLen = dataSize - 16'), isTrue);
+      expect(src.contains('const val WINDOW_BYTES: Int = 8 * 1024 * 1024'), isTrue);
+    });
+
+    test('the JVM test pins the real ffmpeg atom layout', () {
+      final t = File('android/app/src/test/kotlin/com/dreamplayer/app/Mp4CoverArtTest.kt')
+          .readAsStringSync();
+      expect(t.contains('writeU32(dataAtom, 8, dataType)'), isTrue);
+      expect(t.contains('cover.copyInto(dataAtom, 16)'), isTrue);
+      // At least 8 cases: payload, jpeg, false positive, no atom, whole file,
+      // tail window, non-mp4, missing file.
+      expect(t.split('@Test').length - 1, greaterThanOrEqualTo(8));
+    });
+
+    test('the disc and the plain-art card share the same art source', () {
+      // Both the disc and the plain cover card render `_audioArt`; the blurred
+      // backdrop is the only place that shows a full-screen copy.
+      expect(player.contains('artBytes: _audioArt'), isTrue);
+      expect(player.contains("Image.memory(_audioArt!, fit: BoxFit.cover)"), isTrue);
+    });
+  });
+
+  group('exit is clean - no late art flash, no heavy blur (2026-12-10)', () {
+    final player = File('lib/screens/player_screen.dart').readAsStringSync();
+
+    test('the cover-art fetch is warmed at OPEN, before the engine starts', () {
+      // The art used to start only after the mpv path resolved subtitles,
+      // resume and the saved audio track, so on a network source it landed a
+      // second or more after the disc painted.
+      expect(player.contains('unawaited(ThumbnailStore.artFor(widget.video));'), isTrue);
+    });
+
+    test('a late art arrival is dropped while the route is popping', () {
+      // `_leaving` is set by the PopScope handler before the pop and gates the
+      // setState, so a fetch that resolves mid-transition cannot flash the
+      // blurred backdrop over the sliding route.
+      expect(player.contains('if (mounted && !_leaving) {'), isTrue);
+      expect(player.contains('bool _leaving = false;'), isTrue);
+    });
+
+    test('the blurred backdrop is dropped while closing', () {
+      expect(player.contains('if (_audioArt != null && !_leaving) ...['), isTrue);
+    });
+
+    test('the PopScope handler arms the latch before it saves/pops', () {
+      final at = player.indexOf('onPopInvokedWithResult:');
+      expect(at, greaterThan(-1));
+      final handler = player.substring(at, at + 700);
+      expect(handler, contains('_leaving = true'));
+    });
+
+    test('the latch is re-armed per open so the next file still blurs', () {
+      // _openCurrent resets it, and the mpv path that never runs _openCurrent
+      // resets it too.
+      expect(player.contains('// A new file also re-arms the closing latch set by the exit path.'), isTrue);
+      final mpv = player.indexOf('_audioExtrasLoaded = false;\n      _leaving = false;');
+      expect(mpv, greaterThan(-1));
+    });
+  });
 }

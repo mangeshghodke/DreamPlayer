@@ -570,6 +570,13 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// Embedded cover art for the vinyl disc (audio-only playback).
   Uint8List? _audioArt;
 
+  /// True once the player is being closed (back pressed, route popping). The
+  /// audio overlay stops taking late artwork while the exit transition runs:
+  /// a cover-art fetch that lands mid-transition used to flash the blurred
+  /// album-art backdrop over the sliding route and made the exit read as
+  /// "not smooth" (user report 2026-12-10).
+  bool _leaving = false;
+
   /// One-shot format probe of an audio-only file (sample rate / bit depth /
   /// bitrate shown under the disc). Null until the probe lands.
   MediaProbeResult? _audioProbe;
@@ -979,6 +986,18 @@ class _PlayerScreenState extends State<PlayerScreen>
     _audioSeeded = isAudioFile(seedName);
     _videoSeeded = isVideoFile(seedName);
     _hasVideoTrack = !_audioSeeded;
+    if (_audioSeeded) {
+      // Warm the embedded-art read NOW, before the engine starts. The audio
+      // extras (art / tag probe / siblings) used to start only after the mpv
+      // path had resolved external subtitles, the resume position and the
+      // saved audio track - several async hops - so on a network source the
+      // cover art landed a second or more after the disc painted, and leaving
+      // the player before it arrived flashed the blurred art during the exit
+      // transition (user report 2026-12-10). `artFor` dedupes through its
+      // in-flight map, so `_loadAudioExtras` later joins this same fetch
+      // instead of starting a second one.
+      unawaited(ThumbnailStore.artFor(widget.video));
+    }
     if (!_inTests) {
       _init();
       // Picture profiles are shared by the MPV and Media3 panels.
@@ -1240,7 +1259,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     // the metadata line under it. Best-effort: a failed probe just leaves
     // the line out.
     unawaited(ThumbnailStore.artFor(_current).then((a) {
-      if (mounted) {
+      if (mounted && !_leaving) {
         setState(() => _audioArt = a);
         // The embedded art also feeds the notification / lock screen.
         _pushNowPlayingMetadata();
@@ -1309,6 +1328,8 @@ class _PlayerScreenState extends State<PlayerScreen>
     _videoSeeded = isVideoFile(name);
     _hasVideoTrack = !_audioSeeded;
     _audioArt = null;
+    // A new file also re-arms the closing latch set by the exit path.
+    _leaving = false;
     _audioProbe = null;
     _nowPlayingPending = false;
     _lyrics = const [];
@@ -1958,6 +1979,7 @@ Future<void> _offerVc1Mpv() async {
       // 2026-11-29: audio moved to mpv and art/lyrics vanished because the
       // extras were only loaded in _openCurrent.
       _audioExtrasLoaded = false;
+      _leaving = false;
       if (!_hasVideoTrack) _loadAudioExtras();
       await _startMpvFallback(automatic: false);
     } catch (e) {
@@ -10774,8 +10796,10 @@ if (mounted) setState(_applySwipeValue);
                     // art behind everything - lyrics on OR off (user request
                     // 2026-11-29: "blur like when lyrics are shown and not
                     // shown, it will look colorful") - buttons, lyrics and
-                    // disc all render on top of it.
-                    if (_audioArt != null) ...[
+                    // disc all render on top of it. Dropped while the player
+                    // is closing so the exit transition composites a plain
+                    // surface instead of a full-screen blur.
+                    if (_audioArt != null && !_leaving) ...[
                       Image.memory(_audioArt!, fit: BoxFit.cover),
                       BackdropFilter(
                         filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
@@ -10910,6 +10934,14 @@ if (mounted) setState(_applySwipeValue);
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
+        // The route is on its way out: drop the audio overlay's blurred art
+        // backdrop NOW so the exit transition composites a plain surface. A
+        // late cover-art arrival mid-transition used to flash the blurred
+        // album art over the sliding route (user report 2026-12-10).
+        if (_isAudioOnly && !_leaving) {
+          _leaving = true;
+          if (mounted) setState(() {});
+        }
         final key = _resumeKey;
         if (key.isNotEmpty && _position > Duration.zero) {
           final engine = _mpvActive ? 'mpv' : 'media3';

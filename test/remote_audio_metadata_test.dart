@@ -261,7 +261,9 @@ void main() {
       expect(player.contains('child: Center(child: art)'), isTrue);
       expect(player.contains('final Widget art = showPlainArt'), isTrue);
       // blurred art backdrop in audio mode whether lyrics are on or off
-      expect(player.contains('if (_audioArt != null) ...['), isTrue);
+      // (dropped while the player is closing - see the exit-latch tests in
+      // test/audio_playback_ui_test.dart)
+      expect(player.contains('if (_audioArt != null && !_leaving) ...['), isTrue);
       // bigger disc shifted up in portrait + marquee title
       expect(player.contains('* 0.56'), isTrue);
       expect(player.contains('Alignment(0, -0.12)'), isTrue);
