@@ -81,7 +81,10 @@ void main() {
       expect(settings, contains('Mouse pointer (remote D-pad)'));
       expect(settings, contains('await MousePointerStore.instance.setEnabled(value);'));
       expect(settings, contains('TvPointerController.instance.setEnabled(value);'));
-      expect(settings, contains('if (isTv)\n                  SwitchListTile'));
+      // The row is TV-gated inline (the section builders no longer see
+      // build()'s local `isTv` since the two-pane extraction).
+      expect(settings,
+          contains('if (isTvMode(context))\n                  SwitchListTile'));
     });
 
     test('player hides the pointer with the auto-hiding controls', () {

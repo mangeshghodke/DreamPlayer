@@ -253,5 +253,6 @@ will play.
 - Dolby Vision + HDR10 passthrough to the TV panel
 - Audio passthrough for Atmos/DTS:X over HDMI
 - **Settings → Player is available on the stick** - engine picker, video decoder, auto-play next, Picture-in-picture and the on-screen badges are all reachable with the remote. Only the touch-only *Swipe gestures* row is hidden on TV
+- **Settings is two-pane on TV** (Kodi-style): all categories in a left rail, the selected one's settings on the right - one D-pad press per setting instead of expand-and-scroll. Phones/tablets keep the accordion
 - **AC-3 transcode for older receivers** - Settings → Audio → *Transcode audio to AC3* re-encodes anything that is not already Dolby Digital (E-AC3, DTS/DTS-HD, TrueHD, ...) to AC-3 over HDMI, with live volume and per-channel trim controls; TrueHD/MLP tracks also decode natively in the app
 - Tested on Amazon Fire TV Stick 4K (Fire OS 7.1)
