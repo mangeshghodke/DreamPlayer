@@ -46,7 +46,7 @@ void main() {
     expect(forward10, lessThan(next));
   });
 
-  test('the back-10 button takes the default focus when chapters are loaded',
+  test('the revealed controls always land on the centre play/pause',
       () {
     final source = File('lib/screens/player_screen.dart').readAsStringSync();
 
@@ -54,22 +54,23 @@ void main() {
     expect(source, contains('final FocusNode _seekBackFocusNode = FocusNode();'));
     expect(source, contains('_seekBackFocusNode.dispose();'));
 
-    // _showControls targets it for chaptered files, play/pause otherwise.
+    // _showControls targets play/pause - the user reversed the 2026-12-03
+    // "focus the back-10 button for chaptered files" decision on 2026-12-10
+    // (HD reports: focus should sit on play/pause when the controls appear).
     expect(source, contains('_transportDefaultFocusNode.requestFocus();'));
     expect(
       source.contains(
         '(_isTv && _chapters.length > 1) ? _seekBackFocusNode : _playPauseFocusNode',
       ),
-      isTrue,
+      isFalse,
     );
 
-    // The back-10 button owns the node and the chapter-conditional autofocus;
-    // play/pause keeps autofocus only when there are no chapters.
+    // The seek-back node is no longer autofocused; play/pause always is.
     final start = source.indexOf('// Chapter jump, beside play/pause');
     final end = source.indexOf('if (_chapterToast != null)');
     final cluster = source.substring(start, end);
     expect(cluster, contains('focusNode: _seekBackFocusNode'));
-    expect(cluster, contains('autofocus: _chapters.length > 1,'));
-    expect(cluster, contains('autofocus: _chapters.length <= 1,'));
+    expect(cluster.contains('autofocus: _chapters.length > 1,'), isFalse);
+    expect(cluster.contains('autofocus: _chapters.length <= 1,'), isFalse);
   });
 }

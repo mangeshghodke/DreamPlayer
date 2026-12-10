@@ -97,6 +97,15 @@ class ExoPlayerView(
         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
         setShutterBackgroundColor(android.graphics.Color.BLACK)
         setKeepContentOnPlayerReset(true)
+        // Hybrid composition inserts this view into the Android view tree, so
+        // Android-side focus steals the remote from Flutter's focus system: the
+        // player's D-pad navigation stops working entirely on video (audio-only
+        // playback still worked, which is what made this hard to see - user
+        // report 2026-12-10). Block focus on the whole subtree: a surface has
+        // nothing to focus, and the player's controls are Flutter widgets.
+        descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        isFocusable = false
+        isFocusableInTouchMode = false
     }
 
     /// True when [playerView] was created with a TextureView sink because the

@@ -6048,13 +6048,17 @@ Future<void> _offerVc1Mpv() async {
     }
   }
 
-  /// Which transport button gets focus when the controls are revealed. When
-  /// the file has chapters (the next/previous cluster is beside play/pause)
-  /// this is the 10-second-back button, so "back 10 s" is one D-pad press
-  /// away on a movie someone is skipping through an opening with; otherwise
-  /// play/pause.
-  FocusNode get _transportDefaultFocusNode =>
-      (_isTv && _chapters.length > 1) ? _seekBackFocusNode : _playPauseFocusNode;
+  /// Which transport button gets focus when the controls are revealed.
+  ///
+  /// Always the centre play/pause (user report 2026-12-10: with chapters it
+  /// landed on the previous-chapter button and without them on the 10-second
+  /// back button, and neither is where the eye goes when the controls appear).
+  /// The skip buttons remain one D-pad press away either way.
+  FocusNode get _transportDefaultFocusNode {
+    // Chapters can arrive after the controls are already visible, so keep the
+    // node the same request uses rather than re-deriving it per reveal.
+    return _playPauseFocusNode;
+  }
 
   void _restartHideTimer() {
     _hideTimer?.cancel();
@@ -9618,12 +9622,14 @@ if (mounted) setState(_applySwipeValue);
   /// painted a disc for a frame. Removing the whole widget from the touch path
   /// is the only way to make it impossible rather than merely unlikely.
   Widget _chapterButton({
+    Key? key,
     required Icon icon,
     required VoidCallback onPressed,
   }) {
     final enabled = _backendReady && !_inPip;
     if (_isTv) {
       return _TvControlButton(
+        key: key,
         onPressed: enabled ? onPressed : null,
         iconSize: 40,
         icon: icon,
@@ -9632,6 +9638,7 @@ if (mounted) setState(_applySwipeValue);
       );
     }
     return GestureDetector(
+      key: key,
       behavior: HitTestBehavior.opaque,
       onTap: enabled ? onPressed : null,
       child: Padding(
@@ -11058,7 +11065,15 @@ if (mounted) setState(_applySwipeValue);
             // other child (videoLayer, gestures, controls) so nothing below
             // this route is ever visible.
             const Positioned.fill(child: ColoredBox(color: Colors.black)),
-            Positioned.fill(child: videoLayer),
+            // The platform view (ExoPlayer's PlayerView / mpv's SurfaceView) is wrapped
+            // by PlatformViewLink in its own Focus node for framework<->native
+            // focus sync. Focusable, it is the FIRST focusable widget in this
+            // Stack, so it takes the remote the moment the player opens: every
+            // D-pad press then dies on that node and no control responds
+            // (user report 2026-12-10: video focus unusable, audio fine
+            // because no video surface is mounted for it). A surface has
+            // nothing to focus - exclude the whole subtree.
+            Positioned.fill(child: ExcludeFocus(child: videoLayer)),
             // Full-screen tap + swipe catcher on top of the (Android platform)
             // video layer. Hybrid-composition platform views can swallow
             // touches, so catching gestures one layer up guarantees they always
@@ -11517,6 +11532,7 @@ if (mounted) setState(_applySwipeValue);
                         Row(
                           children: [
                             _TvControlButton(
+                              key: const ValueKey('top_bar_back'),
                               onPressed: () => Navigator.of(context).pop(),
                               icon: const Icon(Icons.arrow_back),
                               color: Colors.white,
@@ -11583,6 +11599,7 @@ if (mounted) setState(_applySwipeValue);
                               ],
                               const SizedBox(width: 4),
                              _TvControlButton(
+                                 key: const ValueKey('top_bar_info'),
                                  onPressed: _openVideoInfoSheet,
                                  icon: const Icon(Icons.info_outline),
                                  color: Colors.white,
@@ -11591,6 +11608,7 @@ if (mounted) setState(_applySwipeValue);
                              if (_isAudioOnly && !_inPip) ...[
                                SizedBox(width: 4),
                                _TvControlButton(
+                                 key: const ValueKey('top_bar_art_style'),
                                  onPressed: _toggleAudioArtStyle,
                                  icon: Icon(_audioPlainArt
                                      ? Icons.album
@@ -11606,6 +11624,7 @@ if (mounted) setState(_applySwipeValue);
                                if (_hasLyrics) ...[
                                  SizedBox(width: 4),
                                  _TvControlButton(
+                                   key: const ValueKey('top_bar_lyrics'),
                                    onPressed: _toggleLyricsView,
                                    icon: Icon(Icons.lyrics),
                                    color: _showLyrics
@@ -11620,6 +11639,7 @@ if (mounted) setState(_applySwipeValue);
                              if ((_mpvReady || _exo != null) && !_isAudioOnly) ...[
                                SizedBox(width: 4),
                                _TvControlButton(
+                                 key: const ValueKey('top_bar_tune'),
                                  onPressed: _touchLocked
                                      ? null
                                      : (_mpvActive || _mpvReady)
@@ -11700,6 +11720,7 @@ if (mounted) setState(_applySwipeValue);
                       // the chrome down below.
                       if (_chapters.length > 1) ...[
                         _chapterButton(
+                          key: const ValueKey('transport_prev_chapter'),
                           icon: const Icon(Icons.skip_previous),
                           onPressed: _gotoPreviousChapter,
                         ),
@@ -11709,14 +11730,11 @@ if (mounted) setState(_applySwipeValue);
                       // gesture); phones use the double-tap-to-seek gesture.
                       if (_isTv) ...[
                         _TvControlButton(
+                          key: const ValueKey('transport_seek_back'),
                           focusNode: _seekBackFocusNode,
-                          // Default focus lives here when chapters are loaded
-                          // (see _transportDefaultFocusNode). The flip happens
-                          // both when the file already has chapters at open and
-                          // when they arrive mid-playback: the chapter buttons
-                          // being prepended to this row rebuilds the children,
-                          // and Focus re-requests on an autofocus false->true.
-                          autofocus: _chapters.length > 1,
+                          // Never autofocus: the reveal belongs to play/pause
+                          // (user report 2026-12-10). The node stays for the
+                          // info sheet / tests to target if ever needed.
                           onPressed: !_backendReady
                               ? null
                               : () => _seekBy(const Duration(seconds: -10)),
@@ -11728,10 +11746,11 @@ if (mounted) setState(_applySwipeValue);
                         SizedBox(width: 8),
                       ],
                       _TvControlButton(
+                        key: const ValueKey('transport_play_pause'),
                         focusNode: _playPauseFocusNode,
                         onPressed: !_backendReady ? null : _togglePlayPause,
                         iconSize: 72,
-                        autofocus: _chapters.length <= 1,
+                        autofocus: true,
                         alwaysShowHighlight: !_isTv,
                         icon: Icon(
                           _completed
@@ -11746,6 +11765,7 @@ if (mounted) setState(_applySwipeValue);
                       if (_isTv) ...[
                         SizedBox(width: 8),
                         _TvControlButton(
+                          key: const ValueKey('transport_seek_forward'),
                           onPressed: !_backendReady
                               ? null
                               : () => _seekBy(const Duration(seconds: 10)),
@@ -11758,6 +11778,7 @@ if (mounted) setState(_applySwipeValue);
                       if (_chapters.length > 1) ...[
                         SizedBox(width: 8),
                         _chapterButton(
+                          key: const ValueKey('transport_next_chapter'),
                           icon: const Icon(Icons.skip_next),
                           onPressed: _gotoNextChapter,
                         ),
@@ -11880,12 +11901,14 @@ if (mounted) setState(_applySwipeValue);
                                     MainAxisAlignment.spaceBetween,
                                 children: [
                                   _TvControlButton(
+                                    key: const ValueKey('bottom_bar_audio'),
                                     onPressed: _openAudioTrackSheet,
                                     icon: const Icon(Icons.graphic_eq),
                                     color: Colors.white,
                                     onFocusChange: (_) => _showControls(),
                                   ),
                                   _TvControlButton(
+                                    key: const ValueKey('bottom_bar_subs'),
                                     onPressed: _openSubtitleSheet,
                                     icon: Icon(
                                       (_mpvReady
@@ -13120,6 +13143,7 @@ Widget _tvListTile({
 
 class _TvControlButton extends StatefulWidget {
   const _TvControlButton({
+    super.key,
     required this.icon,
     required this.onPressed,
     this.focusNode,

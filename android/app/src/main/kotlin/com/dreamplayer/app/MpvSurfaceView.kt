@@ -87,6 +87,14 @@ class MpvSurfaceView(
     private val mainHandler = Handler(Looper.getMainLooper())
 
     init {
+        // Hybrid composition puts this pair into the Android view tree, where
+        // Android-side focus can steal the remote from Flutter's focus system
+        // (Media3 parity, see ExoPlayerView). A surface has nothing to focus.
+        surfaceView.isFocusable = false
+        surfaceView.isFocusableInTouchMode = false
+        frameLayout.descendantFocusability =
+            android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        frameLayout.isFocusable = false
         // Shutter until surfaceCreated proves video can punch through.
         frameLayout.setBackgroundColor(android.graphics.Color.BLACK)
         frameLayout.addView(
