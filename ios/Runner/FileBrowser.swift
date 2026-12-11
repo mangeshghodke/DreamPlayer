@@ -167,7 +167,7 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
             let path = args?["path"] as? String
             let uri = args?["uri"] as? String
             let newName = args?["newName"] as? String ?? ""
-            if let err = fileNameError(newName) {
+            if let err = Self.fileNameError(newName) {
                 result(FlutterError(code: "bad_args", message: "Invalid name: \(err)", details: nil))
                 break
             }
@@ -207,7 +207,7 @@ final class FileBrowser: NSObject, FlutterStreamHandler {
             let parentPath = args?["parentPath"] as? String
             let parentUri = args?["parentUri"] as? String
             let name = args?["name"] as? String ?? ""
-            if let err = fileNameError(name) {
+            if let err = Self.fileNameError(name) {
                 result(FlutterError(code: "bad_args", message: "Invalid name: \(err)", details: nil))
                 break
             }

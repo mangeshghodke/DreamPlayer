@@ -1163,7 +1163,7 @@ final class AvPlayerView: NSObject, FlutterPlatformView, FlutterStreamHandler {
                         var ok = false
                         do {
                             try await PHPhotoLibrary.shared().performChanges {
-                                _ = PHAssetCreationRequest.creationRequest(forAsset: image)
+                                _ = PHAssetCreationRequest.forAsset(image)
                             }
                             ok = true
                         } catch {}
