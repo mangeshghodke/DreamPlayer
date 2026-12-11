@@ -36,6 +36,12 @@ true of the intended build but not of the one that was reviewed. Verify with
 
 ---
 
+## 0.6.0 (build 1)
+
+Fixed:
+• Settings categories no longer collapse (and unrelated ones no longer pop open) when the subscription rows appear or disappear - expanding a category and switching the free-user simulation used to close the category you were reading and open another one.
+• The 7-day free trial restarts with a full week when the "simulate trial expired" debug switch is switched off again, and the remaining time now counts from the full week instead of showing an hour less than what is actually left.
+
 ## 0.5.9 (build 5)
 
 Fixed:

@@ -31,9 +31,40 @@ A video player app supporting:
 - **Next version is 0.6.0 (user decision 2026-12-04)**: the issue #75 skip-segment
   work (offline pill for any episode, no more false negatives, the api.introdb.app
   source) lives in `## 0.6.0` in CHANGELOG.md, NOT in the already-published
-  0.5.9. `pubspec.yaml` is `0.6.0+17` and the hand-pinned Android `versionCode`
-  is 55 (must stay above v0.5.9's 54). A release is not tagged yet - the work
-  sits on `main` for on-device verification first.
+  0.5.9. `pubspec.yaml` is `0.6.0+1` (TestFlight build 1, 2026-12-11) and the
+  hand-pinned Android `versionCode` is 55 (must stay above v0.5.9's 54). A
+  release is not tagged yet - the work sits on `main` for on-device
+  verification first.
+- **Settings accordion state shifted when the paywall rows appeared - a
+  missing-keys bug (user report 2026-12-11: in portrait, expanding General and
+  toggling "simulate free user" inside it RETRACTED General, and toggling again
+  DROPPED Player open)**. The settings `ListView` rebuilds on every frame
+  (`build` schedules `_refreshDiskSize` through `addPostFrameCallback`, and that
+  `setState`s), and its top-level children had NO keys while two of them were
+  conditional on `effectivePaywallEnabled` - the Premium block (2 widgets,
+  inserted at the top) and Restore Purchases (2 widgets, at the bottom). Flutter
+  reconciles unkeyed children by index, so each `ExpansionTile`'s State object
+  slid one section over: General rendered with Player's collapsed state and, on
+  the way back, Player with General's expanded one. Every top-level child
+  (including the rows inside `_sectionPremium` / `_sectionSupport` /
+  `_sectionRestore` / `_sectionHelp`, the FAQ `Theme` wrapper and the footer)
+  now carries a stable `ValueKey`, which is the same fix shape as the TV player
+  control keys one section above. **Same report, second defect: the debug
+  "simulate trial expired" toggle left OFF restored the OLD trial start time;
+  it now restarts a fresh 7-day trial from now (`setDebugTrialExpired(false)`
+  resets `_trialStartedAtMs`), and the subtitle rounds the countdown UP
+  (`_hoursLeft`) because `Duration.inHours` shows a FRESH 168h trial as
+  "167h left" - the truncation made the reset look like it did nothing.**
+  Pinned by two widget cases in `test/settings_two_pane_tablet_test.dart` (the
+  paywall toggle both ways round; the reset reading 168h) plus the store test
+  "toggling trial expired off resets the countdown" in
+  `test/entitlements_test.dart`. On-device verification of the portrait flow was
+  interrupted by the permission dialog when the TestFlight build was asked for.
+- **TestFlight 0.6.0+1 dispatched (2026-12-11, ios.yml run 48823374053)** -
+  commit `cc3c7ea`, requested with `upload_testflight=true` (the signed path
+  hardcodes `PAYWALL_ENABLED=true`, per the "paywall is ON in every signed
+  build" note below). The build number went BACK to 1 deliberately (was +17):
+  the version string changed to 0.6.0, so 1 is a free number for that version.
 - **TestFlight build 14 (0.5.8+14) live (2026-11-21, CI run 44881119856, "UPLOAD SUCCEEDED")**, then build 15 (0.5.8+15, run 45117713882) adds audio file playback. Carries Phase 2 #9 extras + #10 hide spoilers, with Chromecast REMOVED (user decision 2026-11-21, commit 8de0399 deleted all Cast code/Podfile/pbxproj/CI-pod-step). Build 13 (0.5.8+13, run 44577626648) was the last build with Cast.
 - **Competitor-gap Phase 2 - #9 extras DONE (2026-11-19)**: TMDB "Behind the
   Scenes"/"Featurette"/"Clip"/"Bloopers" videos render in an Extras card on
