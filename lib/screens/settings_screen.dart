@@ -107,6 +107,7 @@ class _SettingsDestination {
     required this.label,
     required this.icon,
     required this.rows,
+    this.entitlementBadge = false,
   });
 
   final String label;
@@ -115,6 +116,14 @@ class _SettingsDestination {
   /// The section's rows - the same builder the accordion passes to
   /// `ExpansionTile(children:)`.
   final List<Widget> Function() rows;
+
+  /// True for the Premium row: its rail entry then carries the subscription
+  /// state itself (a green "Active" / trial pill), because in the two-pane the
+  /// section's own "Active" label is only visible while Premium is SELECTED -
+  /// on the accordion it sits permanently at the top of the list, so the wide
+  /// layout would otherwise lose the at-a-glance status (user request
+  /// 2026-12-11).
+  final bool entitlementBadge;
 }
 
 /// One option in a chooser dialog.
@@ -198,6 +207,50 @@ class _OptionChooser<T> extends StatelessWidget {
     }
     if (!scroll) return rows;
     return SingleChildScrollView(child: rows);
+  }
+}
+
+/// The subscription state on the Premium rail row.
+///
+/// The Premium section's own "Active" label only shows while Premium is the
+/// selected destination, so without this the wide two-pane layout loses the
+/// at-a-glance status the accordion keeps at the top of the list. Same three
+/// states the section's tile shows, same wording, driven by the same
+/// [Entitlements] listener - so the rail cannot drift from the pane.
+class _EntitlementBadge extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Entitlements.instance,
+      builder: (context, _) {
+        final e = Entitlements.instance;
+        // While StoreKit has not answered, say nothing rather than lie: a
+        // "Trial" pill here would read as entitled for someone whose query is
+        // simply still in flight.
+        if (e.entitlementChecking) return const SizedBox.shrink();
+        if (e.isEntitled) {
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.greenAccent.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              e.trialActive ? 'Trial' : 'Active',
+              style: const TextStyle(
+                color: Colors.greenAccent,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          );
+        }
+        return const Text(
+          'Unlock',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        );
+      },
+    );
   }
 }
 
@@ -1564,6 +1617,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           label: 'Premium',
           icon: Icons.workspace_premium,
           rows: _sectionPremium,
+          entitlementBadge: true,
         ),
       if (defaultTargetPlatform != TargetPlatform.iOS)
         _SettingsDestination(
@@ -1662,6 +1716,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   selected: dest.label == selected.label,
                   key: dest.label == selected.label
                       ? _selectedDestinationKey
+                      : null,
+                  trailing: dest.entitlementBadge
+                      ? _EntitlementBadge()
                       : null,
                   onTap: () => _selectCategory(dest.label),
                 ),
