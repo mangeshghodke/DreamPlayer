@@ -178,8 +178,8 @@ class TvFocusWrapState extends State<TvFocusWrap> {
         builder: (context) {
           final focused = Focus.of(context).hasFocus;
           final primary = Theme.of(context).colorScheme.primary;
-          // No focus RING (user decision 2026-11-30, matching Nova / Just
-          // Player / mpv-android): scale-up + soft tint only, no border/glow.
+          // No focus RING (user decision 2026-11-30, matching the usual TV
+          // behaviour): scale-up + soft tint only, no border/glow.
           return AnimatedScale(
             scale: focused ? 1.05 : 1.0,
             duration: const Duration(milliseconds: 150),

@@ -7,7 +7,7 @@ import 'package:dream_player/utils/extras_names.dart';
 
 void main() {
   group('parseExtrasName', () {
-    test('recognizes each Infuse keyword with its label', () {
+    test('recognizes each extras keyword with its label', () {
       final cases = {
         'The Matrix-deleted.mkv': 'Deleted scene',
         'The Matrix-trailer.mkv': 'Trailer',

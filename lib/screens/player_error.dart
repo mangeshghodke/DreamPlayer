@@ -92,8 +92,7 @@ bool isRetryableIoError(String code) =>
 /// (hardware H.265/HEVC decoders that misreport Main10 support and then
 /// fail at runtime, decoder init, format unsupported, etc.). These are
 /// not recoverable on the same codec path, so the player transparently
-/// reopens the same file using the software decoder (the path VLC/mpv
-/// use).
+/// reopens the same file using the software decoder (the FFmpeg path).
 bool isVideoDecodeError(String code) =>
     code == 'ERROR_CODE_DECODING_FAILED' ||
     code == 'ERROR_CODE_DECODER_INIT_FAILED' ||

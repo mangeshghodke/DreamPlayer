@@ -26,7 +26,7 @@ class OpensubtitlesSheet extends StatefulWidget {
 
 class _OpensubtitlesSheetState extends State<OpensubtitlesSheet> {
   late final TextEditingController _queryCtrl;
-  String _novaCode = 'eng';
+  String _iso639_2 = 'eng';
   bool _searching = false;
   bool _downloading = false;
   String? _error;
@@ -45,7 +45,7 @@ class _OpensubtitlesSheetState extends State<OpensubtitlesSheet> {
   Future<void> _loadDownloadLang() async {
     try {
       final code = await SubtitlePrefs.loadDownloadLanguage();
-      if (mounted) setState(() => _novaCode = code);
+      if (mounted) setState(() => _iso639_2 = code);
     } catch (_) {}
   }
 
@@ -72,15 +72,15 @@ class _OpensubtitlesSheetState extends State<OpensubtitlesSheet> {
           width: double.maxFinite,
           height: 360,
           child: RadioGroup<String>(
-            groupValue: _novaCode,
+            groupValue: _iso639_2,
             onChanged: (v) => Navigator.pop(ctx, v),
             child: ListView.builder(
               itemCount: subtitleLanguages.length,
               itemBuilder: (_, i) {
                 final l = subtitleLanguages[i];
-                if (l.novaCode == 'system') return const SizedBox.shrink();
+                if (l.iso639_2 == 'system') return const SizedBox.shrink();
                 return RadioListTile<String>(
-                  value: l.novaCode,
+                  value: l.iso639_2,
                   title: Text(l.displayName),
                 );
               },
@@ -90,12 +90,12 @@ class _OpensubtitlesSheetState extends State<OpensubtitlesSheet> {
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context).commonCancel))],
       ),
     );
-    if (picked != null && mounted) setState(() => _novaCode = picked);
+    if (picked != null && mounted) setState(() => _iso639_2 = picked);
   }
 
   Future<void> _search() async {
     final q = _queryCtrl.text.trim();
-    final langs = openSubsCodeForNovaCode(_novaCode);
+    final langs = openSubsCodeForIso6392(_iso639_2);
     if (q.isEmpty && _hash == null) {
       setState(() => _error = 'Enter a search term');
       return;
@@ -234,7 +234,7 @@ class _OpensubtitlesSheetState extends State<OpensubtitlesSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                   decoration: BoxDecoration(border: Border.all(color: Colors.white24), borderRadius: BorderRadius.circular(8)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(displayNameForNovaCode(_novaCode), style: const TextStyle(color: Colors.white, fontSize: 12)),
+                    Text(displayNameForIso6392(_iso639_2), style: const TextStyle(color: Colors.white, fontSize: 12)),
                     SizedBox(width: 4),
                     const Icon(Icons.arrow_drop_down, color: Colors.white70, size: 16),
                   ]),

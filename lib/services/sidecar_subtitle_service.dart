@@ -91,7 +91,7 @@ class SidecarSubtitleService {
     return const [];
   }
 
-  /// Nova-parity: copies every **remote** external subtitle to a local cache
+  /// Copies every **remote** external subtitle to a local cache
   /// file and returns the list rewritten with `file://` URIs, so the engine
   /// reads sidecars locally (AVP issue #1605) instead of re-streaming the
   /// remote URL (which is fragile - auth reflows, connectivity drops,
@@ -218,14 +218,14 @@ class SidecarSubtitleService {
     );
   }
 
-  /// Finds sidecar subtitles for an `http(s)`/WebDAV video the Nova way:
+  /// Finds sidecar subtitles for an `http(s)`/WebDAV video by probing
   /// instead of reverse-engineering a parent-folder listing (which is fragile
   /// - the WebDAV base-path / trailing-slash / auth dance commonly throws
   /// 403s), we guess each candidate "same-name" subtitle URL next to the video
   /// and probe it with an authenticated GET. The first hit is **downloaded to a
   /// local cache file** and attached as a `file://` track, so the engine reads
   /// it locally and never has to stream an authenticated subtitle over the
-  /// network (mirrors Nova's `preFetchHTTPSubtitlesAndPrepareUpnpSubs` + its
+  /// network (direct byte probes of the sibling URLs, no full
   /// "copy remote subs locally" rule, AVP issue #1605).
   ///
   /// For a WebDAV video (`webdavServerId` set on the [VideoItem]) the candidate
@@ -294,7 +294,7 @@ class SidecarSubtitleService {
     if (candidates.isEmpty) return const [];
 
     // Probe candidate siblings: <dir>/<videoBase>.<ext> for each subtitle
-    // extension. Stop at the first hit (Nova-style; a matched track is enough).
+    // extension. Stop at the first hit (a matched track is enough).
     for (final (candidateUrl, subName) in candidates) {
       // ignore: avoid_print
       print('[SidecarDBG] _findWebDavOrHttp: probing $candidateUrl');
@@ -387,14 +387,14 @@ class SidecarSubtitleService {
     final (scheme, serverId, path) = parsed;
     // The FTP browser percent-encodes each path segment when it builds the
     // playback URI (`ftp://<serverId><encoded path>`), while the native
-    // `listDirectory` takes and returns **decoded** names - Nova's
+    // `listDirectory` takes and returns **decoded** names - the
     // `RawListerFactory` compares them decoded, so encode the URI path back
     // to raw before listing/pairing or a `Test Video` sidecar never matches
     // `Test%20Video`.
     final decoded = _decodePath(path);
     final dir = _parentDir(decoded);
     if (dir == null) return const [];
-    // Nova-parity sidecar enumeration: the *full* parent listing (videos AND
+    // Sidecar enumeration: the *full* parent listing (videos AND
     // subtitles) - the regular `listDirectory` filters to video extensions
     // and would strip the `.srt` so `_findFtp` never pairs it.
     final entries = await FtpClient.instance.listDirectoryAll(serverId, dir);

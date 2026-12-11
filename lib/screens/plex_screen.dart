@@ -389,7 +389,7 @@ class _PlexScreenState extends State<PlexScreen> {
                   )
                 else
                   Expanded(
-                    // Libraries level (no crumbs): Infuse-style artwork cards
+                    // Libraries level (no crumbs): artwork cards
                     // using the server's own art/thumb. Inner levels: rows
                     // with poster thumbnails.
                     child: _crumbs.isEmpty

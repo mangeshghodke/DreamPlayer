@@ -10,7 +10,7 @@ import 'package:dream_player/widgets/ac3_volume_controls.dart';
 
 /// Issue #70: "Transcode audio to AC3 (Dolby Digital)" for HDMI receivers that
 /// only support AC3. The Android Media3 path re-encodes decoded PCM to AC3 via
-/// a minimal FFmpeg AC3-encoder JNI lib (same encoder as Kodi's AEEncoderFFmpeg)
+/// a minimal FFmpeg AC3-encoder JNI lib
 /// and writes it IEC61937-packed to an AudioTrack; AC3 bitstreams still pass
 /// through untouched. Pins the whole chain.
 void main() {
@@ -181,7 +181,7 @@ void main() {
     test('IEC packer + JNI encoder exist and CMake links the prebuilt ac3-only ffmpeg', () {
       final enc = read('android/app/src/main/kotlin/com/dreamplayer/app/Ac3Encoder.kt');
       expect(enc, contains('fun packAc3Iec61937(frame: ByteArray): ByteArray'));
-      // little-endian header (native uint16_t like Kodi): Pa=0xF872 -> [0x72, 0xF8]
+      // little-endian header (native uint16_t): Pa=0xF872 -> [0x72, 0xF8]
       expect(enc, contains('0x72.toByte()'));
       expect(enc, contains('System.loadLibrary("ac3enc")'));
       expect(enc, contains('AV_CODEC_ID_AC3'));

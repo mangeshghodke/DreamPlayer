@@ -12,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// (shared_preferences prefixes keys with `flutter.` on both Android and iOS),
 /// so iOS can gate `isIdleTimerDisabled` at open without a channel round trip.
 /// Default ON - a video player keeping the screen awake while watching is the
-/// expected behaviour (VLC/Nova/YouTube all do it).
+/// expected behaviour (every player does it).
 class KeepScreenOnStore extends ChangeNotifier {
   KeepScreenOnStore._();
 

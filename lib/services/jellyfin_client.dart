@@ -267,7 +267,7 @@ class JellyfinItem {
   final int? playbackPositionTicks;
 
   /// `ImageTags` map (e.g. `Primary`, `Logo`, `Thumb`) - used to build
-  /// server artwork URLs (Infuse-style library cards).
+  /// server artwork URLs (library cards).
   final Map<String, String> imageTags;
 
   /// `BackdropImageTags` list - 16:9 artwork for library tiles.
@@ -1172,7 +1172,7 @@ class JellyfinClient {
   }
 
   // ---------------------------------------------------------------------------
-  // Media-server sync (Infuse-style): resume position and watched state are
+  // Media-server sync: resume position and watched state are
   // kept on the SERVER via the Sessions + PlayedItems APIs, so every device
   // signed into the same account sees the same progress. All calls are
   // best-effort - a sync failure must never break playback.
@@ -1516,7 +1516,7 @@ class JellyfinClient {
 
   /// Server artwork URL for an item's primary image
   /// (`/Items/{id}/Images/Primary?tag=…&ApiKey=…`), or null when the item has
-  /// no Primary tag. Used for Infuse-style library cards.
+  /// no Primary tag. Used for library cards.
   String? primaryImageUrl(JellyfinServer server, JellyfinItem item) {
     final tag = item.imageTags['Primary'];
     if (tag == null || tag.isEmpty) return null;

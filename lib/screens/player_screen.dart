@@ -253,7 +253,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// MPV video toggles from the picture panel (session-only).
   bool _mpvDeband = false;
   bool _mpvDither = false;
-  // Playback stats HUD (Infuse-style live performance overlay). Session-only:
+  // Playback stats HUD (live performance overlay). Session-only:
   // the toggle lives in the ⋮ sheet, the snapshot is re-polled every second.
   bool _statsHudVisible = false;
   PlaybackStats? _statsSnapshot;
@@ -497,7 +497,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// Video-decode auto-fallback to the software codec: tried at most once per
   /// video. Some devices' hardware H.265/HEVC decoders advertise 10-bit
   /// Main10 capability but fail at runtime (`ERROR_CODE_DECODING_FAILED`),
-  /// while FFmpeg/software decode plays the same file fine (mpv/VLC do).
+  /// while FFmpeg/software decode plays the same file fine (mpv does).
   /// When that happens we transparently reopen in software and restore the
   /// user's decoder mode after the file closes.
   bool _swRetried = false;
@@ -1537,7 +1537,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   // -------------------------------------------------------------------------
-  // Jellyfin media-server sync (Infuse-style): pull the server resume
+  // Jellyfin media-server sync: pull the server resume
   // position on open, push playback progress while playing, and mark the
   // item played on the server when it ends. All best-effort.
   // -------------------------------------------------------------------------
@@ -1654,7 +1654,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       resolved = sidecars;
     }
     if (_inTests) return resolved;
-    // Nova-parity: copy any remotely-streamed sidecar (SMB/FTP/HTTP external
+    // Copy any remotely-streamed sidecar (SMB/FTP/HTTP external
     // subs) to a local cache file so the engine reads it locally rather than
     // re-streaming the remote URL (AVP issue #1605). Best-effort: a failing
     // download (e.g. a Jellyfin server that's slow to answer a subtitle GET)
@@ -2552,7 +2552,7 @@ Future<void> _offerVc1Mpv() async {
     try {
       await platform.setProperty('sub-auto', 'fuzzy');
       await platform.setProperty('sub-visibility', 'yes');
-      // Secondary (dual) subtitles render at the top edge (mpv-android style).
+      // Secondary (dual) subtitles render at the top edge.
       await platform.setProperty('secondary-sub-visibility', 'yes');
       await platform.setProperty('secondary-sub-pos', '100');
       await platform.setProperty('demuxer-mkv-subtitle-preroll', 'yes');
@@ -3639,7 +3639,7 @@ Future<void> _offerVc1Mpv() async {
   /// Maps the user's [DecoderMode] onto libmpv's `hwdec` property.
   ///
   /// Hardware-first via direct **`mediacodec`** (zero-copy into the
-  /// SurfaceView - mpv-android / REX path). `mediacodec-copy` round-trips
+  /// SurfaceView - the direct-render path). `mediacodec-copy` round-trips
   /// through CPU + vo/gpu and can leave black frames on this dual-surface
   /// Flutter window; software (`no`) is the explicit override / mid-stream
   /// codec-death retry. The ⋮ sheet lets the user force hardware or software.
@@ -3666,7 +3666,7 @@ Future<void> _offerVc1Mpv() async {
         ? 'no'
         : switch (_decoderMode) {
             // Direct mediacodec (zero-copy): decoder writes YUV straight into
-            // our SurfaceView - same path as mpv-android HWDECS / REX
+            // our SurfaceView - the same direct-render path
             // ("mediacodec,mediacodec-copy"). Preferred over -copy for a real
             // hole-punch Surface (REX: "mediacodec-copy omitted - often causes
             // Surface-related crashes"; copy round-trips through vo/gpu and
@@ -4839,7 +4839,7 @@ Future<void> _offerVc1Mpv() async {
 
   /// Applies a picker-chosen [VideoFitMode] to whichever engine is live; mpv
   /// maps box modes onto mpv `keepaspect`/`panscan` + a forced aspect box
-  /// around the SurfaceView. Matches Nova Video Player's "Format" options:
+  /// around the SurfaceView. The fit-mode options:
   /// Original, Fullscreen, Stretched, Crop, 4:3, 16:9, 1.85:1, 2.39:1.
   void _applyFitMode(VideoFitMode mode) {
     if (!mounted) return;
@@ -5225,8 +5225,8 @@ Future<void> _offerVc1Mpv() async {
         return;
       }
       // Video decoder failed (commonly: a device that advertises HEVC Main10
-      // support in its hardware decoder but then errors mid-playback). VLC
-      // and mpv use FFmpeg software decode and play these files fine, so we
+      // support in its hardware decoder but then errors mid-playback). FFmpeg
+      // software decode plays these files fine, so we
       // reopen once with software decode and let the user keep watching. If
       // software was already tried (e.g. yuv444p12le Rext 12-bit 444, which
       // no MediaCodec decoder handles), cascade to the mpv fallback.
@@ -5515,12 +5515,12 @@ Future<void> _offerVc1Mpv() async {
         }
       }
     }
-    // Nova-style: reading language auto-select (pick track matching pref when nothing selected).
+    // Reading language auto-select (pick track matching pref when nothing selected).
     if (!_readingAutoSelected && e.subtitleTracks.isNotEmpty && e.selectedSubtitleTrack < 0) {
       _readingAutoSelected = true;
       Future.microtask(() => _maybeAutoSelectReading(e.subtitleTracks));
     }
-    // Auto-fetch online subtitles once per video when no tracks exist (Nova-style).
+    // Auto-fetch online subtitles once per video when no tracks exist.
     if (!_autoFetchFired && e.state == _nativeStateReady && _subtitleTracks.isEmpty && e.subtitleTracks.isEmpty) {
       // Fire-and-forget; handle async outside setState.
       Future.microtask(() => _maybeAutoFetchSubs());
@@ -7564,7 +7564,7 @@ if (mounted) setState(_applySwipeValue);
     const loadSentinel = -2;
     const onlineSentinel = -3;
     const downloadedBase = -10;
-    // Load persisted online downloads for this video (Nova-style top section).
+    // Load persisted online downloads for this video (top section).
     final resumeKey = _current.resumeKey ?? _current.id;
     final downloaded = await DownloadedSubtitlesStore.loadForVideo(resumeKey);
     if (!mounted) return;
@@ -7834,8 +7834,8 @@ if (mounted) setState(_applySwipeValue);
       final downloaded = await DownloadedSubtitlesStore.loadForVideo(resumeKey);
       if (downloaded.isNotEmpty) return;
       if (_current.subtitleUri != null && _current.subtitleUri!.isNotEmpty) return;
-      final nova = await SubtitlePrefs.loadDownloadLanguage();
-      final lang = openSubsCodeForNovaCode(nova);
+      final downloadLang = await SubtitlePrefs.loadDownloadLanguage();
+      final lang = openSubsCodeForIso6392(downloadLang);
       final query = _current.title.trim().isEmpty ? _current.id : _current.title.trim();
       String? hash;
       if (_current.path != null && _current.path!.isNotEmpty) {
@@ -7887,7 +7887,7 @@ if (mounted) setState(_applySwipeValue);
       final pref = await SubtitlePrefs.loadReadingLanguage();
       if (pref == 'system') return;
       for (final t in tracks) {
-        if (trackMatchesNovaCode(t.language, pref) || trackMatchesNovaCode(t.label, pref)) {
+        if (trackMatchesIso6392(t.language, pref) || trackMatchesIso6392(t.label, pref)) {
           await _exo?.selectSubtitleTrack(t.index);
           break;
         }
@@ -8336,7 +8336,7 @@ if (mounted) setState(_applySwipeValue);
                         unawaited(MpvPipService.instance.enterPip());
                       },
                     ),
-                  // Playback stats HUD (Infuse-style live performance
+                  // Playback stats HUD (live performance
                   // overlay) - session-only toggle, polled every second.
                   _tvListTile(
                       leading: const Icon(Icons.show_chart,
@@ -10979,7 +10979,7 @@ if (mounted) setState(_applySwipeValue);
           }
 
           if (_isTv && _controlsVisible) {
-            // Just Player style: when controls are visible on TV, let the
+            // When controls are visible on TV, let the
             // normal Android focus system handle arrow keys for button
             // navigation. Only intercept select/play-pause/seek keys.
             if (mediaPlayKey) {
@@ -11020,7 +11020,7 @@ if (mounted) setState(_applySwipeValue);
             return KeyEventResult.ignored;
           }
 
-          // TV with hidden controls: Just Player style - direct key handling
+          // TV with hidden controls: direct key handling
           // for seek/play-pause, any other key shows controls.
           if (_isTv && !_controlsVisible) {
             if (okKey || mediaPlayKey) {
@@ -11078,7 +11078,7 @@ if (mounted) setState(_applySwipeValue);
             return KeyEventResult.ignored;
           } else if (!_controlsVisible && !_inPip) {
             // Any other key while the controls are hidden reveals them
-            // (Just Player behavior).
+            // (standard behaviour).
             _showControls();
             return KeyEventResult.handled;
           }
@@ -11344,7 +11344,7 @@ if (mounted) setState(_applySwipeValue);
                   ),
                 ),
               ),
-            // Playback stats HUD (Infuse-style), top-RIGHT below the top bar
+            // Playback stats HUD, top-RIGHT below the top bar
             // (issue #71: moved to the right side so it never collides with
             // the back button / title on narrow phones). The top bar can
             // overlap it briefly while controls are visible; the chips flash
@@ -13244,8 +13244,8 @@ class _TvControlButtonState extends State<_TvControlButton> {
           final focused = (_node.hasFocus || widget.alwaysShowHighlight) && enabled;
           final primary = Theme.of(context).colorScheme.primary;
 
-          // No focus RING (user decision 2026-11-30, matching Nova / Just
-          // Player / mpv-android): just a scale-up + soft tint, so focus is
+          // No focus RING (user decision 2026-11-30, matching the usual TV
+          // behaviour): just a scale-up + soft tint, so focus is
           // visible without drawing a border over the video.
           //
           // Use GestureDetector + Icon instead of IconButton: IconButton

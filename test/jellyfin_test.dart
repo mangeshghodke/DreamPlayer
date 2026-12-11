@@ -932,7 +932,7 @@ void main() {
     });
   });
 
-  group('Jellyfin media-server sync (Infuse-style)', () {
+  group('Jellyfin media-server sync', () {
     test('client exposes the Sessions + PlayedItems endpoints', () {
       final src =
           File('lib/services/jellyfin_client.dart').readAsStringSync();

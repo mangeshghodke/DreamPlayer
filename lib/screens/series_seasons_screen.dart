@@ -996,7 +996,7 @@ class _SeriesSeasonsScreenState extends State<SeriesSeasonsScreen> {
       );
     }
 
-    // Cast row (Nova-style) - above seasons.
+    // Cast row - above seasons.
     if (_details != null && _details!.cast.isNotEmpty) {
       slivers.add(
         SliverPadding(
@@ -1008,7 +1008,7 @@ class _SeriesSeasonsScreenState extends State<SeriesSeasonsScreen> {
       );
     }
 
-    // Season poster cards grid (Nova-style) - shown when there are multiple
+    // Season poster cards grid - shown when there are multiple
     // seasons OR standalone (unseasoned) folders. A standalone folder is its
     // own card (e.g. the "Strike the Blood Kieta Seisou Hen" movie), never a
     // season. Single-season-only groups skip straight to episodes.
@@ -2196,7 +2196,7 @@ class _SeasonPosterCard extends StatelessWidget {
   }
 }
 
-/// Horizontal scrollable cast row (Nova-style).
+/// Horizontal scrollable cast row.
 class _CastRow extends StatelessWidget {
   const _CastRow({required this.cast});
   final List<TmdCastMember> cast;

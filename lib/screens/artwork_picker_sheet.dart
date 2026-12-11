@@ -149,8 +149,8 @@ class _ArtworkPickerSheetState extends State<ArtworkPickerSheet> {
 
   Widget _buildGrid(BuildContext context, List<MetaImage> images, List<String> notes) {
     // Group by provider so a title with art from both is readable - the user
-    // asked for "every configured provider" in one list, and Nova separates
-    // them the same way.
+    // asked for "every configured provider" in one list, so each provider
+    // gets its own section.
     final byProvider = <MetadataProvider, List<MetaImage>>{};
     for (final image in images) {
       byProvider.putIfAbsent(image.provider, () => []).add(image);

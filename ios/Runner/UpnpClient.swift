@@ -481,7 +481,7 @@ final class UpnpClient: NSObject {
            let nrEnd = xml.range(of: "</NumberReturned>") {
             Self.diag("SOAP NumberReturned=\(xml[nrStart.upperBound..<nrEnd.lowerBound])")
         }
-        // Tolerant extraction (upnpx/VLC style): allow attributes/whitespace
+        // Tolerant extraction: allow attributes/whitespace
         // inside the Result tag instead of a literal "<Result>" match.
         guard let startRange = xml.range(of: "<Result[^>]*>", options: .regularExpression),
               let endRange = xml.range(of: "</Result>", options: [.regularExpression, .caseInsensitive]) else {
@@ -553,10 +553,10 @@ final class UpnpClient: NSObject {
     private func parseDidl(data: Data) -> [[String: Any]] {
         let delegate = DidlParser()
         let parser = XMLParser(data: data)
-        // upnpx/VLC-iOS approach: do NOT process namespaces. Foundation's
+        // The usual DIDL approach: do NOT process namespaces. Foundation's
         // namespace processing on DIDL's default-xmlns + dc:/upnp: prefix mix
         // reported zero usable matches on device; matching qualified names
-        // via suffix ("dc:title", "upnp:class") is what VLC does and is
+        // via suffix ("dc:title", "upnp:class") is the relied-on match and is
         // parser-behavior independent.
         parser.shouldProcessNamespaces = false
         parser.delegate = delegate
@@ -692,7 +692,7 @@ private final class DidlParser: NSObject, XMLParserDelegate {
     }
 
     /// Qualified-name match: plain local name or ANY prefix ("dc:title",
-    /// "upnp:class"). This is the upnpx/VLC-iOS matching style.
+    /// "upnp:class"). This is the usual DIDL matching style.
     private static func matches(_ elementName: String, _ name: String) -> Bool {
         elementName == name || elementName.hasSuffix(":\(name)")
     }

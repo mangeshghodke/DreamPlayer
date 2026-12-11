@@ -313,7 +313,7 @@ class SMBClient(private val context: Context) {
 
     // 4-thread pool: directory listings + share probes + open-share can run in
     // parallel. SingleThread was the stall source - browsing a folder queued
-    // behind a slow listShares probe. Nova's FileCoreLibrary uses a cached pool
+    // behind a slow listShares probe. A cached pool of connections is used
     // for the same reason (jcifs-ng CIFSContext child per call is thread-safe).
     private val executor = Executors.newFixedThreadPool(4)
 
@@ -322,7 +322,7 @@ class SMBClient(private val context: Context) {
     /// own pool and run concurrently.
     private val quickExecutor = Executors.newCachedThreadPool()
 
-    /// Directory-listing cache: re-visiting a folder is instant (Nova's smbj
+    /// Directory-listing cache: re-visiting a folder is instant (a per-credential
     /// keeps the DiskShare cached, but the QUERY_DIRECTORY still re-runs).
     /// Key = "$serverId|$shareName|$path", value = (entries, fetchedAtMs).
     /// TTL 60 s; invalidated on refresh or when the user navigates back to
@@ -487,7 +487,7 @@ class SMBClient(private val context: Context) {
                         }
                     }
                 }
-                // Nova-parity sidecar enumeration: return the *full* directory
+                // Sidecar enumeration: return the *full* directory
                 // listing (videos AND subtitle sidecars) without the native
                 // subtitle-attachment logic, so the sidecar service can pair
                 // by name. The regular `listDirectory` filters to videos and
@@ -577,7 +577,7 @@ class SMBClient(private val context: Context) {
                     if (token != null) SmbHttpProxy.stop(token)
                     result.success(null)
                 }
-                // Nova-parity sidecar prefetch: read a subtitle file's bytes
+                // Sidecar prefetch: read a subtitle file's bytes
                 // straight off the share (same jcifs-ng handle machinery as
                 // SmbDataSource), so the Dart side can write it to a local
                 // cache and hand the engine a file:// track (AVP issue #1605).
@@ -874,7 +874,7 @@ class SMBClient(private val context: Context) {
 
     /// Full directory listing (videos + sidecar subtitles) without the native
     /// video→subtitle attachment, so the sidecar service can pair by name
-    /// (Nova `RawListerFactory.getFileList()` parity). Mirrors the FTP
+    /// (the full directory listing). Mirrors the FTP
     /// `listDirectoryAll` channel method.
     private fun listDirectoryAll(
         serverId: String,

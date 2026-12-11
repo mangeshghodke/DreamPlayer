@@ -2,18 +2,18 @@ import 'package:dream_player/services/exo_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Tests for the Nova-style aspect ratio / video format options.
+/// Tests for the aspect ratio / video format options.
 ///
-/// Nova Video Player's PlayerActivity exposes a "Format" menu with 8 entries:
-/// Original / Fullscreen / Stretched / 4:3 / 16:9 / 1.85:1 / 2.39:1 / Optimized.
-/// DreamPlayer mirrors these as the `VideoFitMode` enum (8 values, matching
-/// by enum order/labels). The "Optimized" entry is NOT included - it requires
-/// per-screen AR detection that Nova handles internally on Android.
+/// The fit-mode menu has 8 entries: Original / Fullscreen / Stretched / 4:3 /
+/// 16:9 / 1.85:1 / 2.39:1 / Optimized. DreamPlayer mirrors these as the
+/// `VideoFitMode` enum (8 values, matching by enum order/labels). The
+/// "Optimized" entry is NOT included - it needs per-screen AR detection that
+/// the Android player itself does.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('VideoFitMode enum', () {
-    test('has 8 values matching Nova’s Format menu', () {
+    test('has 8 values', () {
       expect(VideoFitMode.values.length, 8);
       // Order must match the Dart→native channel mapping in ExoPlayerView.kt.
       expect(VideoFitMode.values[0], VideoFitMode.fit);
@@ -39,7 +39,7 @@ void main() {
       expect(VideoFitMode.ratio239.value, 7);
     });
 
-    test('labels match Nova’s string-array resource', () {
+    test('labels are the fit-mode names', () {
       expect(VideoFitMode.fit.label, 'Fit');
       expect(VideoFitMode.fullscreen.label, 'Fullscreen');
       expect(VideoFitMode.crop.label, 'Crop to screen');
@@ -92,7 +92,7 @@ void main() {
       }
     });
 
-    test('persists the new Nova-style modes (1.85:1, 2.39:1, Fullscreen)', () async {
+    test('persists the new modes (1.85:1, 2.39:1, Fullscreen)', () async {
       SharedPreferences.setMockInitialValues({});
       await FitModeStore.save(VideoFitMode.fullscreen);
       expect((await FitModeStore.load()).value, 1);

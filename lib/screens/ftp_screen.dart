@@ -228,7 +228,7 @@ class _FtpScreenState extends State<FtpScreen> {
     );
   }
 
-  /// Detect TV series folder + fetch TMDB header metadata (Nova-style).
+  /// Detect TV series folder + fetch TMDB header metadata.
   Future<void> _detectAndLoadSeriesFolder(List<FtpEntry> entries) async {
     final server = _browsing;
     if (server == null) return;

@@ -17,7 +17,7 @@ class Ac3TranscodeTest {
         // fake AC3 frame: byte 5 carries the bitstream mode (0x07 & 0x7)
         val frame = byteArrayOf(0x0B, 0x77, 0x10, 0x20, 0x30, 0x05, 0x60, 0x70)
         val packed = packAc3Iec61937(frame)
-        // Pa/Pb sync words stored as native little-endian uint16_t (Kodi style):
+        // Pa/Pb sync words stored as native little-endian uint16_t:
         // 0xF872 -> [0x72, 0xF8], 0x4E1F -> [0x1F, 0x4E]
         assertEquals(0x72.toByte(), packed[0])
         assertEquals(0xF8.toByte(), packed[1])

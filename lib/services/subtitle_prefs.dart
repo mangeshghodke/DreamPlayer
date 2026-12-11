@@ -2,10 +2,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'subtitle_languages.dart';
 
-/// Nova-style prefs: reading language (auto-select track), download language
+/// Subtitle prefs: reading language (auto-select track), download language
 /// (OpenSubtitles `languages` param), and text encoding (codepage).
 ///
-/// Nova stores `system` / 3-letter codes (eng, fre, zho, pob…) and shows full
+/// Prefs store `system` / 3-letter codes (eng, fre, zho, pob…) and show full
 /// names - never ISO 639-1 in the UI. DreamPlayer mirrors that.
 class SubtitlePrefs {
   static const _legacyLangKey = 'dreamplayer.prefSubLang'; // old ISO-639-1 `en`
@@ -17,9 +17,9 @@ class SubtitlePrefs {
   static Future<String> _migrateIfNeeded(SharedPreferences prefs) async {
     final legacy = prefs.getString(_legacyLangKey);
     if (legacy != null && legacy.isNotEmpty && prefs.getString(_readingKey) == null) {
-      final nova = migrateLegacyLangCode(legacy);
-      await prefs.setString(_readingKey, nova);
-      if (prefs.getString(_downloadKey) == null) await prefs.setString(_downloadKey, nova);
+      final lang = migrateLegacyLangCode(legacy);
+      await prefs.setString(_readingKey, lang);
+      if (prefs.getString(_downloadKey) == null) await prefs.setString(_downloadKey, lang);
     }
     return legacy ?? '';
   }
@@ -32,9 +32,9 @@ class SubtitlePrefs {
     return prefs.getString(_readingKey) ?? 'system';
   }
 
-  static Future<void> saveReadingLanguage(String novaCode) async {
+  static Future<void> saveReadingLanguage(String iso639_2) async {
     final prefs = await SharedPreferences.getInstance();
-    final code = novaCode.trim().toLowerCase().isEmpty ? 'system' : novaCode.trim().toLowerCase();
+    final code = iso639_2.trim().toLowerCase().isEmpty ? 'system' : iso639_2.trim().toLowerCase();
     await prefs.setString(_readingKey, _normalize(code));
   }
 
@@ -46,9 +46,9 @@ class SubtitlePrefs {
     return prefs.getString(_downloadKey) ?? 'eng';
   }
 
-  static Future<void> saveDownloadLanguage(String novaCode) async {
+  static Future<void> saveDownloadLanguage(String iso639_2) async {
     final prefs = await SharedPreferences.getInstance();
-    final code = novaCode.trim().toLowerCase().isEmpty ? 'eng' : novaCode.trim().toLowerCase();
+    final code = iso639_2.trim().toLowerCase().isEmpty ? 'eng' : iso639_2.trim().toLowerCase();
     await prefs.setString(_downloadKey, _normalize(code));
   }
 
@@ -58,10 +58,10 @@ class SubtitlePrefs {
 
   static String _normalize(String c) {
     if (c == 'system') return 'system';
-    return languageForNovaCode(c).novaCode;
+    return languageForIso6392(c).iso639_2;
   }
 
-  // --- Encoding (Nova codepage list, 0 = Auto) ---
+  // --- Encoding (Windows codepage list, 0 = Auto) ---
 
   static Future<int> loadEncoding() async {
     final prefs = await SharedPreferences.getInstance();

@@ -169,7 +169,7 @@ class FtpClient {
 
   /// Full directory listing (videos AND sidecar subtitles) without the
   /// video-only filter the browser uses - the sidecar service needs every
-  /// entry to pair subtitles by name (Nova `RawListerFactory.getFileList()`).
+  /// entry to pair subtitles by name (the full directory listing).
   Future<List<FtpEntry>> listDirectoryAll(String serverId, String path) async {
     final result = await _channel.invokeListMethod<dynamic>('listDirectoryAll', {
       'id': serverId,
@@ -181,7 +181,7 @@ class FtpClient {
         .toList();
   }
 
-  /// Nova-parity sidecar prefetch: reads a subtitle file's bytes so the caller
+  /// Sidecar prefetch: reads a subtitle file's bytes so the caller
   /// can write them to a local cache. Returns null on 404/no-access - sidecar
   /// discovery treats that as "no subtitle".
   Future<Uint8List?> fetchBytes(String serverId, String path,

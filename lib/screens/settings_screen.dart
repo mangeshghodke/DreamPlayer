@@ -779,7 +779,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             groupValue: current,
             options: [
               for (final l in subtitleLanguages)
-                _OptionSpec<String>(l.novaCode, l.displayName),
+                _OptionSpec<String>(l.iso639_2, l.displayName),
             ],
             onChanged: (v) => Navigator.pop(ctx, v),
           ),
@@ -2471,8 +2471,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   // For HDMI receivers that only support plain Dolby Digital
                   // (AC3): everything else (E-AC3/DTS/TrueHD/…) is decoded and
                   // re-encoded to AC3 (Ac3TranscodeSink + libac3enc on Media3;
-                  // af=lavcac3enc + audio-spdif=ac3 on MPV - same idea as Kodi's
-                  // AEEncoderFFmpeg). AC3 sources still pass through untouched.
+                  // af=lavcac3enc + audio-spdif=ac3 on MPV - the same idea as
+                  // a reference FFmpeg encoder). AC3 sources still pass through
+                  // untouched.
                   // Shown on ALL Android devices (not just isTv) because some
                   // HDMI boxes are not detected as TV by isTvMode; the native
                   // side checks HDMI at runtime and falls back to PCM if the
@@ -2636,13 +2637,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 TvTile(
                   leading: const Icon(Icons.closed_caption),
                   title: Text(AppLocalizations.of(context).settingsSubReadingLang),
-                  subtitle: Text(displayNameForNovaCode(_readingLang)),
+                  subtitle: Text(displayNameForIso6392(_readingLang)),
                   onTap: () => _pickLanguage(isReading: true),
                 ),
                 TvTile(
                   leading: const Icon(Icons.download),
                   title: Text(AppLocalizations.of(context).settingsSubDownloadLang),
-                  subtitle: Text(displayNameForNovaCode(_downloadLang)),
+                  subtitle: Text(displayNameForIso6392(_downloadLang)),
                   onTap: () async {
                     if (!await _settingsGate()) return;
                     if (!mounted) return;

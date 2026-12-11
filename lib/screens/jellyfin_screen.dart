@@ -622,7 +622,7 @@ class _JellyfinScreenState extends State<JellyfinScreen> {
         ),
       );
     }
-    // Libraries level (server picked, no crumbs): Infuse-style artwork cards
+    // Libraries level (server picked, no crumbs): artwork cards
     // with the server's own backdrop/poster, not plain folder rows.
     if (_browsing != null && _crumbs.isEmpty) {
       return RefreshIndicator(onRefresh: _onRefresh, child: _libraryGrid(context));
@@ -673,7 +673,7 @@ class _JellyfinScreenState extends State<JellyfinScreen> {
 
   /// Libraries level of a server: a grid of artwork cards using the server's
   /// own backdrop (16:9) or primary poster, with the library name overlaid -
-  /// the Infuse-style "your libraries" look instead of raw folder rows.
+  /// the "your libraries" look instead of raw folder rows.
   Widget _libraryGrid(BuildContext context) {
     final server = _browsing!;
     return LibraryCardGrid(
@@ -863,7 +863,7 @@ class _JellyfinTile extends StatelessWidget {
   final VoidCallback? onToggleWatched;
   final double? resumeProgress;
 
-  /// Server-provided artwork (backdrop ?? primary) - the Infuse-style source
+  /// Server-provided artwork (backdrop ?? primary) - the source
   /// when no TMDB/episode still exists.
   final String? artworkUrl;
 

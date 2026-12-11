@@ -121,7 +121,7 @@ internal object BufferTuning {
                 chunkBytes = minOf(chunkBytes, ringCapacityBytes / 2)
                 // Only the genuine <2GB-RAM stick class is clamped to one
                 // prefetch thread (libsmb2 handles are thread-safe, so the
-                // BRAVIA tier gets 4 parallel preads - see Kodi/libsmb2 notes
+                // BRAVIA tier gets 4 parallel preads - see the libsmb2 notes
                 // in AGENTS.md).
                 if (totalRamMb < 2048) prefetchThreads = minOf(prefetchThreads, 1)
                 Log.i(

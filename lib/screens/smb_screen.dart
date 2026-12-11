@@ -89,7 +89,7 @@ class _SmbScreenState extends State<SmbScreen> {
   final Map<String, int> _fileSizes = {};
 
   /// TV series folder mode: when a folder contains mostly episodes
-  /// (SxxExx patterns), we show a Nova-style rich view with a series header
+  /// (SxxExx patterns), we show a rich view with a series header
   /// (poster, title, rating, overview, cast) and a season-grouped episode list.
   bool _isSeriesFolder = false;
   TmdMeta? _seriesMeta;
@@ -1147,14 +1147,14 @@ class _SmbScreenState extends State<SmbScreen> {
         ),
       );
     }
-    // TV series folder: Nova-style rich view with series header + episodes.
+    // TV series folder: rich view with series header + episodes.
     if (_isSeriesFolder) {
       return _seriesFolderBody(context);
     }
     return _flatFileList(context);
   }
 
-  /// Nova-style series folder view: series header (poster, title, rating,
+  /// Series folder view: series header (poster, title, rating,
   /// overview, cast) at top, season-grouped episode list below.
   /// Falls back to flat file list when TMDB metadata couldn't be resolved.
   Widget _seriesFolderBody(BuildContext context) {
@@ -1165,7 +1165,7 @@ class _SmbScreenState extends State<SmbScreen> {
 
     if (_loadingSeriesMeta) {
       // TMDB metadata is still resolving - do NOT block the file list behind
-      // a spinner. Files are the first priority; the Nova-style series header
+      // a spinner. Files are the first priority; the series header
       // (poster/title/overview) arrives as soon as the fetch completes and
       // this body swaps over via setState.
       return _flatFileList(context);
@@ -1857,7 +1857,7 @@ class _SmbTile extends StatelessWidget {
   }
 }
 
-/// Nova-style series folder header: poster + title + year + rating + genres +
+/// Series folder header: poster + title + year + rating + genres +
 /// overview + cast row, shown at the top of the SMB series folder view.
 /// Includes Fix match / Remove info buttons.
 class _SeriesFolderHeader extends StatelessWidget {
@@ -2315,7 +2315,7 @@ class _SmbEpisodeTile extends StatelessWidget {
   }
 }
 
-/// Nova-style horizontal cast row (reused from tmd_details_screen.dart).
+/// Horizontal scrollable cast row (reused from tmd_details_screen.dart).
 class _CastRow extends StatelessWidget {
   const _CastRow({required this.cast});
   final List<TmdCastMember> cast;
@@ -2411,7 +2411,7 @@ class _CastRow extends StatelessWidget {
   }
 }
 
-/// Nova-style rating badge (copied from tmd_details_screen.dart).
+/// Rating badge (copied from tmd_details_screen.dart).
 class _RatingBadge extends StatelessWidget {
   const _RatingBadge({required this.rating});
   final double rating;

@@ -66,7 +66,7 @@ class MainActivity : FlutterActivity() {
     private var fileBrowser: FileBrowser? = null
 
     companion object {
-        /// Robust TV-box detection (mirrors Just Player's `Utils.isTvBox()`):
+        /// Robust TV-box detection (ui mode + feature flags, the usual way):
         /// Android TV ui mode, leanback/Fire TV feature flags, or the Fire TV
         /// package. More reliable than a screen-width heuristic (a 720p TV
         /// reports 640dp).
@@ -94,7 +94,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Nova-style transparent window on TV: the SurfaceView renders behind
+        // Transparent window on TV: the SurfaceView renders behind
         // the window; a transparent background lets it show through (avoids the
         // opaque LayerDim that Fire OS creates when the window has a solid
         // background + dual SurfaceViews).

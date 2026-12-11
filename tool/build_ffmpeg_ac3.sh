@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a MINIMAL static FFmpeg (AC3 encoder only - the same encoder Kodi's
+# Builds a MINIMAL static FFmpeg (AC3 encoder only - the same encoder
 # CAEEncoderFFmpeg uses for "transcode to Dolby Digital", see
 # xbmc/cores/AudioEngine/Encoders/AEEncoderFFmpeg.cpp) for Android ABIs, into
 # android/app/src/main/cpp/ac3enc/prebuilt/<abi>/ so the ac3enc JNI lib can

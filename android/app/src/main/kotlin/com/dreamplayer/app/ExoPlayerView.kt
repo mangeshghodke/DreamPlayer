@@ -1447,7 +1447,7 @@ class ExoPlayerView(
         // Fire TV fix: lift the video SurfaceView above any dim layers the
         // framework inserts between dual SurfaceViews in the same window.
         // Combined with a transparent window background (set in MainActivity),
-        // this lets the video show through - matching Nova Player's approach.
+        // this lets the video show through.
         (playerView.videoSurfaceView as? android.view.SurfaceView)
             ?.setZOrderMediaOverlay(true)
 
@@ -1543,7 +1543,7 @@ class ExoPlayerView(
                     // Self-signed WebDAV servers: swap in the trust-all client.
                     val allowSelfSigned = call.argument<Boolean>("allowSelfSigned") ?: false
                     httpDataSourceFactory.setPermissive(allowSelfSigned)
-                    // Reading language (Nova-style auto-select): the derived
+                    // Reading language auto-select: the derived
                     // preferred text language for Media3. Empty / "system" = no
                     // preference (Media3 keeps its default non-selection of
                     // non-forced subtitles).
@@ -2210,9 +2210,8 @@ class ExoPlayerView(
     ///
     /// The libmpv engine renders these correctly (see the reporter's own report
     /// on issue #44), so declining here sends those users where it works. No
-    /// other engine-level player handles them either: nextplayer whitelists
-    /// srt/ssa/ass/vtt/ttml, Nova uses its own FFmpeg core, and Just Player
-    /// types `.idx` as SubRip and shows nothing.
+    /// other engine-level player handles them either - they whitelist
+    /// srt/ssa/ass/vtt/ttml, or type `.idx` as SubRip and show nothing.
     ///
     /// Everything else is normalised to UTF-8 first. [SubtitleFormats.toUtf8]
     /// refuses binary and oversized input, which is what OOM-killed the app when
@@ -2257,7 +2256,7 @@ class ExoPlayerView(
         player.setTrackSelectionParameters(builder.build())
     }
 
-    /// Nova-style reading-language auto-select: sets Media3's preferred text
+    /// Reading-language auto-select: sets Media3's preferred text
     /// language so the engine auto-selects a matching subtitle track (embedded
     /// or sideloaded) on prepare. `null`/empty clears the preference (Media3
     /// then keeps its default of not auto-selecting non-forced subtitles).
@@ -2346,28 +2345,27 @@ class ExoPlayerView(
     /// asks for headroom: with the default the panel keeps the SDR UI undimmed
     /// and squeezes PQ highlights, so bright HDR skies clip flat to white.
     /// `Window.setDesiredHdrHeadroom` puts the request on the activity's window
-    /// layer - Nova does exactly this (its dump shows `desired hdr/sdr
-    /// ratio=5.0` on the PlayerActivity window layer with the SDR UI dimmed to
-    /// ~0.68, while the SurfaceView API puts the ratio on the video layer where
-    /// OPLUS ignores it for the EDR ramp; verified on-device with the HDR10+
-    /// "lake" test clip).
+    /// layer, which is the one OPLUS actually ramps: the device dump shows
+    /// `desired hdr/sdr ratio=5.0` on the activity's window layer with the SDR
+    /// UI dimmed to ~0.68, while the SurfaceView API puts the ratio on the video
+    /// layer where OPLUS ignores it for the EDR ramp (verified on-device with
+    /// the HDR10+ "lake" test clip).
     ///
-    /// The window must ALSO be switched to `COLOR_MODE_HDR`. Nova calls
-    /// `window.setColorMode(COLOR_MODE_HDR)` the moment HDR capabilities are
-    /// detected, and OPLUS gates the headroom/EDR ramp on the window layer
-    /// actually being in HDR color mode - Nova's window layer is DISPLAY_P3
-    /// (0x188a0000) with the ratio; ours stayed at the default V0_SRGB until
-    /// this was added, which is why the headroom call alone had no visible
-    /// effect on the "lake" clip.
+    /// The window must ALSO be switched to `COLOR_MODE_HDR` the moment HDR
+    /// capabilities are detected, and OPLUS gates the headroom/EDR ramp on the
+    /// window layer actually being in HDR color mode: the device dump shows the
+    /// ramping app's window layer in DISPLAY_P3 (0x188a0000) with the ratio,
+    /// while ours stayed at the default V0_SRGB until this was added - which is
+    /// why the headroom call alone had no visible effect on the "lake" clip.
     ///
     /// Finally the video surface's dataspace is set CONSUMER-side via
-    /// `SurfaceControl.Transaction.setDataSpace` (Nova's `setSurfaceDataSpace`).
-    /// Without it, OPLUS HWC reports `UNSUPPORTDATASPACE` for the BT2020_PQ
-    /// layer and SF falls back to client composition, which never engages the
-    /// EDR boost - the `current hdr/sdr ratio` stays 1.0 (verified in dumpsys:
-    /// Nova's video layer is device-composited with the ratio ramping at 1.468;
-    /// ours was `forceClientComposition=true clientType=UNSUPPORTDATASPACE` and
-    /// stuck at 1.0 until this call).
+    /// `SurfaceControl.Transaction.setDataSpace`. Without it, OPLUS HWC reports
+    /// `UNSUPPORTDATASPACE` for the BT2020_PQ layer and SF falls back to client
+    /// composition, which never engages the EDR boost - the `current hdr/sdr
+    /// ratio` stays 1.0 (verified in dumpsys: a device-composited layer shows the
+    /// ratio ramping at 1.468, while ours was
+    /// `forceClientComposition=true clientType=UNSUPPORTDATASPACE` and stuck at
+    /// 1.0 until this call).
     /// `Window.getDesiredHdrHeadroom`/`setDesiredHdrHeadroom` are API 31+. The
     /// guards keep the call off pre-S devices even if the outer TIRAMISU gate
     /// is ever relaxed, and the NoSuchMethodError catch covers vendor ROMs that
@@ -2446,8 +2444,8 @@ class ExoPlayerView(
         // with the hybrid-composition platform view (see exo_player.dart) the
         // video's `SurfaceView` is now a real layer on the physical HDR panel,
         // and the decoder's own output carries the correct BT.2020 PQ dataspace
-        // + TP10 buffer - device-composited exactly like Just Player (verified
-        // on-device: `composition type=DEVICE`, `dataspace=BT2020_ITU_PQ`,
+        // + TP10 buffer - device-composited exactly like a native player
+        // (verified on-device: `composition type=DEVICE`, `dataspace=BT2020_ITU_PQ`,
         // `whitePointNits=1249.99`, display in DISPLAY_P3). Forcing COLOR_MODE_HDR
         // / headroom / setDataSpace on top was the old virtual-display workaround
         // and we have never needed it once the surface reaches the panel natively.

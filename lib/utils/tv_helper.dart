@@ -28,7 +28,7 @@ Future<void> initTvMode() async {
 /// Whether the app is running on an Android TV / Fire TV device.
 ///
 /// Prefers the native check (Android TV ui mode, leanback/Fire TV feature
-/// flags - mirrors Just Player's `isTvBox()`), falling back to the screen
+/// flags - the standard TV-box detection), falling back to the screen
 /// width heuristic (960dp+ landscape) until [initTvMode] resolves and on
 /// non-Android platforms.
 bool isTvMode(BuildContext context) {

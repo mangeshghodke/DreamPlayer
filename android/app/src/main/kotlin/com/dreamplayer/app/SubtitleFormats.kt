@@ -12,8 +12,8 @@ import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 import java.util.Locale
 
-/// Subtitle format detection and sibling auto-pairing, mirroring Just Player's
-/// `SubtitleUtils` but expanded to every format the player supports.
+/// Subtitle format detection and sibling auto-pairing, expanded to every
+/// format the player supports.
 ///
 /// Sideloaded sidecar files are matched to Media3 MIME types so they flow
 /// through Media3's subtitle stack. Formats Media3 parses natively (SubRip,
@@ -96,7 +96,7 @@ object SubtitleFormats {
         }
     }
 
-    /// e.g. `Show.S01E01.eng.srt` -> `eng` (Just Player's rule: the 2..6-char
+    /// e.g. `Show.S01E01.eng.srt` -> `eng` (the rule: the 2..6-char
     /// segment between the last two dots is treated as a language tag).
     fun languageFromFileName(path: String): String? {
         val lower = path.lowercase(Locale.ROOT)
@@ -134,7 +134,7 @@ object SubtitleFormats {
         path.substringAfterLast('.').lowercase(Locale.ROOT)
 
     /// All subtitle files in the video's folder that plausibly pair with it
-    /// (Just Player's `findSubtitle` rule, expanded to keep every candidate):
+    /// (the sidecar-matching rule, expanded to keep every candidate):
     /// an exact filename-prefix match always wins; when the folder has exactly
     /// one video and one subtitle, that subtitle is the only candidate. The
     /// list is ordered best-match first so the caller can mark the first entry

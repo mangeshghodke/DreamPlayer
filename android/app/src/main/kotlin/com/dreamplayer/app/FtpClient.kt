@@ -124,7 +124,7 @@ class FtpClient(private val context: Context) {
                         listDirectory(server, path, videoOnly = true)
                     }
                 }
-                // Nova-parity: the sidecar service needs the *full* directory
+                // The sidecar service needs the *full* directory
                 // listing (videos AND sidecar subs) to pair by name - the
                 // regular `listDirectory` filters to video extensions only and
                 // would strip the `.srt` so `_findFtp` never sees it.
@@ -137,7 +137,7 @@ class FtpClient(private val context: Context) {
                         listDirectory(server, path, videoOnly = false)
                     }
                 }
-                // Nova-parity sidecar prefetch: read a subtitle file's bytes so
+                // Sidecar prefetch: read a subtitle file's bytes so
                 // the Dart side can write it to a local cache and hand the engine
                 // a file:// track (AVP issue #1605) instead of streaming the
                 // remote ftp:// URL (which is fragile to reconnect/seek).

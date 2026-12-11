@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../services/audio_transcode_store.dart';
 
-/// Shared Kodi-style Volume Amplification (All Channels) + individual
+/// Shared Volume Amplification (All Channels) + individual
 /// Front / Center / Surround trims and per-group Mute switches used in both
 /// Settings → Audio and the Player Playback Settings sheet.
 class Ac3VolumeControls extends StatelessWidget {

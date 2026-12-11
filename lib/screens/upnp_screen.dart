@@ -238,7 +238,7 @@ class _UpnpScreenState extends State<UpnpScreen> {
     );
   }
 
-  /// Detect TV series folder + fetch TMDB header metadata (Nova-style).
+  /// Detect TV series folder + fetch TMDB header metadata.
   Future<void> _detectAndLoadSeriesFolder(List<UpnpEntry> entries) async {
     final server = _activeServer;
     if (server == null) return;

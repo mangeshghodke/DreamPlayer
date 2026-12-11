@@ -66,8 +66,7 @@ class WebDAVClient(private val context: Context) {
 
         /// Reasonable cap for a downloaded subtitle sidecar (50 MiB - far larger
         /// than any real .srt/.ass/.vtt/.sub; protects against a misconfigured
-        /// server answering a wrong URL with a huge file, mirroring Nova's
-        /// MAX_SUB_SIZE guard).
+        /// server answering a wrong URL with a huge file).
         private const val MAX_SUB_BYTES = 50 * 1024 * 1024
     }
 
@@ -189,7 +188,7 @@ class WebDAVClient(private val context: Context) {
                     // WebDAV server ([id]) or explicit [headers]/[allowSelfSigned]
                     // for generic http(s) sources. Used to probe a candidate
                     // sidecar subtitle URL and fetch it to a local cache file
-                    // (Nova-style), so the engine never has to stream an
+                    // (probe + cache), so the engine never has to stream an
                     // authenticated subtitle over the network.
                     val id = call.argument<String>("id")
                     val url = call.argument<String>("url") ?: ""

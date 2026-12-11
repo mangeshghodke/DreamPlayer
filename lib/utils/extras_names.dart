@@ -1,7 +1,7 @@
-/// Infuse-style extras naming (competitor-gap #9).
+/// Extras naming (competitor-gap #9).
 ///
 /// A file is an "extra" when a hyphen/space/underscore/dot-delimited token of
-/// its name (before the extension) is one of the keywords Infuse uses:
+/// its name (before the extension) is one of these keywords:
 /// `trailer`, `deleted`, `behindthescenes`, `featurette`, `interview`,
 /// `scene`, `short`, `other`. The part of the name BEFORE the keyword is the
 /// title the extra belongs to, so `The Matrix-deleted-1080p.mkv` groups under
@@ -11,7 +11,7 @@
 /// unit-tested and reused by every browser.
 library;
 
-/// The Infuse keyword -> human label shown on the extras row.
+/// The keyword -> human label shown on the extras row.
 const Map<String, String> extrasKindLabels = {
   'trailer': 'Trailer',
   'deleted': 'Deleted scene',

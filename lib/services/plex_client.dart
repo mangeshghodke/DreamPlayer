@@ -865,7 +865,7 @@ class PlexClient {
 
   /// Absolute artwork URL for an item's poster (`thumb`), token as
   /// `X-Plex-Token`, or null when the item has no thumb. Used for
-  /// Infuse-style library cards and poster thumbnails.
+  /// Server-provided library cards and poster thumbnails.
   String? thumbUrl(PlexServer server, PlexItem item) {
     final path = item.thumbPath;
     if (path == null || path.isEmpty) return null;

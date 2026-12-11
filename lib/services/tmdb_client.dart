@@ -980,7 +980,7 @@ class ParsedFileName {
     'french', 'german', 'uncut', 'esub', 'subs', 'subtitle', 'tk',
     'nf', 'netflix', 'amzn', 'amazon', 'hbo', 'hulu', 'hdhub4u', 'hdbr',
     'hi10p', 'ma10p', 'hi444',
-    // Nova-style additional garbage
+    // Additional garbage
     'dvdscr', 'bdrip', 'brrip', 'hdrip', 'hdlight', 'minibdrip',
     'xvid', 'divx', 'wmv', 'flv', 'f4v', 'asf', 'vob',
     'dts-x', 'dts-hd.ma', 'uhd', 'dolby',
@@ -1108,7 +1108,7 @@ class ParsedFileName {
 final yearMatch = _yearPattern.firstMatch(name);
     int? year;
     if (yearMatch != null && yearMatch.start > 0) {
-      // Nova-style: extract the LAST year from the string (important for
+      // Extract the LAST year from the string (important for
       // `Show Name S01E01 (2019)` where 2019 is the year, not S01).
       // Find all year matches and take the last one.
       final allYears = _yearPattern.allMatches(name).toList();
@@ -1121,7 +1121,7 @@ final yearMatch = _yearPattern.firstMatch(name);
       }
     }
 
-    // Nova-style: remove empty parentheses left after year extraction
+    // Remove empty parentheses left after year extraction
     name = name.replaceAll(RegExp(r'\(\s*\)'), ' ');
 
     // The year-strip above shrinks the string by 3 chars, shifting every
@@ -1645,7 +1645,7 @@ final yearMatch = _yearPattern.firstMatch(name);
   static String _cleanName(String raw) {
     var cleaned = raw;
 
-    // Nova-style: strip out everything in brackets <[{( .. )})>, most of the time teams names, etc
+    // Strip out everything in brackets <[{( .. )})>, most of the time teams names, etc
     cleaned = cleaned.replaceAll(RegExp(r'[<({\[\]>)}\]]'), ' ');
 
     // Codec tags glued to their channel layout (e.g. `DDP5.1`, `AC3.5.1`).
@@ -1662,7 +1662,7 @@ final yearMatch = _yearPattern.firstMatch(name);
       ' ',
     );
 
-    // Nova-style: remove garbage case-sensitively (must be surrounded by separators)
+    // Remove garbage case-sensitively (must be surrounded by separators)
     for (final g in _garbageCaseSensitive) {
       cleaned = cleaned.replaceAll(
         RegExp('[ ._-]$g(?:[ ._-]|\$)', caseSensitive: false),
@@ -1688,7 +1688,7 @@ final yearMatch = _yearPattern.firstMatch(name);
       );
     }
 
-    // Nova-style: remove garbage case-insensitively
+    // Remove garbage case-insensitively
     // Must run BEFORE dot/hyphen replacement so `5.1`, `7.1`, `2.0`, `WEB-DL`
     // are still contiguous tokens.
     for (final n in _noise) {
@@ -1718,10 +1718,10 @@ final yearMatch = _yearPattern.firstMatch(name);
       ' ',
     );
 
-    // Nova-style: replace dots and underscores with spaces (AFTER noise removal)
+    // Replace dots and underscores with spaces (AFTER noise removal)
     cleaned = cleaned.replaceAll(RegExp(r'[._]'), ' ');
 
-    // Nova-style: replace hyphens, en-dashes, em-dashes with spaces
+    // Replace hyphens, en-dashes, em-dashes with spaces
     // (AFTER noise removal so WEB-DL was already matched as a whole token)
     cleaned = cleaned.replaceAll(RegExp(r'[-\u2013\u2014]'), ' ');
 
@@ -1731,7 +1731,7 @@ final yearMatch = _yearPattern.firstMatch(name);
     return cleaned;
   }
 
-  /// Nova-style: garbage that could be present in real names, matched with tight case sensitive syntax.
+  /// Garbage that could be present in real names, matched with tight case sensitive syntax.
   /// These strings will only match if separated by any of " .-_".
   /// Note: WEB is NOT here - it conflicts with WEB-DL (the case-sensitive regex
   /// `.WEB-` matches the hyphen separator, eating WEB from WEB-DL and leaving DL).
@@ -2113,7 +2113,7 @@ class TmdApi {
       parsed.isEpisode ? (parsed.seriesName ?? parsed.title) : parsed.title,
     ).toLowerCase();
     final title = movie.title.toLowerCase();
-    // Nova-style: Levenshtein distance for robust matching.
+    // Levenshtein distance for robust matching.
     final dist = _levenshteinDistance(query, title);
     final maxLen = query.length > title.length ? query.length : title.length;
     if (maxLen == 0) return 0.0;
@@ -2121,11 +2121,11 @@ class TmdApi {
     // threshold: distance ≤ 30% of max length = pass (≥ 0.5).
     var score = (1.0 - dist / maxLen).clamp(0.0, 1.0);
 
-    // Nova-style: Year bonus - deliberately NOT clamped so it can break
+    // Year bonus - deliberately NOT clamped so it can break
     // ties when two results both score 1.0 on Levenshtein (exact match).
     if (parsed.year != null && movie.year == parsed.year) {
       if (!(parsed.isEpisode || (parsed.seriesName?.isNotEmpty ?? false))) {
-        // Nova uses 0.15 for movie year match
+        // A 0.15 bonus is used for a movie year match
         score += 0.15;
       } else {
         // Tiny tiebreaker for TV - only matters when two results tie on title.
@@ -4145,7 +4145,7 @@ static int? _trailingPartNumber(String folderName) {
     return words.join(' ');
   }
 
-  /// Nova-style: background-resolve TMDB metadata for every video in a folder.
+  /// Background-resolve TMDB metadata for every video in a folder.
   /// Each file gets its own `resolve()` call; already-cached entries are
   /// skipped. Resolutions fire-and-forget with a small stagger to avoid
   /// hitting TMDB rate limits - callers listen to [notifyListeners] to pick
@@ -4176,7 +4176,7 @@ static int? _trailingPartNumber(String folderName) {
     });
   }
 
-  /// Nova-style: when a file resolves, check all prefetch-list files that
+  /// When a file resolves, check all prefetch-list files that
   /// share the same detected series name and carry the meta to any that
   /// are still unresolved.  This makes every episode in a TV folder show
   /// the show's poster as soon as the first episode resolves.
@@ -4654,7 +4654,7 @@ static int? _trailingPartNumber(String folderName) {
     notifyListeners();
   }
 
-  /// Nova-style: carry a folder's TMDB metadata to every video file inside it.
+  /// Carry a folder's TMDB metadata to every video file inside it.
   /// For a TV show folder this means every episode gets the show's poster
   /// without re-searching TMDB per file.
   void carryFolderMetaToAll(String folderKey,

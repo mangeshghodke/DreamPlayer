@@ -73,7 +73,7 @@ void main() {
     expect(s, contains("'Passthrough (a decode)'"));
   });
 
-  test('TV focus uses scale+tint, NO blue ring (Nova/Just Player style)', () {
+  test('TV focus uses scale+tint, NO blue ring', () {
     final tile = read('lib/widgets/tv_tile.dart');
     expect(tile.contains('border: Border.all('), isFalse);
     expect(tile.contains('boxShadow'), isFalse);

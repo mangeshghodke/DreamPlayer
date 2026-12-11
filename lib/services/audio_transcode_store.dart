@@ -47,7 +47,7 @@ class AudioTranscodeAllStore {
 /// Persists volume amplification and individual channel trims (Front, Center,
 /// Surround) + mutes for AC-3 transcoded surround audio (Android only).
 ///
-/// Matches Kodi's Volume Amplification: applies only to decoded/transcoded audio
+/// Volume Amplification: applies only to decoded/transcoded audio
 /// streams, never to native AC-3/DTS passthrough bitstreams.
 class Ac3VolumeConfig {
   const Ac3VolumeConfig({

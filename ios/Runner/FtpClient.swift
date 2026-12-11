@@ -325,7 +325,7 @@ final class FtpClient: NSObject {
     /// Full directory listing (videos AND sidecar subtitle files) without the
     /// video-only filter the browser uses - mirrors the Android
     /// `listDirectoryAll` so the Dart sidecar service can pair `.srt`/`.ass`
-    /// files by name (Nova `RawListerFactory.getFileList()`).
+    /// files by name (the full directory listing).
     static func listDirectoryAll(serverId: String, requestedPath: String) async throws -> [[String: Any]] {
         try await listDirectory(serverId: serverId, requestedPath: requestedPath, videoOnly: false)
     }

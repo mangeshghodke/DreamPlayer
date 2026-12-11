@@ -18,14 +18,14 @@ const String exoPlayerViewType = 'dreamplayer/exo_player';
 /// How the video fills the playback view.
 ///
 /// Maps to Media3 `AspectRatioFrameLayout` resize modes on Android and AVPlayer
-/// `videoGravity` on iOS. Matches Nova Video Player's "Format" menu options:
+/// `videoGravity` on iOS. The fit-mode menu options:
 /// Original, Fullscreen, Stretched, Crop, 4:3, 16:9, 1.85:1, 2.39:1.
 enum VideoFitMode {
   /// Source aspect ratio (letterbox on the screen).
   fit(0),
 
   /// Fullscreen: keep display dimensions, ignore AR (remove black bars by
-  /// cropping). Equivalent to Nova's `FULL_SCREEN`.
+  /// cropping). Equivalent to a full-screen stretch.
   fullscreen(1),
 
   /// Crop to fill: fills the view, keeps aspect, cuts off overflow.
@@ -625,7 +625,7 @@ abstract class PlaybackController {
   /// is unaffected (processors only see decoded PCM).
   Future<void> setAudioDownmix(bool enabled);
 
-  /// Sets Kodi-style Volume Amplification (all channels) and individual
+  /// Sets Volume Amplification (all channels) and individual
   /// Front/Center/Surround trims + mutes for AC-3 transcoded audio on Android.
   /// Direct AC-3/DTS passthrough bitstreams are unaffected.
   Future<void> setAc3VolumeConfig(Ac3VolumeConfig config);
@@ -786,7 +786,7 @@ class ExoPlayerController implements PlaybackController {
     return _latest;
   }
 
-  /// Raw engine telemetry for the playback stats HUD (Infuse-style overlay):
+  /// Raw engine telemetry for the playback stats HUD:
   /// format fps/bitrate plus the cumulative video decoder counters. Returns
   /// null when the channel is not attached. Dart computes the RENDERED fps
   /// from consecutive polls (see RenderedFpsMeter) - Media3 only exposes
@@ -1022,7 +1022,7 @@ Size iosFitBoxSize(Size available, VideoFitMode mode) {
 /// through that path - the PQ/HLG transfer and the BT.2020 dataspace are lost
 /// before the display ever sees them, so HDR/DV content renders washed out
 /// (verified on-device: the DV P8 `c884f7` SurfaceView composited as CLIENT
-/// into `flutter-vd#1` with `HWC Support: dv=false`, while Just Player's same
+/// into `flutter-vd#1` with `HWC Support: dv=false`, while a reference player's same
 /// file device-composited onto the HDR panel). Hybrid composition keeps the
 /// SurfaceView as a real layer on the physical display, so the decoder's PQ
 /// output goes straight to the HWC and the display tone-maps it natively.

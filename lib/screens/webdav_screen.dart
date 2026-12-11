@@ -253,7 +253,7 @@ class _WebDavScreenState extends State<WebDavScreen> {
     );
   }
 
-  /// Detect TV series folder + fetch TMDB header metadata (Nova-style).
+  /// Detect TV series folder + fetch TMDB header metadata.
   Future<void> _detectAndLoadSeriesFolder(List<WebDavEntry> entries) async {
     final server = _browsing;
     if (server == null) return;

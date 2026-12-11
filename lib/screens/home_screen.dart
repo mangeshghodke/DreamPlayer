@@ -1085,7 +1085,7 @@ class _HomeScreenState extends State<HomeScreen>
   /// match is a **movie** opens the movie details screen (with a Play bar) -
   /// the season/episode view would render a lone film as "Episode 1" with no
   /// way to play it. Everything else opens [SeriesSeasonsScreen] for the
-  /// Nova-style season poster grid UI.
+  /// Season poster grid UI.
   Future<void> _openSearch() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const LibrarySearchScreen()),
@@ -2340,7 +2340,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   /// Builds the continue-watching grid, grouping TV episodes by show
-  /// (Nova-style). Movies and standalone videos pass through ungrouped.
+  /// below. Movies and standalone videos pass through ungrouped.
   Widget _buildContinueWatchingGrid(ThemeData theme) {
     final grouped = _groupedByShow(_entries);
     return _videoGridSliver(

@@ -105,7 +105,7 @@ class SubtitleStyle {
   /// show each cue LATER than authored.
   final int delayMs;
 
-  /// Vertical position offset (0-255). 0 = bottom, 255 = top. Nova default ~20.
+  /// Vertical position offset (0-255). 0 = bottom, 255 = top.
   final int verticalPosition;
 
   static const _prefsKey = 'dreamplayer.subStyle';

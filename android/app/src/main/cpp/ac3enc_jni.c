@@ -1,7 +1,7 @@
 /*
  * ac3enc_jni.c - JNI wrapper around a minimal static FFmpeg build that
  * contains the AC3 encoder + libswresample (tool/build_ffmpeg_ac3.sh).
- * Matches Kodi's AEEncoderFFmpeg + ActiveAEResampleFFmpeg architecture:
+ * Matches the standard FFmpeg encoder + resampler architecture:
  *   - Accepts any linear PCM depth (U8, S16LE/BE, S24LE/BE, S32LE/BE, Float32)
  *   - Accepts any input sample rate and resamples to target AC3 rate (32/44.1/48 kHz)
  *   - Properly downmixes 7.1 / >6ch via libswresample to AC3 5.1 (FL,FR,FC,LFE,BL,BR)

@@ -275,7 +275,7 @@ class SmbClient {
 
   /// Full directory listing (videos AND sidecar subtitles) without the
   /// video-only filter and without the native subtitle-attachment logic, so
-  /// the sidecar service can pair subtitles by name (Nova parity). Mirrors
+  /// the sidecar service can pair subtitles by name (parity with the other
   /// the FTP `listDirectoryAll` channel method.
   Future<List<SmbEntry>> listDirectoryAll(
     String serverId,
@@ -338,7 +338,7 @@ class SmbClient {
     return result ?? {};
   }
 
-  /// Nova-parity sidecar prefetch: reads a subtitle file's bytes directly off
+  /// Sidecar prefetch: reads a subtitle file's bytes directly off
   /// the share (via the same jcifs-ng machinery as the playback data source).
   /// Returns null when the file doesn't exist / is unreadable, so sidecar
   /// discovery can treat it as "no subtitle".

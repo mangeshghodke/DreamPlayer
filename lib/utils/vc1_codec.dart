@@ -24,9 +24,9 @@
 /// with MPV" is the working answer rather than a fallback we can select
 /// internally.
 ///
-/// Just Player (moneytoo/Player) is pure Media3 and has the identical black
-/// screen; its maintainer tells users to use mpv. Nova does support VC-1, but
-/// via its own C FFmpeg core, not a library we can drop in.
+/// A pure-Media3 player shows the identical black screen and its own answer is
+/// also "use mpv"; the only engine here that supports VC-1 does it via its own
+/// C FFmpeg core, not a library we can drop in.
 library;
 
 /// True when [value] names VC-1, in either the codec or MIME spelling.

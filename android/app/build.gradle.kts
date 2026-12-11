@@ -173,7 +173,7 @@ dependencies {
     // SubtitleFormats format-sniffing tests (issue #44). JUnit only -- the
     // logic under test is pure and needs no Android runtime.
     testImplementation("junit:junit:4.13.2")
-    // SMB2/3 client (jcifs-ng) - Nova and CX File Explorer's SMB library;
+    // SMB2/3 client (jcifs-ng) - the SMB library used by file explorers;
     // measured ~75 MB/s on the real NAS vs ~4-6 MB/s for smbj.
     // jcifs-ng 2.1.10's ASN.1 SPNEGO parsing requires BouncyCastle 1.78+
     // (BC <1.77 has a broken DLApplicationSpecific cast that crashes share

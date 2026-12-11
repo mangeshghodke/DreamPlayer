@@ -1,6 +1,6 @@
-// Subtitle text encoding (charset) options, mirroring Nova's `codepage_entries`
+// Subtitle text encoding (charset) options: Default (auto) plus explicit
 // / `codepage_entryvalues` in `res/values/arrays.xml`.
-// Nova exposes: Default (auto) + 15 explicit Windows codepages for subtitle
+// Windows codepages for subtitle files. The list is Default (auto) + 15
 // text files. `0` is Auto (UTF-8 BOM/strict -> CP1252 fallback in
 // `SubtitleFormats.toUtf8`); the rest are Windows codepage numbers.
 library;

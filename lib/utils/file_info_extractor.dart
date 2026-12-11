@@ -29,7 +29,7 @@ class FileInfo {
 }
 
 /// Extracts video codec, audio codec, channels, resolution, HDR format,
-/// and FPS from a filename. Nova-style: parses common release naming
+/// and FPS from a filename. It parses common release naming
 /// conventions to populate technical metadata without reading the file.
 FileInfo extractFileInfo(String fileName) {
   final name = fileName.toLowerCase();

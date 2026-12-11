@@ -4,7 +4,7 @@
 Apple constrains the *canvas* dimensions (pixel-exact per display slot) but not
 the layout inside it, so a single device shot with a headline over a coloured
 background is a legitimate screenshot. This builds that, following the layout
-system popularised by Infuse/VLC-style composites:
+system popularised by composited posters:
 
   * one dominant device, bleeding off the bottom edge
   * one bold headline line (or two) and a short subhead
@@ -52,7 +52,7 @@ ACCEPTED = {
 # like a washed-out rectangle. They also skip device frames entirely: rounded
 # corners plus a soft shadow are enough, and a mockup only adds clutter.
 #
-# "dark" is the previous Infuse-style treatment, kept because a dark canvas suits
+# "dark" is the previous treatment, kept because a dark canvas suits
 # full-bleed hero art (a real film frame) better than a white one does.
 STYLES = {
     "light": dict(bg_top=(0xFF, 0xFF, 0xFF), bg_bottom=(0xF1, 0xF1, 0xF5),

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 /// A single snapshot of the live playback performance, shown in the player's
-/// stats HUD (Infuse-style overlay). One source of truth for the MPV and
+/// stats HUD. One source of truth for the MPV and
 /// Media3 engines + the formatting shared with the HUD widget.
 class PlaybackStats {
   const PlaybackStats({

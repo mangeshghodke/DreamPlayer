@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'cached_image.dart';
 import 'tv_tile.dart';
 
-/// Infuse-style "libraries" grid: one artwork card per entry, server-provided
+/// "Libraries" grid: one artwork card per entry, server-provided
 /// backdrop/poster with a gradient + name overlay. Shared by the Jellyfin and
 /// Plex browsers at the server level.
 class LibraryCardGrid extends StatelessWidget {

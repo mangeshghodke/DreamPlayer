@@ -14,8 +14,9 @@ data class Ac3VolumeGains(
 /**
  * JNI wrapper around the minimal FFmpeg build that contains only the AC3
  * encoder (`libac3enc.so`, built from `ac3enc_jni.c` + `tool/build_ffmpeg_ac3.sh`).
- * Same encoder Kodi uses for "transcode to Dolby Digital"
- * (xbmc AEEncoderFFmpeg: AV_CODEC_ID_AC3, S16P planar, 1536-sample frames).
+ * A minimal FFmpeg AC3 encoder build (AV_CODEC_ID_AC3, S16P planar,
+ * 1536-sample frames) - the same configuration used for "transcode to Dolby
+ * Digital" paths.
  *
  * Raw AC3 frames out; IEC61937 packing happens in [packAc3Iec61937].
  */
@@ -143,17 +144,16 @@ object Ac3Encoder {
 }
 
 /**
- * IEC 61937 burst packing for one raw AC3 frame (per IEC 61937-1 and Kodi's
- * `CAEPackIEC61937::PackAC3`):
+ * IEC 61937 burst packing for one raw AC3 frame (per IEC 61937-1):
  *
  *   Pa = 0xF872, Pb = 0x4E1F  (sync words)
  *   Pc = 0x0001 | (bsmod << 8) (AC3 data type + bitstream mode from frame byte 5)
  *   Pd = frame size in BITS
  *
  * On little-endian Android, AudioTrack(ENCODING_IEC61937) expects native
- * little-endian 16-bit words throughout (header + payload). Kodi stores the
- * preamble as native uint16_t (so 0xF872 is [0x72, 0xF8] in memory) and swaps
- * each payload 16-bit word. We do the same: header little-endian, payload
+ * little-endian 16-bit words throughout (header + payload). The preamble is
+ * stored as native uint16_t (so 0xF872 is [0x72, 0xF8] in memory) and each
+ * payload 16-bit word is swapped. We do the same: header little-endian, payload
  * byte-swapped from the frame's big-endian to little-endian.
  *
  * Pure function so it can be unit-tested on the JVM.
@@ -164,7 +164,7 @@ fun packAc3Iec61937(frame: ByteArray): ByteArray {
     val bits = frame.size * 8
     val padded = frame.size + (frame.size and 1)
     val out = ByteArray(8 + padded)
-    // Header as native little-endian uint16_t (matching Kodi's AESinkAUDIOTRACK)
+    // Header as native little-endian uint16_t, as the IEC61937 AudioTrack wants
     out[0] = 0x72.toByte() // Pa low
     out[1] = 0xF8.toByte() // Pa high
     out[2] = 0x1F.toByte() // Pb low

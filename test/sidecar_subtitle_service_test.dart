@@ -184,7 +184,7 @@ void main() {
     });
   });
 
-  group('candidateSiblingUrls (Nova-style direct probes)', () {
+  group('candidateSiblingUrls (direct probes)', () {
     test('empty for unparseable URI', () {
       expect(SidecarSubtitleService.candidateSiblingUrls(''), isEmpty);
     });
@@ -254,7 +254,7 @@ void main() {
       // In a headless test the SMB/FTP/WebDAV MethodChannels are absent, so
       // the native fetch throws (caught) → the original remote URI is kept so
       // the engine can still stream it. This is the "never drop a sidecar"
-      // contract behind the Nova-style local-copy prefetch.
+      // contract behind the local-copy prefetch.
       final video = VideoItem(id: 'x', title: 'x', duration: Duration.zero);
       final smb = _sub('smb://server/share/Show.eng.srt', isDefault: true);
       final out =
