@@ -81,6 +81,21 @@ void main() {
       // The sheet did open, and its content is reachable.
       expect(find.text('Unlock DreamPlayer Premium'), findsOneWidget);
       expect(find.text('7-Day Free Trial'), findsOneWidget);
+
+      // Restore Purchases is BELOW the content and near the BOTTOM of the
+      // sheet - it used to float up directly under the premium title whenever
+      // the store returned no products (user report 2026-12-11: "restore
+      // purchase button should be at bottom ... its showing at top below
+      // premium text").
+      final restore = find.text('Restore Purchases');
+      expect(tester.getTopLeft(restore).dy,
+          greaterThan(tester.getTopLeft(find.text('7-Day Free Trial')).dy),
+          reason: 'Restore Purchases must sit below the trial block');
+      // Logical pixels: the window is shape.$3 dp tall.
+      expect(tester.getBottomRight(restore).dy,
+          greaterThan(shape.$3 * 0.7),
+          reason: 'Restore Purchases must sit at the bottom of the sheet, not '
+              'under the premium title');
     });
   }
 
