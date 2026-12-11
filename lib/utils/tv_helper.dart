@@ -37,6 +37,22 @@ bool isTvMode(BuildContext context) {
   return _wideScreen();
 }
 
+/// Width (logical pixels) at which a window counts as WIDE.
+///
+/// 760 is the app's single wide-screen line: the home grid steps from 2 to 4
+/// columns at the same width (`LayoutStore.autoColumnsForWidth`), so one
+/// number covers both instead of two thresholds that drift apart.
+const double kWideScreenWidth = 760;
+
+/// Whether the current window is at least [kWideScreenWidth] wide.
+///
+/// Width, not device type: a phone in landscape crosses it and gets the
+/// two-pane Settings, while an iPad's Split View half falls below it and keeps
+/// the single-column accordion. Reads [MediaQuery], so rotation and a Split
+/// View resize re-evaluate on their own with no orientation listener.
+bool isWideScreen(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= kWideScreenWidth;
+
 bool _wideScreen() {
   final view = WidgetsBinding.instance.platformDispatcher.views.first;
   return view.physicalSize.width / view.devicePixelRatio >= 960;

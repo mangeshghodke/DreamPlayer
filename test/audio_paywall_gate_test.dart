@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'test_helper.dart';
 
 import 'package:dream_player/l10n/app_localizations.dart';
 import 'package:dream_player/screens/paywall_sheet.dart';
@@ -47,18 +48,21 @@ void main() {
   }
 
   String audioTitle(WidgetTester tester) {
-    return AppLocalizations.of(tester.element(find.byType(SettingsScreen)))
-        .settingsAudio;
+    return AppLocalizations.of(
+      tester.element(find.byType(SettingsScreen)),
+    ).settingsAudio;
   }
 
   String nightTitle(WidgetTester tester) {
-    return AppLocalizations.of(tester.element(find.byType(SettingsScreen)))
-        .settingsNightMode;
+    return AppLocalizations.of(
+      tester.element(find.byType(SettingsScreen)),
+    ).settingsNightMode;
   }
 
   String spatialTitle(WidgetTester tester) {
-    return AppLocalizations.of(tester.element(find.byType(SettingsScreen)))
-        .settingsSpatialAudio;
+    return AppLocalizations.of(
+      tester.element(find.byType(SettingsScreen)),
+    ).settingsSpatialAudio;
   }
 
   Future<void> openAudioSection(WidgetTester tester) async {
@@ -89,8 +93,12 @@ void main() {
   }
 
   group('Android is free', () {
-    testWidgets('night mode can be turned on with no entitlement',
-        (tester) async {
+    testWidgets('night mode can be turned on with no entitlement', (
+      tester,
+    ) async {
+      // Phone window: this test is about the single-column accordion.
+      setPhoneViewport(tester);
+      addTearDown(() => resetViewport(tester));
       // Android's `advanced` is hardcoded true, so the gate resolves to
       // "available" and the paywall never opens.
       expect(Entitlements.instance.isEntitled, isTrue);
@@ -109,13 +117,19 @@ void main() {
       expect(find.byType(PaywallSheet), findsNothing);
     });
 
-    testWidgets('the spatial-audio row is not even offered on Android',
-        (tester) async {
+    testWidgets('the spatial-audio row is not even offered on Android', (
+      tester,
+    ) async {
+      // Phone window: this test is about the single-column accordion.
+      setPhoneViewport(tester);
+      addTearDown(() => resetViewport(tester));
       await tester.pumpWidget(wrap(const SettingsScreen()));
       await openAudioSection(tester);
 
-      expect(find.widgetWithText(SwitchListTile, spatialTitle(tester)),
-          findsNothing);
+      expect(
+        find.widgetWithText(SwitchListTile, spatialTitle(tester)),
+        findsNothing,
+      );
     });
   });
 
@@ -131,8 +145,12 @@ void main() {
       await Entitlements.instance.setDebugFreeUser(false);
     });
 
-    testWidgets('turning night mode on opens the paywall and saves nothing',
-        (tester) async {
+    testWidgets('turning night mode on opens the paywall and saves nothing', (
+      tester,
+    ) async {
+      // Phone window: this test is about the single-column accordion.
+      setPhoneViewport(tester);
+      addTearDown(() => resetViewport(tester));
       await tester.pumpWidget(wrap(const SettingsScreen()));
       await openAudioSection(tester);
 
@@ -154,6 +172,9 @@ void main() {
     });
 
     testWidgets('turning night mode OFF is always free', (tester) async {
+      // Phone window: this test is about the single-column accordion.
+      setPhoneViewport(tester);
+      addTearDown(() => resetViewport(tester));
       // A saved ON (from an earlier entitled session) must be switchable
       // off without a paywall - the gate is on turning the feature ON.
       await NightModeStore.save(true);
@@ -172,18 +193,21 @@ void main() {
   });
 
   group('the wiring', () {
-    final settings =
-        File('lib/screens/settings_screen.dart').readAsStringSync();
+    final settings = File(
+      'lib/screens/settings_screen.dart',
+    ).readAsStringSync();
     final player = File('lib/screens/player_screen.dart').readAsStringSync();
     final paywall = File('lib/screens/paywall_sheet.dart').readAsStringSync();
 
-    test('the Settings night-mode row gates ON and saves AFTER the gate',
-        () {
+    test('the Settings night-mode row gates ON and saves AFTER the gate', () {
       final row = settings.indexOf('settingsNightMode)');
       expect(row, greaterThan(-1), reason: 'the row moved');
       final body = settings.substring(row, row + 700);
-      expect(body, contains('_settingsGate()'),
-          reason: 'turning night mode on must be gated');
+      expect(
+        body,
+        contains('_settingsGate()'),
+        reason: 'turning night mode on must be gated',
+      );
       expect(
         body.indexOf('_settingsGate()'),
         lessThan(body.indexOf('NightModeStore.save')),
@@ -191,34 +215,44 @@ void main() {
       );
     });
 
-    test('the Settings spatial-audio row gates ON and saves AFTER the gate',
-        () {
-      final row = settings.indexOf('settingsSpatialAudio)');
-      expect(row, greaterThan(-1), reason: 'the row moved');
-      final body = settings.substring(row, row + 700);
-      expect(body, contains('_spatialAudioGate()'),
-          reason: 'turning spatial audio on must be gated');
-      expect(
-        body.indexOf('_spatialAudioGate()'),
-        lessThan(body.indexOf('SpatialAudioStore.save')),
-        reason: 'the gate must run BEFORE the setting is stored',
-      );
-    });
+    test(
+      'the Settings spatial-audio row gates ON and saves AFTER the gate',
+      () {
+        final row = settings.indexOf('settingsSpatialAudio)');
+        expect(row, greaterThan(-1), reason: 'the row moved');
+        final body = settings.substring(row, row + 700);
+        expect(
+          body,
+          contains('_spatialAudioGate()'),
+          reason: 'turning spatial audio on must be gated',
+        );
+        expect(
+          body.indexOf('_spatialAudioGate()'),
+          lessThan(body.indexOf('SpatialAudioStore.save')),
+          reason: 'the gate must run BEFORE the setting is stored',
+        );
+      },
+    );
 
     test('the player night-mode switch and row both gate ON', () {
       final row = player.indexOf('playerNightModeTitle');
       expect(row, greaterThan(-1), reason: 'the row moved');
       final body = player.substring(row, row + 1800);
       // The switch and the row tap are two separate handlers; both gate.
-      expect(body, contains('_gate()'),
-          reason: 'turning night mode on from the player must be gated');
-      expect(body, contains('NightModeStore.save'),
-          reason: 'the row still saves the setting');
+      expect(
+        body,
+        contains('_gate()'),
+        reason: 'turning night mode on from the player must be gated',
+      );
+      expect(
+        body,
+        contains('NightModeStore.save'),
+        reason: 'the row still saves the setting',
+      );
     });
 
     test('the correction is iOS-only, so Android keeps the setting', () {
-      final ent =
-          File('lib/services/entitlements.dart').readAsStringSync();
+      final ent = File('lib/services/entitlements.dart').readAsStringSync();
       expect(
         ent.contains('defaultTargetPlatform != TargetPlatform.iOS'),
         isTrue,

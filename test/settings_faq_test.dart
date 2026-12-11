@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'test_helper.dart';
 
 import 'package:dream_player/l10n/app_localizations.dart';
 import 'package:dream_player/screens/settings_screen.dart';
@@ -19,12 +20,12 @@ void main() {
   });
 
   Widget wrap() => MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        // SettingsScreen is a tab body (no own Scaffold).
-        home: const Scaffold(body: SettingsScreen()),
-      );
+    locale: const Locale('en'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    // SettingsScreen is a tab body (no own Scaffold).
+    home: const Scaffold(body: SettingsScreen()),
+  );
 
   /// Scrolls a row into view without tapping it. The settings list is a lazy
   /// ListView, so adding a new section above the FAQ can push a row past the
@@ -71,8 +72,11 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    expect(finder, findsOneWidget,
-        reason: 'FAQ question "$question" is missing');
+    expect(
+      finder,
+      findsOneWidget,
+      reason: 'FAQ question "$question" is missing',
+    );
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
@@ -81,8 +85,12 @@ void main() {
     'android': TargetPlatform.android,
     'ios': TargetPlatform.iOS,
   }.entries) {
-    testWidgets('${entry.key}: TheTVDB FAQ is present and expands',
-        (tester) async {
+    testWidgets('${entry.key}: TheTVDB FAQ is present and expands', (
+      tester,
+    ) async {
+      // Phone window: this test is about the single-column accordion.
+      setPhoneViewport(tester);
+      addTearDown(() => resetViewport(tester));
       debugDefaultTargetPlatformOverride = entry.value;
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
@@ -105,15 +113,21 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
 
-    testWidgets('${entry.key}: Metadata section mentions both providers',
-        (tester) async {
+    testWidgets('${entry.key}: Metadata section mentions both providers', (
+      tester,
+    ) async {
+      // Phone window: this test is about the single-column accordion.
+      setPhoneViewport(tester);
+      addTearDown(() => resetViewport(tester));
       debugDefaultTargetPlatformOverride = entry.value;
       await tester.pumpWidget(wrap());
       await tester.pumpAndSettle();
 
-      final metadata = find.text(AppLocalizations.of(
-        tester.element(find.byType(SettingsScreen)),
-      ).settingsMetadata);
+      final metadata = find.text(
+        AppLocalizations.of(
+          tester.element(find.byType(SettingsScreen)),
+        ).settingsMetadata,
+      );
       await tester.ensureVisible(metadata);
       await tester.tap(metadata);
       await tester.pumpAndSettle();
@@ -122,9 +136,11 @@ void main() {
       // default, so TMDB's key field shows and TheTVDB's does not - but both
       // are reachable through the provider table.
       expect(
-        find.text(AppLocalizations.of(
-          tester.element(find.byType(SettingsScreen)),
-        ).settingsTmdbApiKey),
+        find.text(
+          AppLocalizations.of(
+            tester.element(find.byType(SettingsScreen)),
+          ).settingsTmdbApiKey,
+        ),
         findsOneWidget,
       );
       expect(find.text('TheTVDB API key'), findsNothing);
@@ -153,6 +169,9 @@ void main() {
   }
 
   testWidgets('playback-engine FAQ stays Android-only', (tester) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     await tester.pumpWidget(wrap());
     await tester.pumpAndSettle();
@@ -162,16 +181,22 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
-  testWidgets('iOS hides the two-engine FAQ (single AetherEngine path)',
-      (tester) async {
+  testWidgets('iOS hides the two-engine FAQ (single AetherEngine path)', (
+    tester,
+  ) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     await tester.pumpWidget(wrap());
     await tester.pumpAndSettle();
     await openFaqSection(tester);
     expect(find.text('Which playback engine should I use?'), findsNothing);
     // The shared FAQ entries must still be there.
-    expect(find.text('Do I need TMDB, or can I use TheTVDB only?'),
-        findsOneWidget);
+    expect(
+      find.text('Do I need TMDB, or can I use TheTVDB only?'),
+      findsOneWidget,
+    );
     debugDefaultTargetPlatformOverride = null;
   });
 }

@@ -1434,7 +1434,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Refresh cache size on every build so it stays live as images are cached.
     WidgetsBinding.instance.addPostFrameCallback((_) => _refreshDiskSize());
 
-    final isTv = isTvMode(context);
+    final isTv = isTvMode(context) || isWideScreen(context);
     return SafeArea(
       child: TvOverscan(
         child: Theme(
@@ -1446,9 +1446,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           data: Theme.of(context).copyWith(
             dividerColor: Colors.transparent,
           ),
-          // TV gets the two-pane layout (contributor report 2026-12-09: the
-          // accordion made every setting an expand-then-scroll hunt with a
-          // D-pad). Phone and tablet keep the single-column accordion.
+          // Any WIDE window gets the two-pane layout (contributor report
+          // 2026-12-09: the accordion made every setting an expand-then-scroll
+          // hunt with a D-pad; user request 2026-12-11: tablets and iPads have
+          // the width for it too). The gate is width, so a phone in landscape
+          // gets it and an iPad's Split View half keeps the single-column
+          // accordion - and rotating or resizing switches between them on its
+          // own. Everything TV-specific inside the two-pane stays gated on
+          // isTvMode, so a tablet gets a native rail and touch choosers.
           child: isTv ? _tvTwoPane() : ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [

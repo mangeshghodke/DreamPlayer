@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'test_helper.dart';
 
 import 'package:dream_player/l10n/app_localizations.dart';
 import 'package:dream_player/services/crash_log_share.dart';
@@ -52,17 +53,21 @@ void main() {
     }
   }
 
-  test('existingCrashLogPaths returns only the logs that exist (iOS list)',
-      () async {
-    seedLogs(const ['app_debug.log', 'smb_debug.log', 'iap_debug.log']);
-    final paths = await existingCrashLogPaths(
-        documentsDir: docsDir, platform: TargetPlatform.iOS);
-    expect(paths, hasLength(3));
-    expect(paths.any((p) => p.endsWith('app_debug.log')), isTrue);
-    expect(paths.any((p) => p.endsWith('smb_debug.log')), isTrue);
-    expect(paths.any((p) => p.endsWith('iap_debug.log')), isTrue);
-    expect(paths.any((p) => p.endsWith('logcat_dump.log')), isFalse);
-  });
+  test(
+    'existingCrashLogPaths returns only the logs that exist (iOS list)',
+    () async {
+      seedLogs(const ['app_debug.log', 'smb_debug.log', 'iap_debug.log']);
+      final paths = await existingCrashLogPaths(
+        documentsDir: docsDir,
+        platform: TargetPlatform.iOS,
+      );
+      expect(paths, hasLength(3));
+      expect(paths.any((p) => p.endsWith('app_debug.log')), isTrue);
+      expect(paths.any((p) => p.endsWith('smb_debug.log')), isTrue);
+      expect(paths.any((p) => p.endsWith('iap_debug.log')), isTrue);
+      expect(paths.any((p) => p.endsWith('logcat_dump.log')), isFalse);
+    },
+  );
 
   test('existingCrashLogPaths on Android excludes iOS-only logs', () async {
     seedLogs(const [
@@ -73,7 +78,9 @@ void main() {
       'logcat_dump.log',
     ]);
     final paths = await existingCrashLogPaths(
-        documentsDir: docsDir, platform: TargetPlatform.android);
+      documentsDir: docsDir,
+      platform: TargetPlatform.android,
+    );
     expect(paths, hasLength(3));
     expect(paths.any((p) => p.endsWith('dreamplayer_crash.log')), isTrue);
     expect(paths.any((p) => p.endsWith('app_debug.log')), isTrue);
@@ -94,27 +101,32 @@ void main() {
   testWidgets(
     'the note opens the share sheet with the existing logs attached',
     (tester) async {
+      // Phone window: this test is about the single-column accordion.
+      setPhoneViewport(tester);
+      addTearDown(() => resetViewport(tester));
       // Reset before the binding verifies foundation invariants
       // (addTearDown runs too late - after _verifyInvariants).
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       final shareCalls = <Map<Object?, Object?>>[];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-        const MethodChannel('dev.fluttercommunity.plus/share'),
-        (call) async {
-          if (call.method == 'share') {
-            shareCalls.add(Map<Object?, Object?>.from(call.arguments as Map));
-            return 'dev.fluttercommunity.plus/share/success';
-          }
-          return null;
-        },
-      );
+            const MethodChannel('dev.fluttercommunity.plus/share'),
+            (call) async {
+              if (call.method == 'share') {
+                shareCalls.add(
+                  Map<Object?, Object?>.from(call.arguments as Map),
+                );
+                return 'dev.fluttercommunity.plus/share/success';
+              }
+              return null;
+            },
+          );
       addTearDown(() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
-          const MethodChannel('dev.fluttercommunity.plus/share'),
-          null,
-        );
+              const MethodChannel('dev.fluttercommunity.plus/share'),
+              null,
+            );
       });
 
       seedLogs(const ['app_debug.log', 'iap_debug.log']);
@@ -142,43 +154,45 @@ void main() {
     },
   );
 
-  testWidgets(
-    'the note attempts no share when no log file exists',
-    (tester) async {
-      // Reset before the binding verifies foundation invariants
-      // (addTearDown runs too late - after _verifyInvariants).
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final shareCalls = <Map<Object?, Object?>>[];
+  testWidgets('the note attempts no share when no log file exists', (
+    tester,
+  ) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
+    // Reset before the binding verifies foundation invariants
+    // (addTearDown runs too late - after _verifyInvariants).
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final shareCalls = <Map<Object?, Object?>>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('dev.fluttercommunity.plus/share'),
+          (call) async {
+            if (call.method == 'share') {
+              shareCalls.add(Map<Object?, Object?>.from(call.arguments as Map));
+              return 'dev.fluttercommunity.plus/share/success';
+            }
+            return null;
+          },
+        );
+    addTearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-        const MethodChannel('dev.fluttercommunity.plus/share'),
-        (call) async {
-          if (call.method == 'share') {
-            shareCalls.add(Map<Object?, Object?>.from(call.arguments as Map));
-            return 'dev.fluttercommunity.plus/share/success';
-          }
-          return null;
-        },
-      );
-      addTearDown(() {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(
-          const MethodChannel('dev.fluttercommunity.plus/share'),
-          null,
-        );
-      });
+            const MethodChannel('dev.fluttercommunity.plus/share'),
+            null,
+          );
+    });
 
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: CrashReportNote())),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('App crashed?'));
-      await tester.pumpAndSettle();
-      expect(shareCalls, isEmpty);
-      expect(find.textContaining('No debug logs'), findsOneWidget);
-      debugDefaultTargetPlatformOverride = null;
-    },
-  );
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: CrashReportNote())),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('App crashed?'));
+    await tester.pumpAndSettle();
+    expect(shareCalls, isEmpty);
+    expect(find.textContaining('No debug logs'), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   Widget settingsHarness() {
     return MaterialApp(
@@ -204,8 +218,12 @@ void main() {
     return false;
   }
 
-  testWidgets('Settings shows the crash note below the FAQ on iOS',
-      (tester) async {
+  testWidgets('Settings shows the crash note below the FAQ on iOS', (
+    tester,
+  ) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     // Reset before the binding verifies foundation invariants
     // (addTearDown runs too late - after _verifyInvariants).
     SharedPreferences.setMockInitialValues({});
@@ -226,6 +244,9 @@ void main() {
   });
 
   testWidgets('Settings shows the crash note on Android too', (tester) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     SharedPreferences.setMockInitialValues({});
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
 
@@ -238,13 +259,28 @@ void main() {
   });
 
   test('crashLogNamesFor is per platform', () {
-    expect(crashLogNamesFor(TargetPlatform.android), contains('logcat_dump.log'));
-    expect(crashLogNamesFor(TargetPlatform.android), isNot(contains('iap_debug.log')));
-    expect(crashLogNamesFor(TargetPlatform.android), isNot(contains('smb_debug.log')));
+    expect(
+      crashLogNamesFor(TargetPlatform.android),
+      contains('logcat_dump.log'),
+    );
+    expect(
+      crashLogNamesFor(TargetPlatform.android),
+      isNot(contains('iap_debug.log')),
+    );
+    expect(
+      crashLogNamesFor(TargetPlatform.android),
+      isNot(contains('smb_debug.log')),
+    );
     expect(crashLogNamesFor(TargetPlatform.iOS), contains('iap_debug.log'));
     expect(crashLogNamesFor(TargetPlatform.iOS), contains('smb_debug.log'));
-    expect(crashLogNamesFor(TargetPlatform.iOS), isNot(contains('logcat_dump.log')));
-    expect(crashLogNamesFor(TargetPlatform.android), contains('dreamplayer_crash.log'));
+    expect(
+      crashLogNamesFor(TargetPlatform.iOS),
+      isNot(contains('logcat_dump.log')),
+    );
+    expect(
+      crashLogNamesFor(TargetPlatform.android),
+      contains('dreamplayer_crash.log'),
+    );
   });
 
   test('dumpLogcatIfAndroid is a no-op off Android', () async {
@@ -257,18 +293,22 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(const MethodChannel('dreamplayer/device'),
-            (call) async {
-      calls.add(call.method);
-      if (call.method == 'dumpLogcat') {
-        final dir = (call.arguments as Map)['dir'] as String;
-        return '$dir/logcat_dump.log';
-      }
-      return null;
-    });
+        .setMockMethodCallHandler(const MethodChannel('dreamplayer/device'), (
+          call,
+        ) async {
+          calls.add(call.method);
+          if (call.method == 'dumpLogcat') {
+            final dir = (call.arguments as Map)['dir'] as String;
+            return '$dir/logcat_dump.log';
+          }
+          return null;
+        });
     addTearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(const MethodChannel('dreamplayer/device'), null);
+          .setMockMethodCallHandler(
+            const MethodChannel('dreamplayer/device'),
+            null,
+          );
       debugDefaultTargetPlatformOverride = null;
     });
     final path = await dumpLogcatIfAndroid();

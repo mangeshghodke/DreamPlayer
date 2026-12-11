@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'test_helper.dart';
 
 import 'package:dream_player/app.dart';
 import 'package:dream_player/l10n/app_localizations.dart';
@@ -13,6 +14,9 @@ import 'package:dream_player/widgets/format_chip.dart';
 
 void main() {
   testWidgets('App shows library and settings shell', (tester) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     await tester.pumpWidget(const DreamPlayerApp());
 
     expect(find.text('DreamPlayer'), findsOneWidget);
@@ -23,6 +27,9 @@ void main() {
   });
 
   testWidgets('Switching to settings tab shows settings', (tester) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     await tester.pumpWidget(const DreamPlayerApp());
 
     await tester.tap(find.text('Settings'));
@@ -51,6 +58,9 @@ void main() {
   testWidgets('Settings shows Buy section at top when paywall is active', (
     tester,
   ) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     // The debug setters persist through SharedPreferences; provide a mock
     // store so getInstance() resolves without a platform channel. Also mark
     // the TMDB hint + trial intro as shown so neither dialog covers Settings.
@@ -78,6 +88,9 @@ void main() {
   });
 
   testWidgets('About lists open-source licenses', (tester) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     await tester.pumpWidget(const DreamPlayerApp());
 
     await tester.tap(find.text('Settings'));
@@ -102,15 +115,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('GNU GPL v3.0 and third-party notices'), findsNothing);
-    expect(find.text('nextlib-media3ext (Android FFmpeg extension)'), findsOneWidget);
+    expect(
+      find.text('nextlib-media3ext (Android FFmpeg extension)'),
+      findsOneWidget,
+    );
     expect(find.text('AetherEngine (iOS engine)'), findsOneWidget);
     expect(
-      find.textContaining('DreamPlayer is free software released under the GNU General'),
+      find.textContaining(
+        'DreamPlayer is free software released under the GNU General',
+      ),
       findsOneWidget,
     );
   });
 
   testWidgets('Clear cache shows a confirmation and confirms', (tester) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     // The dreamplayer/cache channel is only registered natively; in the test
     // binding an unhandled channel never completes, so mock it to return 0.
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -145,12 +166,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cache cleared'), findsOneWidget);
-    expect(find.text('Cached images and temporary files cleared'), findsOneWidget);
+    expect(
+      find.text('Cached images and temporary files cleared'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Tapping a video opens the player with codec chips', (
     tester,
   ) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     const video = VideoItem(
       id: '1',
       title: 'Sonic Anthem (IMAX)',
@@ -161,12 +188,14 @@ void main() {
       audioProfile: 'MA',
       audioChannels: '5.1',
     );
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: PlayerScreen(video: video),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: PlayerScreen(video: video),
+      ),
+    );
 
     expect(find.byType(PlayerScreen), findsOneWidget);
     expect(find.byType(FormatChip), findsWidgets);
@@ -237,6 +266,9 @@ void main() {
   });
 
   testWidgets('No overflow with large text scale', (tester) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     tester.platformDispatcher.textScaleFactorTestValue = 2.0;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
@@ -249,41 +281,45 @@ void main() {
   testWidgets('File browser back button goes up one folder at a time', (
     tester,
   ) async {
+    // Phone window: this test is about the single-column accordion.
+    setPhoneViewport(tester);
+    addTearDown(() => resetViewport(tester));
     const channel = MethodChannel('dreamplayer/files');
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      channel,
-      (call) async {
-        switch (call.method) {
-          case 'hasAllFilesAccess':
-            return true;
-          case 'getStorageRoots':
-            return [
-              {
-                'name': 'Internal storage',
-                'path': '/storage/emulated/0',
-                'isDirectory': true,
-                'size': 0,
-              },
-            ];
-          case 'listDirectory':
-            Map<String, dynamic> dir(String name, String path) => {
-                  'name': name,
-                  'path': path,
-                  'isDirectory': true,
-                  'size': 0,
-                };
-            return switch (call.arguments['path'] as String) {
-              '/storage/emulated/0' =>
-                [dir('Download', '/storage/emulated/0/Download')],
-              '/storage/emulated/0/Download' =>
-                [dir('Movies', '/storage/emulated/0/Download/Movies')],
-              _ => <Map<String, dynamic>>[],
-            };
-          default:
-            return null;
-        }
-      },
-    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      switch (call.method) {
+        case 'hasAllFilesAccess':
+          return true;
+        case 'getStorageRoots':
+          return [
+            {
+              'name': 'Internal storage',
+              'path': '/storage/emulated/0',
+              'isDirectory': true,
+              'size': 0,
+            },
+          ];
+        case 'listDirectory':
+          Map<String, dynamic> dir(String name, String path) => {
+            'name': name,
+            'path': path,
+            'isDirectory': true,
+            'size': 0,
+          };
+          return switch (call.arguments['path'] as String) {
+            '/storage/emulated/0' => [
+              dir('Download', '/storage/emulated/0/Download'),
+            ],
+            '/storage/emulated/0/Download' => [
+              dir('Movies', '/storage/emulated/0/Download/Movies'),
+            ],
+            _ => <Map<String, dynamic>>[],
+          };
+        default:
+          return null;
+      }
+    });
     addTearDown(
       () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         channel,
@@ -294,12 +330,14 @@ void main() {
     // Localization delegates: the file browser's app bar and menus resolve
     // localized strings (quick win #20's New folder tooltip, rename/move
     // rows), so the test host must provide them like the real app does.
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const FileBrowserScreen(),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const FileBrowserScreen(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Roots list.
