@@ -428,149 +428,203 @@ class _PaywallSheetState extends State<PaywallSheet> {
     final trialRemaining = e.trialRemaining;
     final trialStarted = e.trialStarted;
 
+    // Two things this body has to survive, and neither worked before
+    // (user report 2026-12-11: "paywall is open which is 7 days free trial, it
+    // has overflowed by bottom error", "when in landscape mode it shows
+    // error"):
+    //
+    // 1. A LANDSCAPE window. The sheet is ~600dp of fixed content (title,
+    //    blurb, trial block, three product tiles, restore, legal, links) in a
+    //    ~393dp window, so a bare Column threw a RenderFlex overflow. The body
+    //    is now a scroll view with a min-height constraint, exactly like the
+    //    trial intro: it fills a tall window and scrolls a short one.
+    // 2. A store that returns nothing. With the products missing (Android
+    //    debug, or the store unavailable) the middle of the sheet collapsed
+    //    and Restore Purchases floated up directly under the premium title -
+    //    on iOS the products always load, so it looked fine there and nobody
+    //    noticed. The footer is now its own group, pushed to the bottom of the
+    //    sheet, so it sits below the content on every build.
+    //
+    // No Spacer: a flex child in a scroll view's unbounded height is itself an
+    // error. `spaceBetween` across exactly two groups needs no flex child and
+    // distributes only the slack between them.
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Title row.
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Unlock DreamPlayer Premium',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: _showFeatures,
-                  icon: const Icon(Icons.info_outline,
-                      color: Colors.white54, size: 22),
-                  tooltip: "What's included",
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Dolby Vision, HDR10+, subtitle styling, A-B loop,\nsleep timer, downloads, and more.',
-              style: TextStyle(color: Colors.white70, fontSize: 13),
-            ),
-            const SizedBox(height: 16),
-
-            // ── Free Trial Block ──────────────────────────────────
-            // Always visible when the user is not entitled.
-            if (!entitled)
-              _buildTrialBlock(trialActive, trialStarted, trialRemaining),
-
-            const SizedBox(height: 12),
-
-            // ── Product Tiles ─────────────────────────────────────
-            if (_loading)
-              const Center(
-                  child: CircularProgressIndicator(color: Colors.white))
-            else if (_error != null)
-              Text(_error!,
-                  style:
-                      const TextStyle(color: Colors.redAccent, fontSize: 13))
-            else
-              ..._products
-                  .where((p) =>
-                      // Hide subscriptions when lifetime is active.
-                      !(entitled &&
-                          e.activeProductId ==
-                              'dp_premium_lifetime_2026' &&
-                          p.id != 'dp_premium_lifetime_2026'))
-                  .map((p) => _ProductTile(
-                        product: p,
-                        purchasing: _purchasingId == p.id,
-                        activeProduct: entitled ? e.activeProductId : null,
-                        isPlaceholder: _isPlaceholder(p),
-                        onTap: () => _buy(p),
-                      )),
-
-            const SizedBox(height: 12),
-
-            // Debug-only: simulate purchase on Android.
-            if (kDebugMode &&
-                defaultTargetPlatform == TargetPlatform.android) ...[
-              const Divider(color: Colors.white12, height: 1),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                      foregroundColor: Colors.greenAccent),
-                  onPressed: () async {
-                    await Entitlements.instance.setDebugFreeUser(false);
-                    if (!mounted) return;
-                    _closeWith(true);
-                  },
-                  icon: const Icon(Icons.check_circle_outline),
-                  label: const Text('Simulate purchase (debug)'),
-                ),
-              ),
-            ],
-
-            Center(
-              child: TextButton(
-                onPressed: _purchasingId != null ? null : () => _showRestoreDialog(),
-                child: const Text('Restore Purchases',
-                    style: TextStyle(color: Colors.white54)),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Center(
-              child: Text(
-                'Subscriptions auto-renew. Cancel anytime in your Apple ID settings.',
-                style: TextStyle(color: Colors.white38, fontSize: 11),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Center(
-              child: Wrap(
-                spacing: 8,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  GestureDetector(
-                    onTap: () => launchUrl(
-                      Uri.parse('https://dreamplayer.isroot.in/terms'),
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    child: const Text(
-                      'Terms of Use',
-                      style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 11,
-                        decoration: TextDecoration.underline,
+                  // ── Content ──────────────────────────────────────
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Title row.
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Unlock DreamPlayer Premium',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: _showFeatures,
+                            icon: const Icon(Icons.info_outline,
+                                color: Colors.white54, size: 22),
+                            tooltip: "What's included",
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                          ),
+                        ],
                       ),
-                    ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Dolby Vision, HDR10+, subtitle styling, A-B loop,\nsleep timer, downloads, and more.',
+                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // ── Free Trial Block ──────────────────────────
+                      // Always visible when the user is not entitled.
+                      if (!entitled)
+                        _buildTrialBlock(
+                            trialActive, trialStarted, trialRemaining),
+
+                      const SizedBox(height: 12),
+
+                      // ── Product Tiles ───────────────────────────
+                      if (_loading)
+                        const Center(
+                            child: CircularProgressIndicator(
+                                color: Colors.white))
+                      else if (_error != null)
+                        Text(_error!,
+                            style: const TextStyle(
+                                color: Colors.redAccent, fontSize: 13))
+                      else
+                        ..._products
+                            .where((p) =>
+                                // Hide subscriptions when lifetime is active.
+                                !(entitled &&
+                                    e.activeProductId ==
+                                        'dp_premium_lifetime_2026' &&
+                                    p.id != 'dp_premium_lifetime_2026'))
+                            .map((p) => _ProductTile(
+                                  product: p,
+                                  purchasing: _purchasingId == p.id,
+                                  activeProduct:
+                                      entitled ? e.activeProductId : null,
+                                  isPlaceholder: _isPlaceholder(p),
+                                  onTap: () => _buy(p),
+                                )),
+
+                      const SizedBox(height: 12),
+
+                      // Debug-only: simulate purchase on Android.
+                      if (kDebugMode &&
+                          defaultTargetPlatform == TargetPlatform.android) ...
+                        [
+                          const Divider(color: Colors.white12, height: 1),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                  foregroundColor: Colors.greenAccent),
+                              onPressed: () async {
+                                await Entitlements.instance
+                                    .setDebugFreeUser(false);
+                                if (!mounted) return;
+                                _closeWith(true);
+                              },
+                              icon: const Icon(Icons.check_circle_outline),
+                              label: const Text('Simulate purchase (debug)'),
+                            ),
+                          ),
+                        ],
+                    ],
                   ),
-                  const Text('·', style: TextStyle(color: Colors.white38, fontSize: 11)),
-                  GestureDetector(
-                    onTap: () => launchUrl(
-                      Uri.parse('https://dreamplayer.isroot.in/privacy'),
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    child: const Text(
-                      'Privacy Policy',
-                      style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 11,
-                        decoration: TextDecoration.underline,
+
+                  // ── Footer: always at the bottom of the sheet ────
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: TextButton(
+                          onPressed: _purchasingId != null
+                              ? null
+                              : () => _showRestoreDialog(),
+                          child: const Text('Restore Purchases',
+                              style: TextStyle(color: Colors.white54)),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 4),
+                      const Center(
+                        child: Text(
+                          'Subscriptions auto-renew. Cancel anytime in your Apple ID settings.',
+                          style: TextStyle(
+                              color: Colors.white38, fontSize: 11),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Wrap(
+                          spacing: 8,
+                          children: [
+                            GestureDetector(
+                              onTap: () => launchUrl(
+                                Uri.parse(
+                                    'https://dreamplayer.isroot.in/terms'),
+                                mode: LaunchMode.externalApplication,
+                              ),
+                              child: const Text(
+                                'Terms of Use',
+                                style: TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 11,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                            const Text('·',
+                                style: TextStyle(
+                                    color: Colors.white38, fontSize: 11)),
+                            GestureDetector(
+                              onTap: () => launchUrl(
+                                Uri.parse(
+                                    'https://dreamplayer.isroot.in/privacy'),
+                                mode: LaunchMode.externalApplication,
+                              ),
+                              child: const Text(
+                                'Privacy Policy',
+                                style: TextStyle(
+                                  color: Colors.white54,
+                                  fontSize: 11,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -610,12 +664,16 @@ class _PaywallSheetState extends State<PaywallSheet> {
             Icon(Icons.timer_off,
                 color: Colors.white.withValues(alpha: 0.5), size: 20),
             const SizedBox(width: 8),
-            const Text(
-              '7-Day Free Trial Ended',
-              style: TextStyle(
-                color: Colors.white54,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+            // Flexible: without it the header text cannot shrink, so a narrow
+            // window or a large text scale pushes it past the sheet's edge.
+            const Expanded(
+              child: Text(
+                '7-Day Free Trial Ended',
+                style: TextStyle(
+                  color: Colors.white54,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -638,12 +696,14 @@ class _PaywallSheetState extends State<PaywallSheet> {
             Icon(Icons.free_breakfast,
                 color: Colors.greenAccent.withValues(alpha: 0.8), size: 20),
             const SizedBox(width: 8),
-            const Text(
-              '7-Day Free Trial',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+            const Expanded(
+              child: Text(
+                '7-Day Free Trial',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -693,12 +753,16 @@ class _PaywallSheetState extends State<PaywallSheet> {
             Icon(Icons.check_circle,
                 color: Colors.greenAccent.withValues(alpha: 0.9), size: 20),
             const SizedBox(width: 8),
-            const Text(
-              'Free Trial Active - All Features Unlocked',
-              style: TextStyle(
-                color: Colors.greenAccent,
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
+            // This one is long enough to overflow a portrait phone on its own,
+            // so the Expanded is load-bearing, not defensive.
+            const Expanded(
+              child: Text(
+                'Free Trial Active - All Features Unlocked',
+                style: TextStyle(
+                  color: Colors.greenAccent,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
@@ -780,72 +844,82 @@ class _FeaturesSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Twelve feature rows plus a header is taller than a landscape window,
+    // so this sheet scrolls too - the same fix as the paywall body
+    // (user report 2026-12-11: "bottom overflowed" in landscape).
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    "What's included",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          "What's included",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close,
+                            color: Colors.white54, size: 20),
+                      ),
+                    ],
                   ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon:
-                      const Icon(Icons.close, color: Colors.white54, size: 20),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ..._kFeatures.map(
-              (f) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.check_circle,
-                        color: Colors.greenAccent, size: 18),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        f,
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 14),
+                  const SizedBox(height: 12),
+                  ..._kFeatures.map(
+                    (f) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.check_circle,
+                              color: Colors.greenAccent, size: 18),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              f,
+                              style: const TextStyle(
+                                  color: Colors.white70, fontSize: 14),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Center(
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                style: TextButton.styleFrom(
-                  backgroundColor: Colors.white10,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 32, vertical: 10),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
                   ),
-                ),
-                child: const Text(
-                  'Got it',
-                  style: TextStyle(color: Colors.white, fontSize: 14),
-                ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        backgroundColor: Colors.white10,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 32, vertical: 10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text(
+                        'Got it',
+                        style: TextStyle(color: Colors.white, fontSize: 14),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
