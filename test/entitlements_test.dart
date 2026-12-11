@@ -27,12 +27,15 @@ void main() {
       );
     });
 
-    test('checkGate returns paywallNeeded when not advanced + paywall active', () {
-      expect(
-        checkGate(gateEnabled: true, advanced: false, paywallActive: true),
-        GateResult.paywallNeeded,
-      );
-    });
+    test(
+      'checkGate returns paywallNeeded when not advanced + paywall active',
+      () {
+        expect(
+          checkGate(gateEnabled: true, advanced: false, paywallActive: true),
+          GateResult.paywallNeeded,
+        );
+      },
+    );
 
     test('Android is always advanced (immunity guarantee)', () async {
       final e = Entitlements.instance;
@@ -98,8 +101,7 @@ void main() {
       );
     });
 
-    test('effectiveDspSetting never touches Android (immunity guarantee)',
-        () {
+    test('effectiveDspSetting never touches Android (immunity guarantee)', () {
       // Flutter tests run with defaultTargetPlatform == android, where the
       // paywall is not even active - a saved ON must stay ON.
       expect(effectiveDspSetting(true), isTrue);
@@ -166,6 +168,31 @@ void main() {
       await e.startTrial();
       expect(e.trialActive, isTrue);
       expect(e.trialStartedEver, isTrue);
+      await e.setDebugFreeUser(false);
+    });
+
+    test('toggling trial expired off resets the countdown', () async {
+      final e = Entitlements.instance;
+      e.setTrialStartedAtForTest(null);
+      await e.setDebugFreeUser(true);
+      await e.startTrial();
+      expect(e.trialActive, isTrue);
+      // Advance 2 days so only 5 days remain.
+      e.setTrialStartedAtForTest(
+        DateTime.now().subtract(const Duration(days: 2)),
+      );
+      await e.setDebugTrialExpired(true);
+      expect(e.trialActive, isFalse);
+      expect(e.trialRemaining.inDays, 0);
+      // Toggling expiry OFF restarts a fresh 7-day trial from now - it does not
+      // restore the 5 days left on the old start time.
+      await e.setDebugTrialExpired(false);
+      expect(e.trialActive, isTrue);
+      final remaining = e.trialRemaining.inDays;
+      // Fresh 7-day trial: inDays truncates fractional days, so a fresh start
+      // reads as 6 days (7d minus seconds) up to 7 days (exactly at start).
+      expect(remaining, greaterThanOrEqualTo(6));
+      expect(remaining, lessThanOrEqualTo(7));
       await e.setDebugFreeUser(false);
     });
 

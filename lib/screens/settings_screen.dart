@@ -1518,15 +1518,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // are out of place on iOS, where the paid tier is the IAP paywall.
             if (defaultTargetPlatform != TargetPlatform.iOS) ..._sectionSupport(),
             // === General ===
+            // Keys on every top-level child of this list: the paywall rows are
+            // conditional on effectivePaywallEnabled, so without them its
+            // insertion shifts the unkeyed ExpansionTile State objects by index
+            // (toggling the debug free-user switch retracted General and
+            // dropped Player open - user report 2026-12-11).
             ExpansionTile(
+              key: const ValueKey('settings_section_general'),
               leading: const Icon(Icons.settings),
               title: Text('General'),
               childrenPadding: const EdgeInsets.only(bottom: 8),
               children: _sectionGeneral(),
             ),
-            const _LayoutSection(),
+            const _LayoutSection(key: ValueKey('settings_section_layout')),
             // === Player ===
             ExpansionTile(
+              key: const ValueKey('settings_section_player'),
               leading: const Icon(Icons.play_circle_outline),
               title: Text(AppLocalizations.of(context).settingsPlayer),
               childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -1540,6 +1547,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (defaultTargetPlatform == TargetPlatform.android ||
                 defaultTargetPlatform == TargetPlatform.iOS)
               ExpansionTile(
+                key: const ValueKey('settings_section_audio'),
                 leading: const Icon(Icons.surround_sound),
                 title: Text(AppLocalizations.of(context).settingsAudio),
                 childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -1547,6 +1555,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             // === Subtitles ===
             ExpansionTile(
+              key: const ValueKey('settings_section_subtitles'),
               leading: const Icon(Icons.subtitles),
               title: Text(AppLocalizations.of(context).settingsSubtitles),
               childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -1554,6 +1563,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             // === Metadata ===
             ExpansionTile(
+              key: const ValueKey('settings_section_metadata'),
               leading: const Icon(Icons.movie),
               title: Text(AppLocalizations.of(context).settingsMetadata),
               childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -1563,6 +1573,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // === SIMKL ===
             if (simklClientId.isNotEmpty)
               ExpansionTile(
+                key: const ValueKey('settings_section_simkl'),
                 leading: const Icon(Icons.sync),
                 title: const Text('SIMKL'),
                 childrenPadding: const EdgeInsets.only(bottom: 8),
@@ -1570,14 +1581,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             // === About ===
             ExpansionTile(
+              key: const ValueKey('settings_section_about'),
               leading: const Icon(Icons.info_outline),
               title: Text(AppLocalizations.of(context).settingsAbout),
               childrenPadding: const EdgeInsets.only(bottom: 8),
               children: _sectionAbout(),
             ),
-            Divider(color: Theme.of(context).dividerColor),
+            Divider(
+              key: const ValueKey('settings_help_divider'),
+              color: Theme.of(context).dividerColor,
+            ),
             ..._sectionHelp(),
+            // Restore Purchases closes the list (user request 2026-12-11: "i
+            // need it to be at bottom"), just above the attribution footer.
+            if (Entitlements.instance.effectivePaywallEnabled) ...[
+              Divider(
+                key: const ValueKey('settings_restore_divider'),
+                color: Theme.of(context).dividerColor,
+              ),
+              ..._sectionRestore(),
+            ],
             Padding(
+              key: const ValueKey('settings_footer'),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               child: Column(
                 children: [
@@ -1671,6 +1696,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         icon: Icons.help_outline,
         rows: _sectionHelp,
       ),
+      // Bottom of the rail: the same Restore Purchases row the accordion puts
+      // at the end of its list, so both layouts agree on where it lives.
+      if (Entitlements.instance.effectivePaywallEnabled)
+        _SettingsDestination(
+          label: 'Restore Purchases',
+          icon: Icons.restore,
+          rows: _sectionRestore,
+        ),
     ];
     return list;
   }
@@ -2100,7 +2133,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       final sub = e.debugTrialExpired
                           ? 'ON - trial expired, gates fire (7-day trial bypassed)'
                           : e.trialActive
-                              ? 'OFF - 7-day trial active, ${e.trialRemaining.inHours}h left'
+                              // Rounded UP: a fresh 168h trial reads "167h
+                              // left" when Duration.inHours truncates the
+                              // in-flight seconds, so the reset made it look
+                              // like nothing happened (user report 2026-12-11).
+                              ? 'OFF - 7-day trial active, ${_hoursLeft(e.trialRemaining)}h left'
                               : 'OFF - no active trial';
                       return SwitchListTile(
                         secondary: const Icon(Icons.event_busy, color: Colors.orange),
@@ -2114,7 +2151,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ];
 
-  List<Widget> _sectionPlayer() => [
+  /// Whole hours left, rounded up: a fresh 7-day trial has 168h minus a few
+  /// seconds, and `Duration.inHours` truncates that to 167 - the debug toggle
+  /// then shows a reset trial as "167h left", which reads as "nothing
+  /// happened" (user report 2026-12-11).
+  int _hoursLeft(Duration remaining) => (remaining.inMinutes + 59) ~/ 60;
+
+List<Widget> _sectionPlayer() => [
                 if (!isTvMode(context))
                   SwitchListTile(
                     secondary: const Icon(Icons.swipe),
@@ -3013,6 +3056,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   List<Widget> _sectionPremium() => [
 
               ListenableBuilder(
+                // Keyed: the whole section is conditional on
+                // effectivePaywallEnabled, so without a key its insertion at
+                // the top of the list shifts the ExpansionTile states below it
+                // (toggling the debug free-user switch retracted General and
+                // opened Player - user report 2026-12-11).
+                key: const ValueKey('settings_premium_row'),
                 listenable: Entitlements.instance,
                 builder: (context, _) {
                   final e = Entitlements.instance;
@@ -3071,27 +3120,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   );
                 },
               ),
-              Divider(color: Theme.of(context).dividerColor),
-
-
-            // Opens the paywall sheet so the user can see which product is
-            // active and explicitly tap Restore there.
-              ListTile(
-                leading: const Icon(Icons.restore),
-                title: const Text('Restore Purchases'),
-                subtitle: const Text('Restore or view subscription'),
-                // The sheet must stay open: the customer opened it on
-                // purpose to use the Restore button. A sheet that closes
-                // itself because the entitlement is already there leaves
-                // them with nothing to tap (iPad log, build 67).
-                onTap: () => showPaywall(context, closeOnEntitlement: false),
+              Divider(
+                key: const ValueKey('settings_premium_divider'),
+                color: Theme.of(context).dividerColor,
               ),
-              Divider(color: Theme.of(context).dividerColor),
   ];
+
+  /// Restore Purchases - the LAST row of the settings list.
+  ///
+  /// It used to live inside [_sectionPremium], which renders at the top, so a
+  /// recovery action sat directly under the Premium row (user request
+  /// 2026-12-11: "the restore purchase button is settings below premium button
+  /// section, i need it to be at bottom"). Premium stays at the top where it is
+  /// scannable; this row is the last thing in the list and the last rail
+  /// destination, which is the same position in both layouts.
+  ///
+  /// Only rendered when the paywall is effective: on an Android release build
+  /// `showPaywall` returns immediately, so the row would do nothing.
+  List<Widget> _sectionRestore() => [
+        ListTile(
+          // Keyed for the same reason as the Premium row: this section is
+          // conditional on effectivePaywallEnabled, so without a key its
+          // rows shift the ExpansionTile states above them when it appears.
+          key: const ValueKey('settings_restore_row'),
+          leading: const Icon(Icons.restore),
+          title: const Text('Restore Purchases'),
+          subtitle: const Text('Restore or view subscription'),
+          // The sheet must stay open: the customer opened it on purpose to
+          // use the Restore button. A sheet that closes itself because the
+          // entitlement is already there leaves them with nothing to tap
+          // (iPad log, build 67).
+          onTap: () => showPaywall(context, closeOnEntitlement: false),
+        ),
+      ];
 
   List<Widget> _sectionSupport() => [
 
               Padding(
+                key: const ValueKey('settings_support_header'),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: Text(
                   'Support',
@@ -3103,6 +3169,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               for (final option in supportOptions)
                 TvTile(
+                  key: ValueKey('settings_support_${option.title}'),
                   leading: Icon(option.icon),
                   title: Text(option.title),
                   subtitle: Text(option.subtitle),
@@ -3121,7 +3188,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     }
                   },
                 ),
-              Divider(color: Theme.of(context).dividerColor),
+              Divider(
+                key: const ValueKey('settings_support_divider'),
+                color: Theme.of(context).dividerColor,
+              ),
   ];
 
   List<Widget> _sectionHelp() => [
@@ -3133,6 +3203,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             isTvMode(context)
                 ? _flatSubSection('FAQ', _faqTiles())
                 : Theme(
+              // Keyed: an ExpansionTile must not lose its open/closed state
+              // when the paywall rows appear or disappear around it.
+              key: const ValueKey('settings_faq'),
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
                 leading: const Icon(Icons.help_outline),
@@ -3146,7 +3219,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // log that carries native crashes) out to support via the in-app
             // report form or the share sheet (mailto: cannot carry
             // attachments).
-            if (CrashReportNote.isSupported) const CrashReportNote(),
+            if (CrashReportNote.isSupported)
+              const CrashReportNote(key: ValueKey('settings_crash_note')),
   ];
 
   List<Widget> _badgeOptionsRows() => [
@@ -3515,7 +3589,7 @@ class _LayoutSection extends StatelessWidget {
   /// [bare] renders only the section's rows, without the accordion header -
   /// the TV two-pane layout uses it as the right pane's body so the rows stay
   /// shared between the two layouts instead of being copied.
-  const _LayoutSection({this.bare = false});
+  const _LayoutSection({this.bare = false, super.key});
 
   final bool bare;
 

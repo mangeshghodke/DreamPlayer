@@ -963,6 +963,13 @@ class Entitlements extends ChangeNotifier {
   /// Toggle the debug "simulate trial expired" override.
   Future<void> setDebugTrialExpired(bool value) async {
     _debugTrialExpired = value;
+    // Resetting expiry gives a fresh 7-day trial from now, not the old start
+    // time - toggling expired off restores the countdown (user request
+    // 2026-12-11).
+    if (!value) {
+      _trialStartedAtMs = DateTime.now().millisecondsSinceEpoch;
+      await _persistTrialStart(_trialStartedAtMs!);
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kDebugTrialExpired, value);
