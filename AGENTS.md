@@ -60,11 +60,30 @@ A video player app supporting:
   "toggling trial expired off resets the countdown" in
   `test/entitlements_test.dart`. On-device verification of the portrait flow was
   interrupted by the permission dialog when the TestFlight build was asked for.
-- **TestFlight 0.6.0+1 dispatched (2026-12-11, ios.yml run 48823374053)** -
-  commit `cc3c7ea`, requested with `upload_testflight=true` (the signed path
-  hardcodes `PAYWALL_ENABLED=true`, per the "paywall is ON in every signed
-  build" note below). The build number went BACK to 1 deliberately (was +17):
-  the version string changed to 0.6.0, so 1 is a free number for that version.
+- **TestFlight 0.6.0+1 LIVE (2026-12-11, ios.yml run 48833090225, "UPLOAD
+  SUCCEEDED" with no errors, commit `4f971a5`)** - requested with
+  `upload_testflight=true` (the signed path hardcodes `PAYWALL_ENABLED=true`,
+  per the "paywall is ON in every signed build" note below). The build number
+  went BACK to 1 deliberately (was +17): the version string changed to 0.6.0,
+  so 1 is a free number for that version.
+  **Two Swift compile errors only the runner can see - READ THIS BEFORE ANOTHER
+  iOS BUILD.** The first attempt (run 48823374053) archived fine and then died
+  in `flutter build ipa` on code that reached `main` in the 2026-12-08 quick-win
+  batch with no build since (the last one was run 47129713220, 2026-12-03):
+  (a) `PHAssetCreationRequest.creationRequest(forAsset:)` (screenshot "Save to
+  Photos", quick win #16) - **no SDK has ever declared that member**; the
+  image factory is `PHAssetChangeRequest.creationRequestForAsset(from:)` and
+  `PHAssetCreationRequest.forAsset()` (the data-resource one) takes NO arguments.
+  Both of those were tried in turn - see `tool/ios_native_check.py`
+  `check_framework_api_names`, which now fails these spellings on Linux.
+  (b) `FileBrowser.swift`'s rename/createFolder paths called the static
+  `fileNameError(_:)` unqualified (`Static member 'fileNameError' cannot be used
+  on instance of type 'FileBrowser'`) - the neighbouring `Self.isNetworkPath`
+  shows the pattern; both calls are `Self.fileNameError(...)` now.
+  **The rule this establishes: a commit that touches `ios/Runner/*.swift` should
+  trigger a TestFlight build before the next iOS-named commit**, because
+  `ios_native_check.py` cannot type-check and `flutter test` never compiles
+  Swift. Three cycles were available to spend today; this cost two.
 - **TestFlight build 14 (0.5.8+14) live (2026-11-21, CI run 44881119856, "UPLOAD SUCCEEDED")**, then build 15 (0.5.8+15, run 45117713882) adds audio file playback. Carries Phase 2 #9 extras + #10 hide spoilers, with Chromecast REMOVED (user decision 2026-11-21, commit 8de0399 deleted all Cast code/Podfile/pbxproj/CI-pod-step). Build 13 (0.5.8+13, run 44577626648) was the last build with Cast.
 - **Competitor-gap Phase 2 - #9 extras DONE (2026-11-19)**: TMDB "Behind the
   Scenes"/"Featurette"/"Clip"/"Bloopers" videos render in an Extras card on
