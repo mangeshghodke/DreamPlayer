@@ -941,6 +941,52 @@ def check_apple_protocol_conformances():
                  "pictureInPictureControllerIsPlaybackPaused(_:)")
 
 
+# Framework APIs that are easy to misname in a way only Xcode catches, kept
+# here as exact spellings. Each entry: a substring that must never appear, and
+# the replacement that does. New members get looked up against Apple's docs
+# JSON before being added - the whole point is that the name is verified, not
+# remembered.
+FRAMEWORK_NAME_FIXES = [
+    (
+        "PHAssetCreationRequest",
+        "forAsset",
+        "PHAssetChangeRequest.creationRequestForAsset(from:)",
+    ),
+    (
+        "PHAssetChangeRequest",
+        "creationRequestForAssetFromVideo",
+        "PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL:)",
+    ),
+    (
+        "AVPictureInPictureController",
+        "canStartPictureInPicture",
+        "isPictureInPicturePossible()",
+    ),
+]
+
+
+def check_framework_api_names():
+    """A Photos / AVKit member spelled how it was remembered, not how it is.
+
+    Three of these have already cost a CI cycle each (a TestFlight upload with
+    the write-only `creationRequest(forAsset:)` that no SDK has ever declared).
+    The spellings below are the current documented ones."""
+    for name, wrong, right in FRAMEWORK_NAME_FIXES:
+        for fname in sorted(os.listdir(RUNNER)):
+            if not fname.endswith(".swift"):
+                continue
+            path = os.path.join(RUNNER, fname)
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                for lineno, line in enumerate(fh, 1):
+                    if name not in line:
+                        continue
+                    if wrong in line.split(name, 1)[1]:
+                        fail(
+                            f"{fname}:{lineno}  {name}.{wrong}(...) is not an API "
+                            f"in any SDK - use {right}"
+                        )
+
+
 def main():
     if not os.path.isdir(RUNNER):
         print(f"FAIL  {RUNNER} not found")
@@ -962,6 +1008,7 @@ def main():
     check_no_control_characters()
     check_ios27_readiness()
     check_apple_protocol_conformances()
+    check_framework_api_names()
 
     if problems:
         for p in problems:
