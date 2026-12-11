@@ -3,8 +3,8 @@
      "Hardware SDR tone-mapping" setting is ON (issue #55/#64): Qualcomm's
      c2.qti.hevc.decoder ignores KEY_COLOR_TRANSFER_REQUEST while rendering
      straight into a SurfaceView (hardware overlay), but honours it when its
-     output sink is a SurfaceTexture - verified on a OnePlus Pad 2 against
-     mpv-infinity ("codec output transfer=3 (SDR (709))"). The SurfaceView
+     output sink is a SurfaceTexture - verified on a OnePlus Pad 2 against a
+     reference player ("codec output transfer=3 (SDR (709))"). The SurfaceView
      path remains the default so native HDR/DV passthrough is untouched when
      the setting is OFF.
      android:background=black is required because the activity window itself

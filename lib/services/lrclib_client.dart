@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Online lyrics lookup for audio playback, via **LRCLIB** (lrclib.net) -
-/// free, keyless, anonymous-friendly (user request 2026-11-28, after
-/// Mpv-infinity's `LyricsRepository`: embedded lyrics first, then LRCLIB).
+/// free, keyless, anonymous-friendly: embedded lyrics first, then LRCLIB
+/// (user request 2026-11-28).
 ///
 /// - `GET https://lrclib.net/api/get?artist_name=&track_name=&album_name=&duration=`
 ///   returns one record with `syncedLyrics` (LRC text) and `plainLyrics`;

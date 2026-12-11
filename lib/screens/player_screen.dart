@@ -538,9 +538,8 @@ class _PlayerScreenState extends State<PlayerScreen>
   bool _audioSeeded = false;
 
   /// True when the file's extension says VIDEO at open - a video container
-  /// always wins over transient track states during demux startup (Mpv-infinity
-  ///'s isAudioOnly rule: "a real video track or a known video container always
-  /// wins"). 2026-11-29.
+  /// always wins over transient track states during demux startup (a real
+  /// video track or a known video container always wins). 2026-11-29.
   bool _videoSeeded = false;
 
   /// A real mpv video track = a video track that is NOT album art (an m4a's
@@ -658,9 +657,8 @@ class _PlayerScreenState extends State<PlayerScreen>
         // the notification / lock screen even when there is no cover art.
         _pushNowPlayingMetadata();
         // No embedded lyrics: fall back to an online LRCLIB lookup keyed on
-        // the embedded tags (else the file name), cached per track - same
-        // order as Mpv-infinity's LyricsRepository (embedded first, then
-        // online), user request 2026-11-28.
+        // the embedded tags (else the file name), cached per track - embedded
+        // first, then online, user request 2026-11-28.
         if ((raw ?? '').trim().isEmpty) {
           unawaited(_maybeFetchOnlineLyrics(video, probe));
         }
@@ -2259,7 +2257,7 @@ Future<void> _offerVc1Mpv() async {
     // https: mpv's bundled FFmpeg cannot read Android's per-user CA store, so
     // a direct https open failed TLS verification ("SSL peer certificate...
     // not OK"). mpv's own option pair - tls-verify + tls-ca-file pointed at a
-    // real PEM bundle - is the fix Mpv∞ uses; the bundle is an asset copied
+    // real PEM bundle - is the fix used here; the bundle is an asset copied
     // next to the app's files. A missing path leaves mpv's default alone.
     final caFile = await cacertPath();
     if (caFile != null && caFile.isNotEmpty) {
@@ -3324,8 +3322,8 @@ Future<void> _offerVc1Mpv() async {
       // so only flip when the video track is real (not album art) and the
       // extension didn't seed audio-only (2026-11-29: switching audio to mpv
       // made m4a cover art flip the file to "video" and the vinyl/lyrics UI
-      // disappeared - Mpv-infinity's isAudioOnly excludes albumart tracks the
-      // same way).
+      // disappeared - an attached-picture track is album art, not a video
+      // track, so it is excluded the same way).
       if (!_audioSeeded && _mpvHasRealVideoTrack) _hasVideoTrack = true;
     }
     setState(() {
@@ -4384,7 +4382,7 @@ Future<void> _offerVc1Mpv() async {
       _syncMpvTrackMeta();
       // Unknown-extension files: a real (non-album-art) video track means
       // video; otherwise, if audio tracks exist, it is audio-only
-      // (Mpv-infinity's isAudioOnly fallback, 2026-11-29).
+      // (the audio-only fallback, 2026-11-29).
       if (!_videoSeeded && !_audioSeeded) {
         final hasRealVideo = t.video.any(
             (tr) => tr.id != 'no' && tr.id != 'auto' && tr.albumart != true);
@@ -5672,8 +5670,8 @@ Future<void> _offerVc1Mpv() async {
     return siblings[nextIdx];
   }
 
-  /// Manual previous/next TRACK (audio-only transport row, mirrors
-  /// Mpv-infinity's skip buttons). Sequential in folder order, wrapping at
+  /// Manual previous/next TRACK (the audio-only transport row's skip
+  /// buttons). Sequential in folder order, wrapping at
   /// both ends - shuffle only affects auto-advance, a manual skip is always
   /// the neighbour. Returns null when there is nothing to move to.
   Future<VideoItem?> _pickSibling(int delta) async {
@@ -6420,8 +6418,8 @@ if (mounted) setState(_applySwipeValue);
   Widget _buildGestureSafetyWarning() =>
       GestureWarningPill(message: _gestureSafetyWarning ?? '');
 
-  /// Vertical slider shown on the side opposite the gesture (mpv∞'s trick):
-  /// a left-side brightness swipe renders it on the right edge, a right-side
+  /// Vertical slider shown on the side opposite the gesture, so a left-side
+  /// brightness swipe renders it on the right edge, a right-side
   /// volume swipe on the left edge. Fully transparent - no fill, no outline -
   /// so nothing blocks the view. A semi-transparent black fill and an
   /// accent-coloured fill grow from the bottom; icon + percentage on top.
@@ -7201,7 +7199,7 @@ if (mounted) setState(_applySwipeValue);
         (label: l.playerFileSize, value: fileSize),
       // Video-only rows are omitted for audio-only files - the sheet becomes
       // an "Audio info" sheet with audio properties only (user request
-      // 2026-11-27, Mpv-infinity's AudioProperties sheet).
+      // 2026-11-27).
       if (!_isAudioOnly && _resolutionInfoLabel != null)
         (label: l.playerResolution, value: _resolutionInfoLabel!),
       // Duration, from the probe / engine (MediaInfo shows it).
@@ -7261,8 +7259,8 @@ if (mounted) setState(_applySwipeValue);
       if (_statsAudioDecoderLine != null)
         (label: 'Audio decoder', value: _statsAudioDecoderLine!),
 
-      // Audio-only files: an "Audio properties" block like Mpv-infinity's info
-      // sheet (user screenshots 2026-11-27): title/artist/album tags,
+      // Audio-only files: an "Audio properties" block (user request
+      // 2026-11-27): title/artist/album tags,
       // format/codec, sample rate, bitrate, channels, file location.
       if (_isAudioOnly) ...[
         // (Title row is the shared playerTitle row above, using the tag.)
@@ -7386,8 +7384,8 @@ if (mounted) setState(_applySwipeValue);
       context: context,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        // Mpv-infinity's properties sheet (AudioPropertiesSheet.kt): a header
-        // with the small-caps title and an engine pill, then each property as
+        // A properties sheet: a header with the small-caps title and an engine
+        // pill, then each property as
         // its own rounded card in the app theme (label small-caps primary,
         // value below) - not a flat two-column list (user request 2026-11-27).
         final cs = Theme.of(sheetContext).colorScheme;
@@ -9690,8 +9688,8 @@ if (mounted) setState(_applySwipeValue);
     unawaited(AudioArtStyleStore.instance.setPlainArt(_audioPlainArt));
   }
 
-  /// Mpv-infinity-style "in-place lyrics" (user request 2026-11-28): when the
-  /// playing song has synced LRC lyrics, a top-bar lyrics button swaps the
+  /// "In-place lyrics" (user request 2026-11-28): when the playing song has
+  /// synced LRC lyrics, a top-bar lyrics button swaps the
   /// centre artwork (vinyl / plain card) for a scrollable lyric list whose
   /// active line is centered and highlighted as the song plays. Session-only.
   bool _showLyrics = false;
@@ -9710,8 +9708,7 @@ if (mounted) setState(_applySwipeValue);
   }
 
   /// Tap a lyric line in the in-place lyrics view: seek to that line's
-  /// timestamp (Mpv-infinity does absolute+exact seek on line tap, user
-  /// request 2026-11-28).
+  /// timestamp (an absolute, exact seek, user request 2026-11-28).
   void _seekToLyricLine(int ms) {
     if (_touchLocked) return;
     final wasCompleted = _completed;
@@ -9789,8 +9786,8 @@ if (mounted) setState(_applySwipeValue);
     await _playSibling(next);
   }
 
-  /// The single audio codec pill (HI-RES LOSSLESS / LOSSLESS / codec name,
-  /// like Mpv-infinity's audio screen). It lives in the BOTTOM BAR just
+  /// The single audio codec pill (HI-RES LOSSLESS / LOSSLESS / codec
+  /// name). It lives in the BOTTOM BAR just
   /// above the seekbar (user request 2026-11-28: "move the audio codec pill
   /// below, just above seekbar") - compact, showing only the codec/quality
   /// word (user request 2026-11-28: "the pill should be what codec is used,
@@ -9840,11 +9837,11 @@ if (mounted) setState(_applySwipeValue);
     );
   }
 
-  /// Music transport row for audio-only playback (Mpv-infinity's audio
-  /// screen, per the user's screenshot 2026-11-27): shuffle, previous,
-  /// play/pause, next, repeat. It lives in the BOTTOM BAR under the seekbar
-  /// ([inBottomBar: true] - no pill background, big white play circle like
-  /// Mpv∞); the centre video pill is hidden while `_isAudioOnly`. TV gets
+  /// Music transport row for audio-only playback (user screenshot
+  /// 2026-11-27): shuffle, previous, play/pause, next, repeat. It lives in
+  /// the BOTTOM BAR under the seekbar ([inBottomBar: true] - no pill
+  /// background, big white play circle); the centre video pill is hidden
+  /// while `_isAudioOnly`. TV gets
   /// real focusable buttons.
   Widget _audioTransportRow({bool inBottomBar = false}) {
     final ready = _backendReady && !_inPip;
@@ -9954,7 +9951,7 @@ if (mounted) setState(_applySwipeValue);
     // FittedBox(scaleDown) so the row can never overflow a narrow portrait
     // screen (reported 2026-11-27: 14 px right overflow) - it shrinks only
     // when it actually has to. In the bottom bar there is no pill background
-    // (the bar's own gradient is the backdrop, like Mpv∞).
+    // (the bar's own gradient is the backdrop).
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: inBottomBar
@@ -10781,7 +10778,7 @@ if (mounted) setState(_applySwipeValue);
         // surface with a rotating vinyl disc + the file's format metadata
         // (user request 2026-11-24). Drawn ON TOP of the platform view; the
         // view stays mounted underneath so engine lifecycle is untouched.
-        // Layout mirrors Mpv-infinity's audio screen: format BADGES at the
+        // Layout: format BADGES at the
         // TOP (under the header), disc in the center, song title/artist
         // BELOW the disc.
         if (_isAudioOnly && _error == null)
@@ -10833,8 +10830,7 @@ if (mounted) setState(_applySwipeValue);
                         probe!.audioAlbum!,
                     ].join(' · ');
                     // Long titles/artist scroll horizontally instead of being
-                    // cut off (Mpv-infinity's basicMarquee, user request
-                    // 2026-11-29).
+                    // cut off (a basic marquee, user request 2026-11-29).
                     final titleText = Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: _MarqueeText(
@@ -11387,8 +11383,8 @@ if (mounted) setState(_applySwipeValue);
                 ),
               ),
             ),
-            // Level slider on the OPPOSITE side from the gesture
-            // (mpv∞'s trick): a left-side brightness swipe renders the
+            // Level slider on the OPPOSITE side from the gesture, so a
+            // left-side brightness swipe renders the
             // slider on the right edge, a right-side volume swipe on
             // the left edge, so the bar never sits under the finger.
             // MUST be a direct child of this Stack: a Positioned inside
@@ -11443,8 +11439,8 @@ if (mounted) setState(_applySwipeValue);
                             .clamp(160.0, 340.0);
                     // Vinyl disc by default; when the user toggled "plain
                     // cover art" (top-bar button) and the file HAS embedded
-                    // art, show a rounded art card instead (Mpv-infinity's
-                    // look). The disc is NOT interactive - the DJ scratch
+                    // art, show a rounded art card instead. The disc is NOT
+                    // interactive - the DJ scratch
                     // gestures were removed 2026-11-27 (see the field docs).
                     final showPlainArt = _audioPlainArt && _audioArt != null;
                     final showLyrics = _lyricsViewOn;
@@ -11648,8 +11644,8 @@ if (mounted) setState(_applySwipeValue);
                                  color: Colors.white,
                                  onFocusChange: (_) => _showControls(),
                                ),
-                               // Lyrics button (Mpv-infinity's in-place
-                               // lyrics toggle, user request 2026-11-28):
+                               // Lyrics button (the in-place lyrics toggle,
+                               // user request 2026-11-28):
                                // swaps the centre artwork for the synced
                                // lyric list. Only offered when the file
                                // actually has synced lyrics.
@@ -11737,7 +11733,7 @@ if (mounted) setState(_applySwipeValue);
                 child: Center(
                   // Audio-only playback hides the centre pill entirely - the
                   // music transport row lives in the bottom bar under the
-                  // seekbar (Mpv-infinity layout, user request 2026-11-27).
+                  // seekbar (user request 2026-11-27).
                   child: _isAudioOnly && !_inPip
                       ? const SizedBox.shrink()
                       : Row(
@@ -11921,8 +11917,8 @@ if (mounted) setState(_applySwipeValue);
                               ),
                               // Audio-only: the bottom bar shows the MUSIC
                               // transport row (shuffle/prev/play/next/repeat)
-                              // under the seekbar, like Mpv-infinity's audio
-                              // screen (user screenshot 2026-11-27).
+                              // under the seekbar (user screenshot
+                              // 2026-11-27).
                               if (_isAudioOnly && !_inPip)
                                 Center(
                                   child: _audioTransportRow(inBottomBar: true),
@@ -12575,8 +12571,8 @@ class _MpvPictureControls extends StatelessWidget {
   }
 }
 
-/// Horizontally auto-scrolling single-line text (Mpv-infinity's
-/// `basicMarquee`, user request 2026-11-29: "when title is longer and doesnt
+/// Horizontally auto-scrolling single-line text (a basic marquee, user
+/// request 2026-11-29: "when title is longer and doesnt
 /// fit it should auto move like scroll"). Ping-pong scroll, only when the
 /// text actually overflows its box; static otherwise.
 class _MarqueeText extends StatefulWidget {
@@ -12647,15 +12643,15 @@ class _MarqueeTextState extends State<_MarqueeText>
   }
 }
 
-/// In-place synced lyrics view for audio-only playback (Mpv-infinity's
-/// LyricsView pattern, user request 2026-11-28, polished 2026-11-29): a
+/// In-place synced lyrics view for audio-only playback (user request
+/// 2026-11-28, polished 2026-11-29): a
 /// scrollable list shown in the MIDDLE of the screen instead of the artwork
 /// when the top-bar lyrics button is on.
 ///
 /// - Fixed [itemExtent] per line so the active line is centered by ONE exact,
 ///   smooth `animateTo` (no estimate+refine double jump - user report
 ///   2026-11-29: "whole lyrics just moves down and lifts up").
-/// - Distance-based animated opacity (Mpv-infinity's LineAlpha: active 1.0,
+/// - Distance-based animated opacity (active 1.0,
 ///   dist 1 = 0.70, dist 2 = 0.50, else 0.38): sung lines FADE OUT and upcoming
 ///   lines FADE IN as they approach the active one, so the list never looks
 ///   cluttered.
@@ -12681,7 +12677,7 @@ class _LyricsView extends StatefulWidget {
   /// False for plain (unsynced) lyrics: no highlight, no auto-scroll, no tap.
   final bool synced;
 
-  /// Tap-a-line-to-seek callback (Mpv-infinity seeks absolute+exact).
+  /// Tap-a-line-to-seek callback (an absolute, exact seek).
   final void Function(int ms)? onSeekToMs;
 
   @override

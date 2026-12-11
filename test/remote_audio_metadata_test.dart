@@ -217,7 +217,7 @@ void main() {
       expect(model.contains("m['audioLyrics'] as String?"), isTrue);
       final player = File('lib/screens/player_screen.dart').readAsStringSync();
       expect(player.contains('parseLrcLines(raw)'), isTrue);
-      // Mpv-infinity in-place lyrics (2026-11-28): a top-bar lyrics button
+      // In-place lyrics (2026-11-28): a top-bar lyrics button
       // swaps the centre artwork for the synced list, which auto-centers and
       // highlights the active line as the song plays.
       expect(player.contains('if (_hasLyrics) ...['), isTrue);
@@ -270,7 +270,7 @@ void main() {
       expect(player.contains('class _MarqueeText extends StatefulWidget'), isTrue);
       expect(player.contains('_MarqueeText('), isTrue);
       expect(player.contains('ImageFilter.blur(sigmaX: 28, sigmaY: 28)'), isTrue);
-      // karaoke word-level highlight + tap-line-to-seek (Mpv-infinity)
+      // karaoke word-level highlight + tap-line-to-seek
       expect(player.contains('lrcWordIndexAt(words, widget.positionMs)'), isTrue);
       expect(player.contains('onSeekToMs: _seekToLyricLine'), isTrue);
       expect(player.contains('softWrap: true'), isTrue);

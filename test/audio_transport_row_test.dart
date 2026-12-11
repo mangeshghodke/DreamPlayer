@@ -3,10 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Audio-only playback gets a music transport row (shuffle / prev / play-pause
-/// / next / repeat) in place of the centre video pill - mirrors Mpv-infinity's
-/// audio screen (AudioPlayerControls.kt: transport row + shuffle/repeat row;
-/// PolyForm, ideas only). The player screen needs a live platform view, so the
-/// wiring is pinned by reading the source.
+/// / next / repeat) in place of the centre video pill. The player screen needs
+/// a live platform view, so the wiring is pinned by reading the source.
 void main() {
   final player = File('lib/screens/player_screen.dart').readAsStringSync();
 
@@ -17,8 +15,8 @@ void main() {
         expect(player.contains('_isAudioOnly && !_inPip'), isTrue);
         // centre pill hidden while audio plays...
         expect(player.contains('? const SizedBox.shrink()'), isTrue);
-        // ...and the row renders inside the bottom bar (Mpv-infinity layout:
-        // seekbar, then transport row at the very bottom).
+        // ...and the row renders inside the bottom bar (seekbar, then the
+        // transport row at the very bottom).
         expect(player.contains('_audioTransportRow(inBottomBar: true)'), isTrue);
         expect(player.contains('if (_isAudioOnly && !_inPip)'), isTrue);
       },
@@ -102,7 +100,7 @@ void main() {
       expect(player.contains('VinylDisc('), isTrue);
     });
 
-    test('bottom-bar music row has the big white play circle (Mpv-infinity look)', () {
+    test('bottom-bar music row has the big white play circle', () {
       final rowStart = player.indexOf('Widget _audioTransportRow(');
       final row = player.substring(rowStart, rowStart + 5200);
       expect(row.contains('inBottomBar'), isTrue);

@@ -5,8 +5,8 @@ library;
 
 /// One timestamped lyric line. [words] carries per-word timings when the
 /// source is enhanced LRC (`<mm:ss.xx>word`) or when timings were estimated
-/// for a plain synced line - karaoke-style highlighting (Mpv-infinity's
-/// LyricsUtils does the same, user request 2026-11-28).
+/// for a plain synced line - karaoke-style highlighting (user request
+/// 2026-11-28).
 class LrcLine {
   const LrcLine(this.timeMs, this.text, {this.words});
   final int timeMs;
@@ -93,7 +93,7 @@ List<LrcLine> parseLrcLines(String? raw) {
   if (out.isNotEmpty) {
     out.sort((a, b) => a.timeMs.compareTo(b.timeMs));
     // Karaoke fallback: lines without word tags get estimated word timings
-    // spread across the line's own duration (Mpv-infinity's estimateWordTimings).
+    // spread across the line's own duration.
     for (var i = 0; i < out.length; i++) {
       final line = out[i];
       if (line.words != null || line.text.trim().isEmpty) continue;
@@ -173,8 +173,8 @@ List<LrcWord>? _parseWordTags(String text) {
   return words.isEmpty ? null : words;
 }
 
-/// Spreads [text]'s words evenly (weighted by letter count, like
-/// Mpv-infinity's estimateWordTimings) across [startMs, endMs]. Used for
+/// Spreads [text]'s words evenly (weighted by letter count) across
+/// [startMs, endMs]. Used for
 /// synced lines that carry no per-word tags, so karaoke highlighting still
 /// works. Returns null for a single-word/blank line.
 List<LrcWord>? estimateWordTimings(String text, int startMs, int endMs) {

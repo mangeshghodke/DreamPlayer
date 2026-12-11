@@ -119,9 +119,9 @@ class ExoPlayerView(
     /// `KEY_COLOR_TRANSFER_REQUEST` (= SDR_VIDEO) while rendering straight
     /// into a SurfaceView (hardware overlay), but performs the on-chip
     /// HDR→SDR conversion when its output sink is a SurfaceTexture
-    /// (TextureView) - verified on a OnePlus Pad 2 by comparing against
-    /// mpv-infinity: `request_sdr_video=true output_standard=1
-    /// output_transfer=3 source_transfer=6`. `c2.qti.dv.decoder` honours the
+    /// (TextureView) - verified on a OnePlus Pad 2 against a reference player
+    /// that logs `request_sdr_video=true output_standard=1 output_transfer=3
+    /// source_transfer=6`. `c2.qti.dv.decoder` honours the
     /// request either way, which is why Dolby Vision already worked.
     ///
     /// The surface type is fixed at `PlayerView` creation (there is no public

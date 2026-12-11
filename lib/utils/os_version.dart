@@ -43,8 +43,8 @@ String? _cachedCacertPath;
 ///
 /// The mpv engine's bundled FFmpeg cannot read Android's per-user CA store,
 /// so every https direct open failed with "SSL peer certificate ... not OK".
-/// mpv's own `tls-ca-file` option is pointed at a real PEM bundle instead
-/// (the fix Mpv∞ uses). Dart owns the copy through `rootBundle` - the APK's
+/// mpv's own `tls-ca-file` option is pointed at a real PEM bundle instead.
+/// Dart owns the copy through `rootBundle` - the APK's
 /// AssetManager hides Flutter assets under a `flutter_assets/` prefix, so a
 /// native `assets.open("assets/cacert.pem")` throws FileNotFoundException
 /// (twice shipped). The copy is made once per install (size-checked) into the

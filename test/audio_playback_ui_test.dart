@@ -131,7 +131,7 @@ void main() {
     });
   });
 
-  group('audioCodecBadge (single Mpv-infinity-style pill)', () {
+  group('audioCodecBadge (single pill)', () {
     test('lossy codec -> uppercased codec name', () {
       expect(audioCodecBadge(mimeOrCodec: 'audio/mp4', sampleRate: 44100),
           'AAC');
@@ -158,7 +158,7 @@ void main() {
     });
   });
 
-  group('channelsDisplay (Mpv-infinity properties sheet style)', () {
+  group('channelsDisplay', () {
     test('maps counts to name + layout', () {
       expect(channelsDisplay(2), 'Stereo (2.0)');
       expect(channelsDisplay(1), 'Mono (Mono)');
@@ -210,7 +210,7 @@ void main() {
       final bottomBar = player.substring(seekAt - 1600, seekAt);
       expect(bottomBar, contains('if (_isAudioOnly && !_inPip)'));
       expect(bottomBar, contains('Center(child: _audioCodecPill())'));
-      // Song title + artist/album from the probe (Mpv-infinity pattern) -
+      // Song title + artist/album from the probe -
       // checked on the whole overlay, the widgets are extracted into locals.
       final whole = player.substring(overlayAt, overlayAt + 9000);
       expect(whole, contains('songTitle'));
@@ -332,7 +332,7 @@ void main() {
       // query strings stripped before the extension check
       expect(player.contains(".split('?').first.split('#').first;"), isTrue);
       // m4a cover art arrives as an mpv attached-picture video track; only a
-      // REAL (non-albumart) video track flips detection (Mpv-infinity rule)
+      // REAL (non-albumart) video track flips detection
       expect(player.contains('t.albumart != true'), isTrue);
       expect(player.contains('if (!_audioSeeded && _mpvHasRealVideoTrack) _hasVideoTrack = true;'), isTrue);
       expect(player.contains('bool get _isAudioOnly => !_hasVideoTrack && (_backendReady || _audioSeeded)'),
@@ -353,7 +353,7 @@ void main() {
     });
 
     test('audio format helpers are wired into the player', () {
-      // The overlay shows ONE codec badge (Mpv-infinity style); the info
+      // The overlay shows ONE codec badge; the info
       // sheet lists the full audio properties (tags + format rows).
       expect(player.contains('audioCodecBadge('), isTrue);
       expect(player, isNot(contains('audioBadgeLabels(')));
@@ -380,7 +380,7 @@ void main() {
       expect(player.contains('if (!_isAudioOnly && _resolutionInfoLabel != null)'), isTrue);
       expect(player.contains('if (!_isAudioOnly && _videoCodecInfoLabel != null)'), isTrue);
       expect(player.contains('if (!_isAudioOnly && _mpvReady)'), isTrue);
-      // themed cards (Mpv-infinity AudioPropertiesSheet style)
+      // themed cards
       expect(player.contains('surfaceContainerHighest'), isTrue);
       expect(player.contains('BorderRadius.circular(12)'), isTrue);
       // tune (picture settings) button hidden for audio-only

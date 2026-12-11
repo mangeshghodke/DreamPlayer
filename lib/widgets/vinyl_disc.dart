@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 /// A rotating vinyl disc shown while an audio-only file plays (user request
 /// 2026-11-24). If the file has embedded cover art ([artBytes]) it fills the
-/// disc face (like Mpv-infinity's circular cover card); otherwise a painted
+/// disc face, like a circular cover card; otherwise a painted
 /// vinyl (grooves + label + spindle hole) is drawn. The disc spins only while
 /// [spinning] is true (i.e. playback is running) - slowed to
 /// [spinSecondsPerRev] (6 s per rev) for a calm look (user request 2026-11-29).

@@ -108,7 +108,7 @@ void main() {
     });
   });
 
-  group('browser defaults: WebView UA + origin Referer (mpv-infinity parity)', () {
+  group('browser defaults: WebView UA + origin Referer', () {
     test('originRefererFor returns scheme://host/ for standard ports', () {
       expect(originRefererFor('https://example.com/video.mp4'),
           'https://example.com/');

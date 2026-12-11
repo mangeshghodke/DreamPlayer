@@ -9,10 +9,10 @@ import 'package:dream_player/utils/os_version.dart';
 ///
 /// The mpv engine's bundled FFmpeg cannot read Android's per-user CA store,
 /// so every https direct open failed with "SSL peer certificate ... not OK"
-/// (observed 2026-12-09 on a Cloudflare R2 signed URL). Mpv∞ solves the same
-/// problem with mpv's own option pair - `tls-verify=yes` plus
-/// `tls-ca-file=<a PEM bundle>` - so the bundle ships as an asset and Dart
-/// copies it out (rootBundle, so the APK's AssetManager layout never matters).
+/// (observed 2026-12-09 on a Cloudflare R2 signed URL). mpv's own option
+/// pair - `tls-verify=yes` plus `tls-ca-file=<a PEM bundle>` - is the fix, so
+/// the bundle ships as an asset and Dart copies it out (rootBundle, so the
+/// APK's AssetManager layout never matters).
 void main() {
   late String player;
   late String mainActivity;

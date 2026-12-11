@@ -29,8 +29,8 @@ library;
 /// see [browserUserAgent]); WebView is deliberately NOT loaded for it, since
 /// that native init crashed the app on some devices. This constant is the
 /// fallback for when the channel answer is unavailable (iOS does not run mpv;
-/// tests; no readable package). Mpv-infinity uses the same idea: the installed
-/// browser's UA beats a hardcoded one.
+/// tests; no readable package). The installed browser's UA beats a
+/// hardcoded one.
 const String mpvBrowserUserAgent =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -38,8 +38,7 @@ const String mpvBrowserUserAgent =
 /// The `Referer` a browser would send for [url]: just the origin
 /// (`scheme://host[:port]/`). Many streaming hosts (private trackers,
 /// some CDNs) require a Referer matching their own domain - browsers send it
-/// automatically, ffmpeg does not. Mpv-infinity does exactly this
-/// (`HttpUtils.extractRefererDomain`); without it URL streams that open in a
+/// automatically, ffmpeg does not; without it URL streams that open in a
 /// browser still fail on the mpv engine. Returns null for non-http(s) URLs.
 String? originRefererFor(String? url) {
   if (url == null || url.isEmpty) return null;
