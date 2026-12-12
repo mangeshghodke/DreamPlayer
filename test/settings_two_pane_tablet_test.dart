@@ -453,15 +453,15 @@ void main() {
     });
   });
 
-  group('Restore Purchases sits at the BOTTOM, away from Premium', () {
-    // User request 2026-12-11: "the restore purchase button is settings below
-    // premium button section, i need it to be at bottom". It was part of the
-    // Premium section, so it rendered directly under the Premium row at the
-    // very top of the list - a recovery action belongs at the end of a long
-    // settings list, and Premium stays at the top where it is scannable.
+  group('Restore Purchases lives inside Premium', () {
+    // User request 2026-12-12: on iOS the Restore Purchases button should be
+    // inside Premium, not its own rail destination. Premium renders at the top
+    // of the accordion (phone/tablet) and as a single rail destination
+    // (two-pane/TV), and Restore Purchases is one of Premium's rows - so both
+    // layouts agree: Premium contains Restore Purchases.
     //
     // The paywall is effective in a test build on Android only through the
-    // debug free-user override, which is what makes the row exist.
+    // debug free-user override, which is what makes Premium exist.
     setUp(() async {
       await Entitlements.instance.setDebugFreeUser(true);
     });
@@ -469,42 +469,32 @@ void main() {
       await Entitlements.instance.setDebugFreeUser(false);
     });
 
-    testWidgets('in the accordion it is the last row of the list', (
-      tester,
-    ) async {
-      await atSize(
-        tester,
-        393,
-        866,
-        body: () async {
-          await tester.pumpWidget(wrap(const SettingsScreen()));
-          await tester.pumpAndSettle();
-        },
-      );
+    testWidgets('in the accordion Restore Purchases is inside Premium at top',
+      (tester) async {
+        await atSize(
+          tester,
+          393,
+          866,
+          body: () async {
+            await tester.pumpWidget(wrap(const SettingsScreen()));
+            await tester.pumpAndSettle();
+          },
+        );
 
-      final restore = find.text('Restore Purchases');
-      // The list is long, so bring it into view before measuring it.
-      await tester.scrollUntilVisible(restore, 300);
-      await tester.pumpAndSettle();
-      expect(restore, findsOneWidget);
+        // Premium is at the very top of the list (first thing, no scrolling).
+        expect(find.text('DreamPlayer Premium'), findsOneWidget);
 
-      // Scroll to the very end: the restore row must be the last thing there.
-      // The only things below it are the attribution footer and the list's own
-      // bottom padding (~170px), so anything further means a row followed it.
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -4000));
-      await tester.pumpAndSettle();
-      final viewport =
-          tester.view.physicalSize.height / tester.view.devicePixelRatio;
-      expect(
-        tester.getBottomRight(restore).dy,
-        greaterThan(viewport - 170),
-        reason:
-            'Restore Purchases must be the last row, at the bottom of '
-            'the settings list - not under the Premium row',
-      );
-    });
+        // Premium's children (including Restore Purchases) are lazy - only
+        // built once Premium is expanded. Tap Premium to expand it.
+        await tester.tap(find.text('DreamPlayer Premium'));
+        await tester.pumpAndSettle();
 
-    testWidgets('in the two-pane it is the last rail destination', (
+        // Restore Purchases is now visible inside Premium.
+        expect(find.text('Restore Purchases'), findsOneWidget);
+      },
+    );
+
+    testWidgets('in the two-pane Premium pane shows Restore Purchases', (
       tester,
     ) async {
       await atSize(
@@ -517,50 +507,22 @@ void main() {
         },
       );
 
-      // Both are rail labels; Restore must come after Help (the last category).
-      final restore = find.text('Restore Purchases');
+      // Restore Purchases is NOT a rail destination - the rail only has
+      // Premium as its paywall-related destination.
       await tester.scrollUntilVisible(
-        restore,
+        find.text('Premium'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      final help = find.text('Help');
-      await tester.scrollUntilVisible(
-        help,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      expect(
-        tester.getTopLeft(restore).dy,
-        greaterThan(tester.getTopLeft(help).dy),
-        reason: 'Restore Purchases must be the bottom-most rail destination',
-      );
-    });
+      expect(find.text('Restore Purchases'), findsNothing);
 
-    testWidgets('the Premium row no longer offers a restore action', (
-      tester,
-    ) async {
-      await atSize(
-        tester,
-        393,
-        866,
-        body: () async {
-          await tester.pumpWidget(wrap(const SettingsScreen()));
-          await tester.pumpAndSettle();
-        },
-      );
-      // At the TOP of the list - no scrolling - Premium is there and the
-      // restore row is not, which is the whole point of moving it. (Only BUILT
-      // widgets are findable, so a row further down the list is not in the
-      // tree yet.)
-      expect(find.text('DreamPlayer Premium'), findsOneWidget);
-      expect(
-        find.text('Restore Purchases'),
-        findsNothing,
-        reason: 'Restore Purchases must not sit directly under Premium',
-      );
+      // Tap Premium rail destination to open its pane.
+      await tester.tap(find.text('Premium'));
+      await tester.pumpAndSettle();
+
+      // Restore Purchases is inside Premium's pane.
+      expect(find.text('Restore Purchases'), findsOneWidget);
     });
   });
 }

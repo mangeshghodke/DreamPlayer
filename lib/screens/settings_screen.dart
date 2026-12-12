@@ -107,7 +107,6 @@ class _SettingsDestination {
     required this.label,
     required this.icon,
     required this.rows,
-    this.entitlementBadge = false,
   });
 
   final String label;
@@ -116,14 +115,6 @@ class _SettingsDestination {
   /// The section's rows - the same builder the accordion passes to
   /// `ExpansionTile(children:)`.
   final List<Widget> Function() rows;
-
-  /// True for the Premium row: its rail entry then carries the subscription
-  /// state itself (a green "Active" / trial pill), because in the two-pane the
-  /// section's own "Active" label is only visible while Premium is SELECTED -
-  /// on the accordion it sits permanently at the top of the list, so the wide
-  /// layout would otherwise lose the at-a-glance status (user request
-  /// 2026-12-11).
-  final bool entitlementBadge;
 }
 
 /// One option in a chooser dialog.
@@ -210,48 +201,29 @@ class _OptionChooser<T> extends StatelessWidget {
   }
 }
 
-/// The subscription state on the Premium rail row.
+/// The green subscription-state pill shown on the Premium section's row.
 ///
-/// The Premium section's own "Active" label only shows while Premium is the
-/// selected destination, so without this the wide two-pane layout loses the
-/// at-a-glance status the accordion keeps at the top of the list. Same three
-/// states the section's tile shows, same wording, driven by the same
-/// [Entitlements] listener - so the rail cannot drift from the pane.
-class _EntitlementBadge extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Entitlements.instance,
-      builder: (context, _) {
-        final e = Entitlements.instance;
-        // While StoreKit has not answered, say nothing rather than lie: a
-        // "Trial" pill here would read as entitled for someone whose query is
-        // simply still in flight.
-        if (e.entitlementChecking) return const SizedBox.shrink();
-        if (e.isEntitled) {
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: Colors.greenAccent.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              e.trialActive ? 'Trial' : 'Active',
-              style: const TextStyle(
-                color: Colors.greenAccent,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          );
-        }
-        return const Text(
-          'Unlock',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        );
-      },
-    );
-  }
+/// This exact pill used to sit on the Premium RAIL row as well, which repeated
+/// the state in two places at once (user request 2026-12-12: "remove it as on
+/// right side it already has, just make active badge which is on right side
+/// inside a pill"). It now renders only here - "Trial" during the 7-day trial,
+/// "Active" for a paying subscriber - and nowhere on the rail.
+Widget _premiumStatePill(String label) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: Colors.greenAccent.withValues(alpha: 0.16),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      label,
+      style: const TextStyle(
+        color: Colors.greenAccent,
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }
 
 /// A zero-height focusable at the end of a TV settings pane.
@@ -1592,15 +1564,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               color: Theme.of(context).dividerColor,
             ),
             ..._sectionHelp(),
-            // Restore Purchases closes the list (user request 2026-12-11: "i
-            // need it to be at bottom"), just above the attribution footer.
-            if (Entitlements.instance.effectivePaywallEnabled) ...[
-              Divider(
-                key: const ValueKey('settings_restore_divider'),
-                color: Theme.of(context).dividerColor,
-              ),
-              ..._sectionRestore(),
-            ],
             Padding(
               key: const ValueKey('settings_footer'),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -1641,8 +1604,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _SettingsDestination(
           label: 'Premium',
           icon: Icons.workspace_premium,
+          // Premium's rows now INCLUDE Restore Purchases (it moves inside
+          // Premium on iOS, matching the iPad request), so the rail has just
+          // one Premium destination and the state pill lives in the pane.
           rows: _sectionPremium,
-          entitlementBadge: true,
         ),
       if (defaultTargetPlatform != TargetPlatform.iOS)
         _SettingsDestination(
@@ -1696,14 +1661,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         icon: Icons.help_outline,
         rows: _sectionHelp,
       ),
-      // Bottom of the rail: the same Restore Purchases row the accordion puts
-      // at the end of its list, so both layouts agree on where it lives.
-      if (Entitlements.instance.effectivePaywallEnabled)
-        _SettingsDestination(
-          label: 'Restore Purchases',
-          icon: Icons.restore,
-          rows: _sectionRestore,
-        ),
     ];
     return list;
   }
@@ -1750,9 +1707,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   key: dest.label == selected.label
                       ? _selectedDestinationKey
                       : null,
-                  trailing: dest.entitlementBadge
-                      ? _EntitlementBadge()
-                      : null,
+                  trailing: null,
                   onTap: () => _selectCategory(dest.label),
                 ),
               // End of the rail: DOWN here goes to the Library tab (the
@@ -3077,6 +3032,23 @@ List<Widget> _sectionPlayer() => [
                   final checking = e.entitlementChecking;
                   // Lifetime users: button vanishes entirely.
                   final showButton = !checking && (!entitled || e.trialActive);
+                  final unlockButton = TextButton(
+                    onPressed: () => showPaywall(context),
+                    style: TextButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text(
+                      'Unlock',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600),
+                    ),
+                  );
                   return ListTile(
                     leading: Icon(
                       Icons.workspace_premium,
@@ -3090,33 +3062,26 @@ List<Widget> _sectionPlayer() => [
                               ? 'Thank you for supporting DreamPlayer'
                               : 'Unlock all premium features',
                     ),
+                    // The state lives HERE, in the Premium section - as the
+                    // green pill, not as a second badge on the rail (user
+                    // request 2026-12-12: the rail row repeated what the pane
+                    // already says). A trial keeps the Unlock button beside
+                    // its pill, because that is the upgrade action.
                     trailing: checking
                         ? const Icon(Icons.hourglass_empty, size: 16)
-                        : showButton
-                            ? TextButton(
-                                onPressed: () => showPaywall(context),
-                                style: TextButton.styleFrom(
-                                  backgroundColor: Theme.of(context).colorScheme.primary,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 8),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                ),
-                                child: const Text(
-                                  'Unlock',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600),
-                                ),
+                        : entitled
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _premiumStatePill(
+                                      e.trialActive ? 'Trial' : 'Active'),
+                                  if (showButton) ...[
+                                    const SizedBox(width: 8),
+                                    unlockButton,
+                                  ],
+                                ],
                               )
-                            : const Text(
-                                'Active',
-                                style: TextStyle(
-                                  color: Colors.greenAccent,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                            : unlockButton,
                   );
                 },
               ),
@@ -3124,35 +3089,20 @@ List<Widget> _sectionPlayer() => [
                 key: const ValueKey('settings_premium_divider'),
                 color: Theme.of(context).dividerColor,
               ),
-  ];
-
-  /// Restore Purchases - the LAST row of the settings list.
-  ///
-  /// It used to live inside [_sectionPremium], which renders at the top, so a
-  /// recovery action sat directly under the Premium row (user request
-  /// 2026-12-11: "the restore purchase button is settings below premium button
-  /// section, i need it to be at bottom"). Premium stays at the top where it is
-  /// scannable; this row is the last thing in the list and the last rail
-  /// destination, which is the same position in both layouts.
-  ///
-  /// Only rendered when the paywall is effective: on an Android release build
-  /// `showPaywall` returns immediately, so the row would do nothing.
-  List<Widget> _sectionRestore() => [
-        ListTile(
-          // Keyed for the same reason as the Premium row: this section is
-          // conditional on effectivePaywallEnabled, so without a key its
-          // rows shift the ExpansionTile states above them when it appears.
-          key: const ValueKey('settings_restore_row'),
-          leading: const Icon(Icons.restore),
-          title: const Text('Restore Purchases'),
-          subtitle: const Text('Restore or view subscription'),
-          // The sheet must stay open: the customer opened it on purpose to
-          // use the Restore button. A sheet that closes itself because the
-          // entitlement is already there leaves them with nothing to tap
-          // (iPad log, build 67).
-          onTap: () => showPaywall(context, closeOnEntitlement: false),
-        ),
-      ];
+              // Restore Purchases lives INSIDE Premium now: on iOS the rail
+              // has a single Premium destination (no separate Restore
+              // destination), so both the Premium row AND its recovery action
+              // are reachable from one tap. On phones/tablets the accordion
+              // still renders Premium at the top followed by Restore here,
+              // so nothing moves for them - only the rail shape changes.
+              ListTile(
+                key: const ValueKey('settings_restore_row'),
+                leading: const Icon(Icons.restore),
+                title: const Text('Restore Purchases'),
+                subtitle: const Text('Restore or view subscription'),
+                onTap: () => showPaywall(context, closeOnEntitlement: false),
+              ),
+            ];
 
   List<Widget> _sectionSupport() => [
 

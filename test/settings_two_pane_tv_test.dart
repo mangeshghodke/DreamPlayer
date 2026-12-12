@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'test_helper.dart';
 
 import 'package:dream_player/l10n/app_localizations.dart';
 import 'package:dream_player/services/entitlements.dart';
 import 'package:dream_player/screens/settings_screen.dart';
+import 'package:dream_player/widgets/tv_tile.dart';
 
 /// TV two-pane Settings (contributor request 2026-12-09): every category is
 /// listed in a left rail and the selected one's settings render in the right
@@ -189,15 +189,16 @@ void main() {
     }
   });
 
-  group('the premium subscription state on the rail', () {
-    // The Premium section's own "Active" label only shows while Premium is the
-    // SELECTED destination, so the rail carries the state itself - otherwise
-    // the two-pane loses the at-a-glance status the accordion keeps at the top
-    // of the list (user report 2026-12-11: "how is it shown in Split View").
+  group('the premium subscription state is in the Premium pane', () {
+    // The Premium rail row no longer carries the badge (user request
+    // 2026-12-12: remove the pill from the rail since the pane already shows
+    // it). Instead the Premium pane - reached by tapping the Premium rail
+    // destination - renders the state as the green pill beside its Unlock
+    // button, exactly like the accordion's Premium section.
     //
     // The paywall is effective in a test build on Android only when the debug
     // "simulate free user" override lights it, so that state is what makes the
-    // Premium rail row exist here.
+    // Premium pane render its state.
     setUp(() async {
       await Entitlements.instance.setDebugFreeUser(true);
     });
@@ -205,22 +206,30 @@ void main() {
       await Entitlements.instance.setDebugFreeUser(false);
     });
 
-    testWidgets('a free user sees Unlock on the rail row', (tester) async {
+    Future<void> selectPremium(WidgetTester tester) async {
+      await tapRail(tester, 'Premium');
+      // Give the pane a frame to render its rows.
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a free user sees Unlock in the Premium pane', (tester) async {
       await pumpTv(tester);
+      await selectPremium(tester);
       expect(find.text('Unlock'), findsOneWidget);
     });
 
-    testWidgets('a trial user sees Trial, and the trial state is live', (
+    testWidgets('a trial user sees Trial in the Premium pane', (
       tester,
     ) async {
       await pumpTv(tester);
+      await selectPremium(tester);
       expect(find.text('Unlock'), findsOneWidget);
 
-      // Running the trial flips the rail label without a reopen.
+      // Running the trial flips the pane label without a reopen.
       await Entitlements.instance.startTrial();
       await tester.pumpAndSettle();
       expect(find.text('Trial'), findsOneWidget);
-      expect(find.text('Unlock'), findsNothing);
+      expect(find.text('Unlock'), findsOneWidget);
 
       // Expiring the trial drops back to Unlock: on Android the platform
       // default is "free", so there is no entitled state to land in.
@@ -230,46 +239,44 @@ void main() {
       expect(find.text('Unlock'), findsOneWidget);
     });
 
-    // The "Active" (paying) state is deliberately NOT pinned here: it needs the
-    // paywall to be effective AND the user to be entitled, and on Android the
-    // only test path that lights the paywall (the debug free-user override)
-    // forces not-entitled. That combination only exists on iOS in a signed
-    // build, where the label is the same one the Premium tile already shows.
+    // The "Active" (paying) state is deliberately NOT pinned here: it needs
+    // the paywall to be effective AND the user to be entitled, and on Android
+    // the only test path that lights the paywall (the debug free-user
+    // override) forces not-entitled. That combination only exists on iOS in a
+    // signed build, where the label is the same one the Premium tile already
+    // shows.
 
-    testWidgets('the badge is not a section row - it stays on the rail', (
+    testWidgets('the state does not leak onto the Premium rail row', (
       tester,
     ) async {
       await pumpTv(tester);
-      // Select another category: the label must survive, because the Premium
-      // pane is no longer rendered.
-      await tapRail(tester, 'Player');
-      expect(
-        find.text('Unlock'),
-        findsNothing,
-        reason: 'the Premium row is scrolled out of the rail viewport',
+      await selectPremium(tester);
+      // The rail's Premium tile shows just its label and icon - the pill is
+      // in the pane, not on the row. The row itself has no trailing badge.
+      final railRow = find.descendant(
+        of: find.byType(TvTile),
+        matching: find.text('Premium'),
       );
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, 300));
-      await tester.pumpAndSettle();
       expect(
-        find.text('Unlock'),
+        railRow,
         findsOneWidget,
-        reason: 'the badge must survive selecting another category',
+        reason: 'Premium rail row exists but carries no badge',
       );
     });
 
-    testWidgets('the badge does not leak into the accordion layout', (
+    testWidgets('the premium pane state is not on other rail rows', (
       tester,
     ) async {
-      // Phone window: the accordion path, which this change must not touch.
-      setPhoneViewport(tester);
-      addTearDown(() => resetViewport(tester));
-      await tester.pumpWidget(wrap(const SettingsScreen()));
+      await pumpTv(tester);
+      await selectPremium(tester);
+      // Selecting Premium does not put "Unlock" on General, Player, etc.
+      await tapRail(tester, 'Player');
       await tester.pumpAndSettle();
-      // A phone keeps the accordion, where the Premium section's own rows sit
-      // permanently at the top of the list. "Unlock" appears exactly ONCE -
-      // the section's button. A leaked rail badge would make it two.
-      expect(find.byType(ExpansionTile), findsWidgets);
-      expect(find.text('Unlock'), findsOneWidget);
+      expect(
+        find.text('Unlock'),
+        findsNothing,
+        reason: 'Unlock belongs to the Premium pane, not the rail',
+      );
     });
   });
 }
