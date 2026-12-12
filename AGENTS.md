@@ -31,8 +31,9 @@ A video player app supporting:
 - **Next version is 0.6.0 (user decision 2026-12-04)**: the issue #75 skip-segment
   work (offline pill for any episode, no more false negatives, the api.introdb.app
   source) lives in `## 0.6.0` in CHANGELOG.md, NOT in the already-published
-  0.5.9. `pubspec.yaml` is `0.6.0+2` (TestFlight build 2, 2026-12-12) and the
-  hand-pinned Android `versionCode` is 55 (must stay above v0.5.9's 54). A
+  0.5.9. `pubspec.yaml` is `0.6.0+2` (TestFlight build 2, uploaded 2026-12-12,
+  ios.yml run 48933356101, commit `95c48e8`, "UPLOAD SUCCEEDED" with no errors)
+  and the hand-pinned Android `versionCode` is 55 (must stay above v0.5.9's 54). A
   release is not tagged yet - the work sits on `main` for on-device
   verification first.
 - **Settings accordion state shifted when the paywall rows appeared - a
