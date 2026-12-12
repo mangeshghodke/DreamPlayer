@@ -36,6 +36,12 @@ true of the intended build but not of the one that was reviewed. Verify with
 
 ---
 
+## 0.6.0 (build 2)
+
+Fixed:
+• The subscription status now appears only inside Premium, as a green Active or Trial pill, instead of being duplicated on the category list.
+• Restore Purchases now lives inside Premium, so the subscription status and recovery action are together in one place.
+
 ## 0.6.0 (build 1)
 
 Fixed:

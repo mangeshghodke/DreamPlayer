@@ -212,6 +212,34 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    /// Asserts the real pill decoration and text style, not just its label.
+    void expectGreenPill(WidgetTester tester, String label) {
+      final containers = find
+          .ancestor(
+            of: find.text(label),
+            matching: find.byType(Container),
+          )
+          .evaluate()
+          .map((element) => element.widget as Container)
+          .where((container) {
+        final decoration = container.decoration;
+        return decoration is BoxDecoration &&
+            decoration.borderRadius == BorderRadius.circular(10);
+      }).toList();
+      expect(containers, hasLength(1));
+      final pill = containers.single;
+      expect(
+        pill.padding,
+        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      );
+      final decoration = pill.decoration! as BoxDecoration;
+      expect(decoration.color, Colors.greenAccent.withValues(alpha: 0.16));
+      final text = tester.widget<Text>(find.text(label));
+      expect(text.style?.color, Colors.greenAccent);
+      expect(text.style?.fontSize, 11);
+      expect(text.style?.fontWeight, FontWeight.w700);
+    }
+
     testWidgets('a free user sees Unlock in the Premium pane', (tester) async {
       await pumpTv(tester);
       await selectPremium(tester);
@@ -229,6 +257,7 @@ void main() {
       await Entitlements.instance.startTrial();
       await tester.pumpAndSettle();
       expect(find.text('Trial'), findsOneWidget);
+      expectGreenPill(tester, 'Trial');
       expect(find.text('Unlock'), findsOneWidget);
 
       // Expiring the trial drops back to Unlock: on Android the platform
@@ -239,12 +268,19 @@ void main() {
       expect(find.text('Unlock'), findsOneWidget);
     });
 
-    // The "Active" (paying) state is deliberately NOT pinned here: it needs
-    // the paywall to be effective AND the user to be entitled, and on Android
-    // the only test path that lights the paywall (the debug free-user
-    // override) forces not-entitled. That combination only exists on iOS in a
-    // signed build, where the label is the same one the Premium tile already
-    // shows.
+    testWidgets('a paying user sees Active as a green pill, with no Unlock', (
+      tester,
+    ) async {
+      // The group's debug override forces a free user, so clear it. With the
+      // signed build's PAYWALL_ENABLED define the Premium destination remains
+      // visible and Android's always-advanced rule supplies the paying state.
+      await Entitlements.instance.setDebugFreeUser(false);
+      await pumpTv(tester);
+      await selectPremium(tester);
+      expect(find.text('Active'), findsOneWidget);
+      expectGreenPill(tester, 'Active');
+      expect(find.text('Unlock'), findsNothing);
+    }, skip: !paywallEnabled);
 
     testWidgets('the state does not leak onto the Premium rail row', (
       tester,
@@ -252,15 +288,19 @@ void main() {
       await pumpTv(tester);
       await selectPremium(tester);
       // The rail's Premium tile shows just its label and icon - the pill is
-      // in the pane, not on the row. The row itself has no trailing badge.
-      final railRow = find.descendant(
-        of: find.byType(TvTile),
-        matching: find.text('Premium'),
+      // in the pane, not on the row. Inspect the actual tile's trailing.
+      final railRow = tester.widget<TvTile>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is TvTile &&
+              widget.title is Text &&
+              (widget.title! as Text).data == 'Premium',
+        ),
       );
       expect(
-        railRow,
-        findsOneWidget,
-        reason: 'Premium rail row exists but carries no badge',
+        railRow.trailing,
+        isNull,
+        reason: 'Premium rail row must not repeat the pane badge',
       );
     });
 

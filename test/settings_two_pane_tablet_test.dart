@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:dream_player/l10n/app_localizations.dart';
 import 'package:dream_player/services/entitlements.dart';
+import 'package:dream_player/screens/paywall_sheet.dart';
 import 'package:dream_player/screens/settings_screen.dart';
 import 'package:dream_player/utils/tv_helper.dart';
 import 'package:dream_player/widgets/tv_tile.dart';
@@ -469,30 +470,44 @@ void main() {
       await Entitlements.instance.setDebugFreeUser(false);
     });
 
-    testWidgets('in the accordion Restore Purchases is inside Premium at top',
-      (tester) async {
-        await atSize(
-          tester,
-          393,
-          866,
-          body: () async {
-            await tester.pumpWidget(wrap(const SettingsScreen()));
-            await tester.pumpAndSettle();
-          },
-        );
+    /// Opens Restore Purchases and proves the recovery sheet stays available
+    /// even for an already-entitled customer. The sheet ticks a countdown every
+    /// second, so pump explicit frames rather than waiting for a settle.
+    Future<void> tapRestoreAndCheckSheet(WidgetTester tester) async {
+      await tester.tap(find.text('Restore Purchases'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      final sheet = tester.widget<PaywallSheet>(find.byType(PaywallSheet));
+      expect(
+        sheet.closeOnEntitlement,
+        isFalse,
+        reason: 'Restore must open the recovery sheet, not an auto-closing one',
+      );
+      Navigator.of(tester.element(find.byType(PaywallSheet))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(PaywallSheet), findsNothing);
+    }
 
-        // Premium is at the very top of the list (first thing, no scrolling).
-        expect(find.text('DreamPlayer Premium'), findsOneWidget);
+    testWidgets('in the accordion Restore Purchases opens from Premium', (
+      tester,
+    ) async {
+      await atSize(
+        tester,
+        393,
+        866,
+        body: () async {
+          await tester.pumpWidget(wrap(const SettingsScreen()));
+          await tester.pumpAndSettle();
+        },
+      );
 
-        // Premium's children (including Restore Purchases) are lazy - only
-        // built once Premium is expanded. Tap Premium to expand it.
-        await tester.tap(find.text('DreamPlayer Premium'));
-        await tester.pumpAndSettle();
-
-        // Restore Purchases is now visible inside Premium.
-        expect(find.text('Restore Purchases'), findsOneWidget);
-      },
-    );
+      // Premium is not an ExpansionTile: its Premium and Restore rows are
+      // spread directly into the top of the settings list.
+      expect(find.text('DreamPlayer Premium'), findsOneWidget);
+      expect(find.text('Restore Purchases'), findsOneWidget);
+      await tapRestoreAndCheckSheet(tester);
+    });
 
     testWidgets('in the two-pane Premium pane shows Restore Purchases', (
       tester,
@@ -521,8 +536,9 @@ void main() {
       await tester.tap(find.text('Premium'));
       await tester.pumpAndSettle();
 
-      // Restore Purchases is inside Premium's pane.
+      // Restore Purchases is inside Premium's pane and its action works.
       expect(find.text('Restore Purchases'), findsOneWidget);
+      await tapRestoreAndCheckSheet(tester);
     });
   });
 }
