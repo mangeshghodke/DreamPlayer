@@ -3,8 +3,7 @@
 All notable changes to DreamPlayer are documented here. Each release's entry is
 pulled into the GitHub Release body automatically by `.github/workflows/release.yml`.
 
-This file is **Android-only** - it feeds the GitHub Releases (APKs). iOS changes are
-documented in `.github/release_notes_ios.md` and `ASC_CHANGELOG.md`.
+This file is **Android-only** - it feeds the GitHub Releases (APKs).
 
 ## 0.6.0
 
