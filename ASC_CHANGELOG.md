@@ -16,6 +16,7 @@ that copying a block for App Store Connect can never pick up a stray note:
 
 | Version | Characters (limit 4000) |
 |---|---|
+| 0.6.0 | 3916 |
 | 0.5.9 | 3798 |
 | 0.5.8 | 732 |
 | 0.5.7 | 1446 |
@@ -28,6 +29,30 @@ that copying a block for App Store Connect can never pick up a stray note:
 A count is the length of the text you would paste - the block from its "New:"
 or "Fixed:" line down to its last character, including the final newline - so
 it can be reproduced with a plain character count after any edit.
+
+---
+
+## 0.6.0 (build 2)
+
+New:
+• Your audio and subtitle language choices are now remembered per show: pick a language on one episode and every later episode of the same series opens on it. Movies still remember per film, your choice on a single episode still wins, and "Watch from beginning" still returns to the file's own default.
+• Screenshots while watching. The player menu has a Screenshot row that captures the frame on screen, then offers to save it to Photos or share it. The capture is what you see, so Dolby Vision and HDR appear tone-mapped and subtitles and buttons are not in it. Where there is nothing to copy (picture-in-picture) the sheet explains why instead of failing.
+• Screen flip in the player menu: mirror the picture horizontally, vertically, or both - a display mounted upside down, a projector behind glass, a mirrored feed. It lasts for the session.
+• Rename, move and create folders in the file browser, for files on this device and in folders you added from the Files app. Nothing is ever overwritten, and folders or files on another volume are refused with a clear message. A watched mark, resume position and Continue Watching card follow the file to its new place.
+• Skip intro / recap / credits now works offline for any episode of a series, not only the one you played online. While online the app also fetches the timestamps of the other episodes in the same folder, and a new community source with no request limit is asked first.
+• Stream quality for media servers: long-press Play/Resume, or open the player menu, to ask the server for a smaller stream - Original, 1080p, 720p or 480p. Switching mid-playback keeps your place. Servers that cannot transcode, and audio streams, have nothing to offer. A smaller stream is re-encoded on the server, so Dolby Vision and HDR are lost - the sheet says so plainly.
+• Custom headers for network servers: if a server sits behind a reverse proxy or a zero-trust gateway that wants its own token, add one "Name: value" per line in the server dialog. They are sent while browsing, when testing the connection and during playback, and can never overwrite your password.
+
+Changed:
+• Settings is now a two-pane layout on iPad and any window at least 760dp wide (a phone held sideways gets it too): categories on the left, the chosen category's settings on the right. Rotating or resizing switches between the two-pane and the accordion on its own.
+
+Fixed:
+• Settings categories no longer collapse by themselves, and unrelated ones no longer pop open, when the subscription rows appear or disappear. Expanding a category and switching the free-user simulation used to close it and open a different one.
+• The 7-day free trial restarts with a full week when the "simulate trial expired" switch is turned off again, and the remaining time now counts down from that full week instead of showing an hour less than what is actually left.
+• The subscription screen and the trial intro no longer overflow on short windows. In landscape - or on any small screen - they now scroll, and Restore Purchases always sits at the bottom, below the FAQ, instead of floating up just under the title.
+• The subscription status is shown once. The category list no longer repeats the green Active or Trial pill that Premium already shows, and Restore Purchases is now a row inside Premium, so the status and the recovery action are in one place.
+• Music files no longer flash their album art as you leave the player - the blurred artwork used to appear for a moment on the way back. The art is also loaded the moment playback starts, so a song on a network share shows its artwork straight away instead of a second later.
+• A failed skip-timestamp lookup no longer switches the skip button off for good. An offline or throttled first play used to be remembered as "this episode has nothing to skip", so a later online play still showed no button. Only a definite answer is remembered now.
 
 ---
 
