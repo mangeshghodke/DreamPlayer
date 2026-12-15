@@ -246,7 +246,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           body_path: ${{ env.BODY }}
-          generate_release_notes: true
+          # Deliberately NO `generate_release_notes`: GitHub's auto-generated
+          # "What's Changed" list appends every commit title since the previous
+          # tag, and this repo's history mentions things App Store review and
+          # the Android-only audience should never see (the iOS/TestFlight build
+          # notes especially). The body is only the curated, Android-only text
+          # built above from the CHANGELOG section + release_notes.md.
           files: |
             artifacts/dreamplayer-android/**/*.apk
 
