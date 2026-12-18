@@ -49,10 +49,14 @@ browser completeness for that handoff being reliable.
   `libwebviewchromium.so` (via `WebSettings.getDefaultUserAgent`) ended in an
   fdsan abort in `fdopendir` - a native abort no Kotlin handler can catch. The
   UA read was re-pointed at `PackageManager` instead, but a real browser loads
-  the same library. This was a live risk, not a theoretical one - and it is now
-  CLOSED for this path: the 2026-12-18 spike installed a plain `WebView` on the
-  same device and measured it safe, including the exact `libwebviewchromium.so`
-  load that aborted before. See "Verification gates" for the measured lines.
+  the same library. This was a live risk, not a theoretical one - and the
+  2026-12-18 spike installed a plain `WebView` on the same device and measured
+  it safe, including the exact `libwebviewchromium.so` load that aborted before.
+  The evidence is scoped, not final: **not reproduced on 159.0.8154.107 as of
+  2026-12-18; the 2026-12-09 tombstone was on WebView 158**, a different
+  provider build, so the faulting condition is shown dormant on this build and
+  not retired - re-run this gate after any WebView provider update. See
+  "Verification gates" for the measured lines.
 - **iOS does not expose a page's subresource requests to the app**, so the
   "the page loaded a media URL" case needs a JS bridge.
 - **Headers:** the player already carries `VideoItem.httpHeaders` and exposes
@@ -264,8 +268,10 @@ runs before any commit that touches it.
    holding a plain `WebView` is installed on device `a019b7f3` and opened,
    navigated, rotated and backgrounded. This is a throwaway spike, not part of
    the feature.
-   - **If it survives**, the Android browser ships open to everyone and that
-     December note is closed for this path.
+   - **If it survives**, the Android browser ships open to everyone and the
+     December note counts as not reproduced on the tested provider build -
+     a scoped pass, not a retired risk. Re-run this gate after any WebView
+     provider update.
    - **If the process aborts** (the user's decision), Android ships the browser
      behind an opt-in Settings pref that says plainly that the system web view
      has crashed this device before. The "a WebView fault must not take playback
@@ -311,8 +317,10 @@ runs before any commit that touches it.
         (`com.google.android.webview:sandboxed_process...` alive, parented by
         `webview_zygote`).
       - Consequence: the Android browser ships open to everyone, and the
-        December note is closed for this path. No opt-in Settings pref, no
-        relaxed goal, no release-note caveat.
+        December note is not reproduced on this provider build. No opt-in
+        Settings pref, no relaxed goal, no release-note caveat. Scope of the
+        pass: 159.0.8154.107 on 2026-12-18, against a 2026-12-09 tombstone
+        from WebView 158 - re-run this gate after any WebView provider update.
 2. **iOS structure**, before any TestFlight: `python3 tool/ios_native_check.py`
    passes with the new file in `project.pbxproj`, then a real build.
 3. **Handoff correctness**: a signed direct link (the Cloudflare R2 example)
@@ -321,7 +329,11 @@ runs before any commit that touches it.
 4. **Ad-block does not eat the media** - the interceptor must never block the
    URL the user is there to capture, and the blocked counter must never include
    it.
-5. **Regression**: `flutter test` (2042 tests) and `flutter analyze` stay green.
+5. **Regression**: `flutter test` (2054 tests) and `flutter analyze` stay green.
+   Measured 2026-12-18 with the shipped Impeller/Vulkan opt-out in place
+   (`io.flutter.embedding.android.EnableImpeller=false`): that opt-out masks
+   this device's GPU-driver fd bug, so a green run is evidence for the opted-out
+   build only. If the opt-out is ever removed, this gate has to be re-measured.
 
 ## Tests
 
