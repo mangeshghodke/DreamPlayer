@@ -5003,6 +5003,29 @@ Full research vs **Infuse 8.5, nPlayer Plus, VLC 3.7/4.0, Outplayer, VidHub, Sen
 
 **Suggested implementation order:** Phase 1 is COMPLETE (2026-11-18) - #1 WiFi upload server shipped and user-verified; #2 Trakt and #3 iCloud sync both declined by the user (removed from the tree). Phase 2 partial (build 14, 2026-11-21): #9 extras + #10 hide spoilers shipped; #6 Chromecast was built then REMOVED (2026-11-21); remaining = #5 trickplay. Phase 3 pending: IPTV M3U/EPG (#4) + NFS (#12) + in-app browser (#11); #8 app lock was built then REMOVED (2026-11-21). Phase 4 = color controls on Media3 (#17, DONE) + deinterlacing (#19) + Siri shortcuts (#24); #7 transcode picker shipped 2026-12-08 (quick win #7).
 
+### In-app browser (`dreamplayer/browser`) - two cross-platform asymmetries (2026-12-18)
+
+**Cleartext: iOS refuses, Android loads.** `ios/Runner/Info.plist` carries only
+`NSAllowsLocalNetworking`, so a public `http://` link - still a common stream
+host - is refused by WebKit on iOS and loads on Android, which allows cleartext
+app-wide (`usesCleartextTraffic="true"`). The LAN and `127.0.0.1` cases are
+covered by the existing exception, so the gap is public http hosts only. The
+fix belongs in the iOS ATS plist (per-host
+`NSExceptionDomains` entries, or `NSAllowsArbitraryLoads` if that exposure is
+accepted), not in `BrowserView.swift`: the web view answers whatever the system
+transport policy allows. Until then, "the same page plays on Android and is a
+dead link on iPad" is this rule, not a browser bug.
+
+**A media offer is never blocked on Android; it can be on iOS.** Android's
+filter engine has a `blockUnlessMedia` exemption rule, so no filter rule can eat
+a media offer. `WKContentRuleList` has no exemption mechanism, so on iOS a rule
+that matches a media URL blocks it silently and the `mediaDetected` offer never
+fires. That cannot be fixed in `BrowserView.swift` - the fix belongs in the
+converter that writes `<app support>/browser_filters/content-blocker.json`
+(drop rules that can match a media URL, or make the list resource-type
+agnostic); until then, "a page's own media link stops being offered once
+ad-blocking is on" has this cause.
+
 ## Repository / Git
 
 - Remote: `https://github.com/mangeshghodke/DreamPlayer.git` (also fetches the

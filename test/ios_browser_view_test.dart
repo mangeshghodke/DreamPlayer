@@ -226,9 +226,51 @@ void main() {
     });
 
     test('a non-media download is refused, and the app downloader saves', () {
-      expect(src, contains('WKDownloadDelegate'));
+      expect(src, contains('didBecome download: WKDownload'));
       expect(src, contains('download.cancel()'));
       expect(src, contains('download dropped (not media)'));
+      // The three members Apple declares in WKDownloadDelegate itself.
+      expect(src, contains('decideDestinationUsing response: URLResponse'));
+      expect(src, contains('suggestedFilename: String'));
+      expect(src, contains('downloadDidFinish(_ download: WKDownload)'));
+      expect(src, contains('didFailWithError error: any Error'));
+    });
+
+    test('the class DECLARES every WebKit delegate it assigns self to', () {
+      // The trap this pins: `web.navigationDelegate = self` and friends only
+      // compile AND work when WKNavigationDelegate / WKUIDelegate /
+      // WKDownloadDelegate are in the inheritance clause. A test that merely
+      // looks for the NAMES anywhere in the file is satisfied by the
+      // `// MARK: - WKDownloadDelegate` comment, which is how a file with no
+      // conformance at all shipped - so the assertion reads the class
+      // declaration line itself, not the rest of the file.
+      final declaration = RegExp(
+        r'final class BrowserView: ([^\{]+)',
+        dotAll: true,
+      ).firstMatch(src);
+      expect(
+        declaration,
+        isNotNull,
+        reason: 'BrowserView.swift has no `final class BrowserView: ...` line',
+      );
+      final clause = declaration!.group(1)!;
+      for (final protocol in const [
+        'WKNavigationDelegate',
+        'WKUIDelegate',
+        'WKDownloadDelegate',
+      ]) {
+        expect(
+          clause,
+          contains(protocol),
+          reason: '$protocol is assigned or used but not declared as a '
+              'conformance on BrowserView',
+        );
+      }
+      // The three assignments that make the conformance load-bearing: each
+      // typed property below only accepts self with the protocol adopted.
+      expect(src, contains('web.navigationDelegate = self'));
+      expect(src, contains('web.uiDelegate = self'));
+      expect(src, contains('download.delegate = self'));
     });
 
     test('the dark theme shows through instead of a white flash', () {

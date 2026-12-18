@@ -887,6 +887,50 @@ def check_ios27_readiness():
         fail("SceneDelegate.swift does not subclass FlutterSceneDelegate")
 
 
+# Apple delegate protocols this project adopts, where naming one in a file
+# almost always means a conformance is intended - and where the MISSING
+# conformance is a build error, not a warning. The sample-buffer PiP delegate
+# cost a full CI cycle (build 60 failed to compile). The three WebKit delegates
+# cost the in-app-browser commit: `BrowserView` assigned `self` to
+# `web.navigationDelegate`, `web.uiDelegate` and `download.delegate` while
+# declaring none of them, and even past those hard errors Swift infers no
+# `@objc` for the members (SE-0160), so no delegate callback would have reached
+# the Objective-C runtime. A Dart source-reading test alone cannot catch it - a
+# MARK comment satisfies "the file mentions WKDownloadDelegate".
+APPLE_DELEGATE_PROTOCOLS = (
+    "AVPictureInPictureSampleBufferPlaybackDelegate",
+    # `web.navigationDelegate` / `web.uiDelegate` / `download.delegate` are
+    # typed `(any WKNavigationDelegate)?` / `(any WKUIDelegate)?` /
+    # `(any WKDownloadDelegate)?`.
+    "WKNavigationDelegate",
+    "WKUIDelegate",
+    "WKDownloadDelegate",
+)
+
+
+def conformance_clauses(source):
+    """Every inheritance clause in a Swift file: `class X: A, B` -> "A, B".
+
+    Comments and doc comments are removed first, so a name mentioned in prose or
+    in a `// MARK: -` line is never mistaken for a declaration. Both the `class`
+    and the `extension X: P` spellings are collected, because AvPlayerView
+    adopts its PiP delegate through an extension.
+    """
+    code = strip_noise(source)
+    return [
+        m.group(1)
+        for m in re.finditer(
+            r"\b(?:class|struct|enum|protocol|extension)\s+[\w`]+\s*:\s*([^\{]+)",
+            code,
+        )
+    ]
+
+
+def declares_conformance(source, protocol):
+    return any(re.search(r"\b" + re.escape(protocol) + r"\b", clause)
+               for clause in conformance_clauses(source))
+
+
 def check_apple_protocol_conformances():
     """Apple's Swift protocols have exact signatures; a near-miss is a build error.
 
@@ -905,15 +949,27 @@ def check_apple_protocol_conformances():
       pictureInPictureController(_:didTransitionToRenderSize:)
       pictureInPictureControllerTimeRangeForPlayback(_:)
       pictureInPictureControllerIsPlaybackPaused(_:)
+
+    The generic half of the rule runs first for every protocol in
+    APPLE_DELEGATE_PROTOCOLS: a file that one of them is named in without the
+    conformance being declared fails HERE, on Linux, in milliseconds - the
+    shape that should have caught the WebKit bundle.
     """
     for path in native_files((".swift",)):
         text = open(path, encoding="utf-8").read()
+        rel = os.path.relpath(path, ROOT)
+
+        for protocol in APPLE_DELEGATE_PROTOCOLS:
+            if protocol not in text:
+                continue
+            if not declares_conformance(text, protocol):
+                fail(f"{rel}: mentions {protocol} but declares no conformance "
+                     "to it - a MARK comment or a doc line is not a conformance")
+
         if "AVPictureInPictureSampleBufferPlaybackDelegate" not in text:
             continue
-        rel = os.path.relpath(path, ROOT)
-        if ": AVPictureInPictureSampleBufferPlaybackDelegate" not in text:
-            fail(f"{rel}: mentions AVPictureInPictureSampleBufferPlaybackDelegate "
-                 "but declares no conformance to it")
+        if not declares_conformance(
+                text, "AVPictureInPictureSampleBufferPlaybackDelegate"):
             continue
         if "setPlaying playing: Bool" not in text:
             fail(f"{rel}: the sample-buffer PiP delegate is missing "

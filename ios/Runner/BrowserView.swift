@@ -473,8 +473,26 @@ private final class BrowserScriptRelay: NSObject, WKScriptMessageHandler {
 /// A web fault must not take playback or the app down: every hook here is
 /// main-thread and answers its decision handler on every path, and a missing
 /// filter list degrades to no blocking rather than to a page that will not load.
+///
+/// THE THREE WEBKIT DELEGATES ARE DECLARED, NOT IMPLIED. The class below assigns
+/// `self` to `web.navigationDelegate`, `web.uiDelegate` and `download.delegate`,
+/// and those properties are typed `(any WKNavigationDelegate)?` /
+/// `(any WKUIDelegate)?` / `(any WKDownloadDelegate)?` - so the conformance has
+/// to be in the inheritance clause. Even past that, with no conformance declared
+/// Swift infers no `@objc` for the members (SE-0160 limits inference to
+/// overrides, satisfied requirements and `dynamic`), so the delegate callbacks
+/// would not reach the Objective-C runtime at all. The sample-buffer PiP
+/// delegate in `AvPlayerView.swift` has the same shape; both are pinned by
+/// `tool/ios_native_check.py`'s protocol-conformance rule and by the Dart
+/// source-reading pin in `test/ios_browser_view_test.dart`.
 @MainActor
-final class BrowserView: NSObject, FlutterPlatformView, FlutterStreamHandler {
+final class BrowserView: NSObject,
+    FlutterPlatformView,
+    FlutterStreamHandler,
+    WKNavigationDelegate,
+    WKUIDelegate,
+    WKDownloadDelegate
+{
 
     // The tab's id: it names this view's two channels.
     private let tabId: Int
@@ -944,6 +962,34 @@ final class BrowserView: NSObject, FlutterPlatformView, FlutterStreamHandler {
         emitError("The web page stopped unexpectedly")
     }
 
+    // A download the page started anyway (an `<a download>` tap, or a
+    // `Content-Disposition` the web view refused). Both of these are
+    // WKNavigationDelegate members in Apple's SDK - `webView(_:navigationResponse:didBecome:)`
+    // and `webView(_:navigationAction:didBecome:)`, verified against Apple's docs
+    // JSON - NOT WKDownloadDelegate members, which is why they live here. This
+    // browser does not save files itself (the app's own downloader, driven by
+    // the sheet, does), so a real WKDownload is cancelled rather than
+    // half-written into a temp file nobody can reach.
+    func webView(
+        _ webView: WKWebView,
+        navigationResponse: WKNavigationResponse,
+        didBecome download: WKDownload
+    ) {
+        download.delegate = self
+        SBMLog.log("browser: download refused (the app's own downloader saves): \(download.originalRequest?.url?.absoluteString ?? "")")
+        download.cancel()
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        navigationAction: WKNavigationAction,
+        didBecome download: WKDownload
+    ) {
+        download.delegate = self
+        SBMLog.log("browser: download refused (the app's own downloader saves): \(download.originalRequest?.url?.absoluteString ?? "")")
+        download.cancel()
+    }
+
     // MARK: - WKUIDelegate
 
     func webView(
@@ -971,30 +1017,10 @@ final class BrowserView: NSObject, FlutterPlatformView, FlutterStreamHandler {
 
     // MARK: - WKDownloadDelegate
 
-    /// A download the page started anyway (an `<a download>` tap, or a
-    /// `Content-Disposition` the web view refused). This browser does not save
-    /// files itself - the app's own downloader, driven by the sheet, does - so a
-    /// real WKDownload is cancelled rather than half-written into a temp file
-    /// nobody can reach.
-    func webView(
-        _ webView: WKWebView,
-        navigationResponse: WKNavigationResponse,
-        didBecome download: WKDownload
-    ) {
-        download.delegate = self
-        SBMLog.log("browser: download refused (the app's own downloader saves): \(download.originalRequest?.url?.absoluteString ?? "")")
-        download.cancel()
-    }
-
-    func webView(
-        _ webView: WKWebView,
-        navigationAction: WKNavigationAction,
-        didBecome download: WKDownload
-    ) {
-        download.delegate = self
-        SBMLog.log("browser: download refused (the app's own downloader saves): \(download.originalRequest?.url?.absoluteString ?? "")")
-        download.cancel()
-    }
+    // The two `didBecome download` members that used to sit here are
+    // WKNavigationDelegate members in Apple's SDK (verified against the docs
+    // JSON), not WKDownloadDelegate members, so they live in that section above.
+    // What is left below is the WKDownloadDelegate protocol itself.
 
     func download(
         _ download: WKDownload,
