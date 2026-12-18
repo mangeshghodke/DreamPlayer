@@ -84,7 +84,7 @@ If the spike fails: Task 6 additionally ships the opt-in Settings pref described
   - `enum BrowserMediaIntent { none, offer }`
   - `enum MediaOfferKind { video, audio, playlist }` (playlist = HLS/DASH manifest)
   - `BrowserMediaIntent classifyMediaUrl({required String url, String? contentType, String? contentDisposition, required String pageUrl, Set<String> alreadyOffered})`
-  - `String? playlistUrlFor(String url)` and `bool isStreamSegment(String url)`
+  - `bool isStreamSegment(String url)`
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -186,6 +186,7 @@ git commit -m "feat: browser tab model - distinct view ids, close semantics, act
 **Interfaces:**
 - Produces (Kotlin, no Android imports):
   - `enum class RequestType { DOCUMENT, SUBDOCUMENT, SCRIPT, IMAGE, STYLESHEET, XHR, MEDIA, FONT, WEBSOCKET, OTHER }`
+  - `data class BlockedResponseShape(val mime: String, val encoding: String, val statusCode: Int, val reason: String)` and `fun emptyBlock(): BlockedResponseShape` / `fun failureBlock(): BlockedResponseShape` (403, so a Service Worker never caches it)
   - `data class BlockRequest(val url: String, val pageHost: String, val type: RequestType, val thirdParty: Boolean)`
   - `class RuleSet { fun block(request: BlockRequest): Boolean }`
   - `object AdBlockEngine { fun compile(lines: List<String>): RuleSet }`
@@ -292,9 +293,9 @@ git commit -m "feat: browser channel contract and hybrid-composition web view wi
 - Produces:
   - viewType `dreamplayer/browser`, registered in `MainActivity`
   - `internal fun mediaSniffDecision(url: String, contentType: String?, disposition: String?, pageUrl: String): String` returning `"offer"`, `"none"`, or `"playlist"` (the Kotlin mirror of Task 2, unit-tested)
-  - `internal fun blockedResponse(): WebResourceResponse` and `internal fun blockedFailureResponse(): WebResourceResponse` (403, for the Service Worker path)
+  - `data class BlockedResponseShape(val mime: String, val encoding: String, val statusCode: Int, val reason: String)` from Task 4, plus `internal fun emptyBlock(): BlockedResponseShape` and `internal fun failureBlock(): BlockedResponseShape`; `BrowserView.kt` builds the real `WebResourceResponse` from the shape (the stub cannot be asserted on the JVM - see the pre-flight ruling)
 
-- [ ] **Step 1: Write the failing JVM tests** for `mediaSniffDecision` and the two response helpers, covering: manifest -> `"playlist"`; `.ts` -> `"none"`; `.mkv` -> `"offer"`; attachment disposition with a media filename -> `"offer"`; the page's own document -> `"none"`. Also assert `blockedResponse()` returns mime `text/plain` with an empty body and `blockedFailureResponse()` has status code 403.
+- [ ] **Step 1: Write the failing JVM tests** for `mediaSniffDecision` and the two shape helpers, covering: manifest -> `"playlist"`; `.ts` -> `"none"`; `.mkv` -> `"offer"`; attachment disposition with a media filename -> `"offer"`; the page's own document -> `"none"`. Also assert `emptyBlock()` has mime `text/plain` and statusCode 200, and `failureBlock()` has statusCode 403.
 
 Run: `./gradlew :app:testDebugUnitTest --tests '*BrowserMediaSniffTest*'`
 Expected: FAIL to compile.
