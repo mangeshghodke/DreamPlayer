@@ -1884,4 +1884,36 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get fileBrowserManageUnsupported =>
       'Действие доступно только для локальных файлов';
+
+  @override
+  String get homeBrowser => 'Браузер';
+
+  @override
+  String get homeBrowserSubtitle => 'Откройте свою ссылку';
+
+  @override
+  String get browserNewTab => 'Новая вкладка';
+
+  @override
+  String get browserCloseTab => 'Закрыть вкладку';
+
+  @override
+  String get browserGoBack => 'Назад';
+
+  @override
+  String get browserGoForward => 'Вперёд';
+
+  @override
+  String get browserReload => 'Обновить';
+
+  @override
+  String get browserAddressHint => 'Введите веб-адрес';
+
+  @override
+  String get browserAddressInvalid => 'Введите корректный веб-адрес';
+
+  @override
+  String browserBlocked(Object count) {
+    return 'Заблокировано: $count';
+  }
 }

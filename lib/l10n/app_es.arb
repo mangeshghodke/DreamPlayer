@@ -2366,5 +2366,45 @@
   "fileBrowserManageUnsupported": "Esta acción solo funciona con archivos locales",
   "@fileBrowserManageUnsupported": {
     "description": "snackbar when a network path is offered"
+  },
+  "homeBrowser": "Navegador",
+  "@homeBrowser": {
+    "description": "Home + sheet row that opens the in-app browser"
+  },
+  "homeBrowserSubtitle": "Abre un enlace que tengas tú mismo",
+  "@homeBrowserSubtitle": {
+    "description": "Home + sheet Browser row subtitle"
+  },
+  "browserNewTab": "Nueva pestaña",
+  "@browserNewTab": {
+    "description": "Tooltip for the tab strip's + button"
+  },
+  "browserCloseTab": "Cerrar pestaña",
+  "@browserCloseTab": {
+    "description": "Tooltip for a tab's close button"
+  },
+  "browserGoBack": "Atrás",
+  "@browserGoBack": {
+    "description": "Toolbar back button tooltip"
+  },
+  "browserGoForward": "Adelante",
+  "@browserGoForward": {
+    "description": "Toolbar forward button tooltip"
+  },
+  "browserReload": "Recargar",
+  "@browserReload": {
+    "description": "Toolbar reload button tooltip"
+  },
+  "browserAddressHint": "Introduce una dirección web",
+  "@browserAddressHint": {
+    "description": "Address field hint"
+  },
+  "browserAddressInvalid": "Introduce una dirección web válida",
+  "@browserAddressInvalid": {
+    "description": "Snackbar when the address field holds something that is not a url"
+  },
+  "browserBlocked": "{count} bloqueadas",
+  "@browserBlocked": {
+    "description": "Toolbar counter for requests the ad-block filter refused on this tab, count placeholder"
   }
 }

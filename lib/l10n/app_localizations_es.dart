@@ -1888,4 +1888,36 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get fileBrowserManageUnsupported =>
       'Esta acción solo funciona con archivos locales';
+
+  @override
+  String get homeBrowser => 'Navegador';
+
+  @override
+  String get homeBrowserSubtitle => 'Abre un enlace que tengas tú mismo';
+
+  @override
+  String get browserNewTab => 'Nueva pestaña';
+
+  @override
+  String get browserCloseTab => 'Cerrar pestaña';
+
+  @override
+  String get browserGoBack => 'Atrás';
+
+  @override
+  String get browserGoForward => 'Adelante';
+
+  @override
+  String get browserReload => 'Recargar';
+
+  @override
+  String get browserAddressHint => 'Introduce una dirección web';
+
+  @override
+  String get browserAddressInvalid => 'Introduce una dirección web válida';
+
+  @override
+  String browserBlocked(Object count) {
+    return '$count bloqueadas';
+  }
 }

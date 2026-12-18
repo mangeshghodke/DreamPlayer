@@ -2447,5 +2447,45 @@
   "fileBrowserManageUnsupported": "This action works on local files only",
   "@fileBrowserManageUnsupported": {
     "description": "snackbar when a network path is offered"
+  },
+  "homeBrowser": "Browser",
+  "@homeBrowser": {
+    "description": "Home + sheet row that opens the in-app browser"
+  },
+  "homeBrowserSubtitle": "Open a link you have yourself",
+  "@homeBrowserSubtitle": {
+    "description": "Home + sheet Browser row subtitle"
+  },
+  "browserNewTab": "New tab",
+  "@browserNewTab": {
+    "description": "Tooltip for the tab strip's + button"
+  },
+  "browserCloseTab": "Close tab",
+  "@browserCloseTab": {
+    "description": "Tooltip for a tab's close button"
+  },
+  "browserGoBack": "Back",
+  "@browserGoBack": {
+    "description": "Toolbar back button tooltip"
+  },
+  "browserGoForward": "Forward",
+  "@browserGoForward": {
+    "description": "Toolbar forward button tooltip"
+  },
+  "browserReload": "Reload",
+  "@browserReload": {
+    "description": "Toolbar reload button tooltip"
+  },
+  "browserAddressHint": "Enter a web address",
+  "@browserAddressHint": {
+    "description": "Address field hint"
+  },
+  "browserAddressInvalid": "Enter a valid web address",
+  "@browserAddressInvalid": {
+    "description": "Snackbar when the address field holds something that is not a url"
+  },
+  "browserBlocked": "{count} blocked",
+  "@browserBlocked": {
+    "description": "Toolbar counter for requests the ad-block filter refused on this tab, count placeholder"
   }
 }

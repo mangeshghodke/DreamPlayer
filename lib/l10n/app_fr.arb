@@ -2441,5 +2441,45 @@
   "fileBrowserManageUnsupported": "Cette action ne concerne que les fichiers locaux",
   "@fileBrowserManageUnsupported": {
     "description": "snackbar when a network path is offered"
+  },
+  "homeBrowser": "Navigateur",
+  "@homeBrowser": {
+    "description": "Home + sheet row that opens the in-app browser"
+  },
+  "homeBrowserSubtitle": "Ouvrez un lien que vous possédez",
+  "@homeBrowserSubtitle": {
+    "description": "Home + sheet Browser row subtitle"
+  },
+  "browserNewTab": "Nouvel onglet",
+  "@browserNewTab": {
+    "description": "Tooltip for the tab strip's + button"
+  },
+  "browserCloseTab": "Fermer l'onglet",
+  "@browserCloseTab": {
+    "description": "Tooltip for a tab's close button"
+  },
+  "browserGoBack": "Retour",
+  "@browserGoBack": {
+    "description": "Toolbar back button tooltip"
+  },
+  "browserGoForward": "Suivant",
+  "@browserGoForward": {
+    "description": "Toolbar forward button tooltip"
+  },
+  "browserReload": "Recharger",
+  "@browserReload": {
+    "description": "Toolbar reload button tooltip"
+  },
+  "browserAddressHint": "Saisir une adresse web",
+  "@browserAddressHint": {
+    "description": "Address field hint"
+  },
+  "browserAddressInvalid": "Saisir une adresse web valide",
+  "@browserAddressInvalid": {
+    "description": "Snackbar when the address field holds something that is not a url"
+  },
+  "browserBlocked": "{count} bloquées",
+  "@browserBlocked": {
+    "description": "Toolbar counter for requests the ad-block filter refused on this tab, count placeholder"
   }
 }

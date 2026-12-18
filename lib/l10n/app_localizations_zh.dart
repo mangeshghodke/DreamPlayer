@@ -1857,4 +1857,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fileBrowserManageUnsupported => '此操作仅支持本地文件';
+
+  @override
+  String get homeBrowser => '浏览器';
+
+  @override
+  String get homeBrowserSubtitle => '打开你自己的链接';
+
+  @override
+  String get browserNewTab => '新标签页';
+
+  @override
+  String get browserCloseTab => '关闭标签页';
+
+  @override
+  String get browserGoBack => '后退';
+
+  @override
+  String get browserGoForward => '前进';
+
+  @override
+  String get browserReload => '重新加载';
+
+  @override
+  String get browserAddressHint => '输入网址';
+
+  @override
+  String get browserAddressInvalid => '请输入有效的网址';
+
+  @override
+  String browserBlocked(Object count) {
+    return '已拦截 $count 个请求';
+  }
 }

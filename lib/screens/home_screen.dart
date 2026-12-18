@@ -46,6 +46,7 @@ import '../widgets/video_card.dart';
 import '../utils/media_extensions.dart';
 import '../utils/tv_helper.dart';
 import 'file_browser_screen.dart';
+import 'browser_screen.dart';
 import 'jellyfin_screen.dart';
 import 'plex_screen.dart';
 import '../utils/file_info_extractor.dart';
@@ -2491,6 +2492,18 @@ class _HomeScreenState extends State<HomeScreen>
                   subtitle: Text(AppLocalizations.of(context).homeBrowseFiles),
                   onTap: () => Navigator.of(context).pop('storage'),
                 ),
+                // The in-app browser. Gated on the ROW, not on the whole "+"
+                // sheet (the documented rule for touch-only rows): a D-pad
+                // browsing surface needs focus inside web content and the
+                // skipTraversal address field, which is a second test matrix.
+                if (!isTvMode(context))
+                  ListTile(
+                    leading: const Icon(Icons.language_outlined),
+                    title: Text(AppLocalizations.of(context).homeBrowser),
+                    subtitle:
+                        Text(AppLocalizations.of(context).homeBrowserSubtitle),
+                    onTap: () => Navigator.of(context).pop('browser'),
+                  ),
                 ListTile(
                   leading: const Icon(Icons.wifi_tethering),
                   title: const Text('WiFi file transfer'),
@@ -2604,6 +2617,11 @@ class _HomeScreenState extends State<HomeScreen>
       case 'storage':
         await Navigator.of(context).push(
           MaterialPageRoute<void>(builder: (_) => const FileBrowserScreen()),
+        );
+      case 'browser':
+        // A blank tab: the user opens a link they already have.
+        await Navigator.of(context).push(
+          BrowserScreen.route(initialUrl: ''),
         );
       case 'wifi-transfer':
         await Navigator.of(context).push(

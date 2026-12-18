@@ -1877,4 +1877,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fileBrowserManageUnsupported =>
       'This action works on local files only';
+
+  @override
+  String get homeBrowser => 'Browser';
+
+  @override
+  String get homeBrowserSubtitle => 'Open a link you have yourself';
+
+  @override
+  String get browserNewTab => 'New tab';
+
+  @override
+  String get browserCloseTab => 'Close tab';
+
+  @override
+  String get browserGoBack => 'Back';
+
+  @override
+  String get browserGoForward => 'Forward';
+
+  @override
+  String get browserReload => 'Reload';
+
+  @override
+  String get browserAddressHint => 'Enter a web address';
+
+  @override
+  String get browserAddressInvalid => 'Enter a valid web address';
+
+  @override
+  String browserBlocked(Object count) {
+    return '$count blocked';
+  }
 }

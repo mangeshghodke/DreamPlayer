@@ -3613,6 +3613,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This action works on local files only'**
   String get fileBrowserManageUnsupported;
+
+  /// Home + sheet row that opens the in-app browser
+  ///
+  /// In en, this message translates to:
+  /// **'Browser'**
+  String get homeBrowser;
+
+  /// Home + sheet Browser row subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Open a link you have yourself'**
+  String get homeBrowserSubtitle;
+
+  /// Tooltip for the tab strip's + button
+  ///
+  /// In en, this message translates to:
+  /// **'New tab'**
+  String get browserNewTab;
+
+  /// Tooltip for a tab's close button
+  ///
+  /// In en, this message translates to:
+  /// **'Close tab'**
+  String get browserCloseTab;
+
+  /// Toolbar back button tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get browserGoBack;
+
+  /// Toolbar forward button tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get browserGoForward;
+
+  /// Toolbar reload button tooltip
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get browserReload;
+
+  /// Address field hint
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a web address'**
+  String get browserAddressHint;
+
+  /// Snackbar when the address field holds something that is not a url
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid web address'**
+  String get browserAddressInvalid;
+
+  /// Toolbar counter for requests the ad-block filter refused on this tab, count placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'{count} blocked'**
+  String browserBlocked(Object count);
 }
 
 class _AppLocalizationsDelegate
