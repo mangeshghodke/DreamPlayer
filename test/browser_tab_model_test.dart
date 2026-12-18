@@ -65,6 +65,21 @@ void main() {
       // channel name must not be handed to the next tab.
       expect(reopened.viewId, isNot(closed.viewId));
     });
+
+    test('view ids are process-wide, so a new BrowserTabs never reuses one', () {
+      // The channel each id names is process-wide too: a browser screen that
+      // closed and one that just opened could both be alive during a route
+      // transition, and Flutter does not guarantee the first one's channels
+      // are torn down before the second one's initState runs. A per-instance
+      // counter would hand both screens the same `dreamplayer/browser_1`.
+      final first = BrowserTabs();
+      final closed = first.add('https://a.example/');
+
+      final second = BrowserTabs();
+      final reopened = second.add('https://b.example/');
+
+      expect(reopened.viewId, greaterThan(closed.viewId));
+    });
   });
 
   group('BrowserTabs close', () {

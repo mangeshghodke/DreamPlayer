@@ -69,7 +69,13 @@ class BrowserTabs {
   /// True when no tab is left, which closes the browser screen.
   bool get isEmpty => tabs.isEmpty;
 
-  int _nextViewId = 1;
+  /// The next view id to hand out. STATIC, so it is process-wide: a view id
+  /// names the tab's platform view AND its `dreamplayer/browser_<id>` channel,
+  /// and a browser screen that closed and one that just opened can both be
+  /// alive during a route transition. Flutter does not guarantee the first
+  /// one's channels are torn down before the second one's `initState` runs, so
+  /// a per-instance counter would hand both screens the same channel name.
+  static int _nextViewId = 1;
 
   /// Opens a tab at the end of the strip and selects it. This is the popup
   /// path too: a user-gesture popup becomes a new tab, while a scripted
