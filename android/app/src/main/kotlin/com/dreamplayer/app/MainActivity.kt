@@ -131,6 +131,14 @@ class MainActivity : FlutterActivity() {
             "dreamplayer/mpv_player",
             MpvSurfaceViewFactory(this, flutterEngine.dartExecutor.binaryMessenger),
         )
+        // In-app browser - distinct viewType, never mounted alongside either
+        // player factory: only the browser route mounts it, and only the
+        // selected tab (lib/models/browser_tab.dart). The channel is named by
+        // the TAB's id, which the view reads from its creation params.
+        flutterEngine.platformViewsController.registry.registerViewFactory(
+            "dreamplayer/browser",
+            BrowserViewFactory(this, flutterEngine.dartExecutor.binaryMessenger),
+        )
         fileBrowser = FileBrowser(this)
         fileBrowser!!.configure(
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FileBrowser.CHANNEL),

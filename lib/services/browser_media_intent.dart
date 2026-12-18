@@ -8,8 +8,9 @@
 // mirrored in Kotlin by the same rules.
 //
 // THE ORDER IS THE FEATURE. A playing HLS stream pulls its `.m3u8` manifest
-// first and then hundreds of `.ts` / `.m4s` segment requests. `.ts`, `.m4s`,
-// `.m3u8` and `.strm` are ALL in `videoExtensions`, so if the manifest and
+// first and then hundreds of `.ts` / `.m4s` segment requests. `.ts`, `.m3u8`
+// and `.strm` are in `videoExtensions` and `.aac` is in `audioExtensions`,
+// while `.m4s` / `.cmfv` / `.cmfa` are in neither - so if the manifest and
 // segment tests did not run before the general extension test, a single
 // playing stream would offer every fragment as a separate video. Manifests
 // are offered once; segments are never offered at all.

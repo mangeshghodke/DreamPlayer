@@ -161,6 +161,12 @@ dependencies {
     // SAF DocumentFile wrapper used to browse folders picked via
     // ACTION_OPEN_DOCUMENT_TREE (SD cards, USB drives, cloud providers).
     implementation("androidx.documentfile:documentfile:1.0.1")
+    // ServiceWorkerControllerCompat for the in-app browser: Service Worker
+    // requests bypass WebViewClient.shouldInterceptRequest entirely, so the
+    // matcher needs its own hook or a page's ads sail straight through. Its
+    // minSdk is 21 - below this app's floor of 24 - so no device is dropped by
+    // it (the reason the ad-block matcher itself is hand-written).
+    implementation("androidx.webkit:webkit:1.12.1")
     // EncryptedSharedPreferences (Android Keystore-backed) for WebDAV server
     // passwords: server metadata stays in plain SharedPreferences, secrets go
     // in an AES-256-GCM encrypted prefs file so a backup or file dump of the
