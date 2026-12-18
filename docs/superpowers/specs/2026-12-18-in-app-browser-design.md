@@ -49,8 +49,10 @@ browser completeness for that handoff being reliable.
   `libwebviewchromium.so` (via `WebSettings.getDefaultUserAgent`) ended in an
   fdsan abort in `fdopendir` - a native abort no Kotlin handler can catch. The
   UA read was re-pointed at `PackageManager` instead, but a real browser loads
-  the same library. This is a live risk, not a theoretical one. See
-  "Verification gates".
+  the same library. This was a live risk, not a theoretical one - and it is now
+  CLOSED for this path: the 2026-12-18 spike installed a plain `WebView` on the
+  same device and measured it safe, including the exact `libwebviewchromium.so`
+  load that aborted before. See "Verification gates" for the measured lines.
 - **iOS does not expose a page's subresource requests to the app**, so the
   "the page loaded a media URL" case needs a JS bridge.
 - **Headers:** the player already carries `VideoItem.httpHeaders` and exposes
@@ -272,6 +274,45 @@ runs before any commit that touches it.
      Isolating the WebView in its own process is not a fallback: a WebView in
      another process cannot be a hybrid-composition platform view, so it would
      force the virtual-display texture path this design rejects.
+    - **MEASURED 2026-12-18 on device `a019b7f3` (OnePlus CPH2573, Android 16):
+      GATE 1 PASSED.** The throwaway spike (a debug-only activity holding a
+      plain `WebView`, `exported="false"`, launched from a temporary home
+      screen button) was installed, opened, navigated, rotated and
+      backgrounded, and the outcome is recorded here in full:
+      - WebView provider: `com.google.android.webview`, versionName
+        **159.0.8154.107** (`adb shell dumpsys package com.google.android.webview
+        | grep versionName`; the `com.android.webview` name in the original
+        task note does not exist on this device). The second reading,
+        146.0.7680.177, is the minimum-acceptable version from
+        `dumpsys webviewupdate`, not the installed one.
+      - The decisive line: at 13:15:09.232, 0.02 s after the spike's
+        `onCreate`, our own process (pid 31257) loaded the exact library that
+        aborted the process on 2026-12-09 -
+        `D/nativeloader(31257): Load /data/app/.../com.google.android.webview-.../
+        base.apk!/lib/arm64-v8a/libwebviewchromium.so using class loader ns
+        clns-10 ...: ok` - followed by
+        `Load /system/lib64/libwebviewchromium_plat_support.so ...: ok`.
+      - Exercises, all with `adb shell pidof com.dreamplayer.app` unchanged at
+        **31257** from baseline to the last action: page 1
+        `onPageFinished url=https://example.com/`; a real in-page link tap
+        navigating to page 2 `onPageFinished url=https://www.iana.org/help/
+        example-domains`; rotation to landscape and back (the activity carries
+        no `configChanges`, so each rotation recreated it and reloaded the
+        page: `onDestroy`/`onCreate` at 13:15:14.8 and 13:15:21.6); HOME
+        backgrounding (`onPause` 13:15:28.298) and foregrounding (`onResume`
+        13:15:32.694).
+      - The failure-signature grep over the full capture
+        (`fdsan|fdopendir|libwebviewchromium|SIGABRT|Fatal signal`) returned
+        **zero** `fdsan` / `fdopendir` / `SIGABRT` / `Fatal signal` hits, and
+        no new tombstone (`/data/tombstones` newest is 2026-12-09, the original
+        incident). The only `libwebviewchromium` hits are the two successful
+        load lines above and unrelated processes' standard library-preload
+        listings. The WebView multiprocess service also stayed healthy
+        (`com.google.android.webview:sandboxed_process...` alive, parented by
+        `webview_zygote`).
+      - Consequence: the Android browser ships open to everyone, and the
+        December note is closed for this path. No opt-in Settings pref, no
+        relaxed goal, no release-note caveat.
 2. **iOS structure**, before any TestFlight: `python3 tool/ios_native_check.py`
    passes with the new file in `project.pbxproj`, then a real build.
 3. **Handoff correctness**: a signed direct link (the Cloudflare R2 example)
