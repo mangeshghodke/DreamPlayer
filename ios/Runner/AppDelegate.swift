@@ -80,6 +80,14 @@ import Network
       AirPlayButtonFactory(),
       withId: "dreamplayer/airplay"
     )
+    // The in-app browser, one platform view per open tab (see
+    // BrowserView.swift). Registered beside the two player surfaces but never
+    // mounted with them: only the browser route mounts this viewType, and only
+    // the selected tab (lib/models/browser_tab.dart).
+    registrar.register(
+      BrowserViewFactory(messenger: messenger),
+      withId: "dreamplayer/browser"
+    )
     FileBrowser.register(with: messenger)
     TheTvdbCredentialStore.register(with: messenger)
     IntentBridge.shared.configure(with: messenger)
