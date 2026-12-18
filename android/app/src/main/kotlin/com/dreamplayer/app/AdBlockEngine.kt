@@ -56,12 +56,19 @@ package com.dreamplayer.app
  *             `$csp`, `$redirect`, `$rewrite`, `$removeparam`, `$replace`,
  *             `$cookie`, `$denyallow`, `$inline-script`, `$app`, `$network`,
  *             cosmetic rules (`##`, `#@#`, `#?#`) and scriptlets (`##+js`).
- *             A line carrying an unsupported option is dropped whole: an
- *             evaluated guess blocks URLs the rule never meant to block, and
- *             this browser's job is to hand the user the media they came for.
+ *             An unsupported option on a BLOCK rule drops the whole line:
+ *             an evaluated guess blocks URLs the rule never meant to block,
+ *             and this browser's job is to hand the user the media they came
+ *             for. On an EXCEPTION rule the safety runs the other way, so the
+ *             option is ignored and the allowance survives - dropping it
+ *             would hand the request to the block rule the list wrote the
+ *             exception to allow.
  *  also noted: `$` splitting scans left to right and takes the first suffix
- *             that parses as an option list, so a literal `$` in a URL pattern
- *             is preserved.
+ *             that parses as an option list, so a literal `$` in a URL
+ *             pattern is preserved. An `@@` rule with no parseable option
+ *             list re-runs that scan in lenient mode, so a literal `$` in an
+ *             exception pattern can become the split point. That only ever
+ *             widens the allowance.
  */
 
 /** The kind of request being matched, as seen by a resource interceptor. */
@@ -129,6 +136,14 @@ class RuleSet internal constructor(
     private val complexAlways: Array<ComplexRule>,
     private val excComplexIndex: Map<String, Array<ComplexRule>>,
     private val excComplexAlways: Array<ComplexRule>,
+    /**
+     * True when any BLOCK complex rule is `important`. A normal host hit can
+     * then not skip the complex scan, because that scan is the only way to
+     * find the important rule that overrides an exception. Computed once at
+     * compile time, so the common case (no important complex rules) keeps
+     * the fast path.
+     */
+    private val complexHasImportant: Boolean,
     /** Diagnostics only: how many rules landed in the capped always-check list. */
     internal val alwaysCheckCount: Int,
 ) {
@@ -164,7 +179,11 @@ class RuleSet internal constructor(
         }
         // A normal hit needs no complex scan to *find* a block, but it does
         // need one to find an important rule that would override an exception.
-        if (code == BLOCK_NORMAL) return BLOCK_NORMAL
+        // Skipping the scan is therefore only safe when no complex rule in
+        // the set is `important`; that flag is computed once at compile time,
+        // so real lists (whose important complex rules are rare) keep the
+        // fast path and correctness costs nothing.
+        if (code == BLOCK_NORMAL && !complexHasImportant) return BLOCK_NORMAL
         for (token in urlTokens(url)) {
             val rules = complexIndex[token] ?: continue
             for (rule in rules) {
@@ -491,6 +510,37 @@ private class ParsedRule(
     val domainExclude: List<String>?,
 )
 
+/** Option tokens this engine evaluates, spelled without a `~` prefix. */
+private val KNOWN_OPTION_LITERALS: Set<String> =
+    setOf(
+        "important",
+        "match-case",
+        "case",
+        "third-party",
+        "3p",
+        "~third-party",
+        "~3p",
+        "all",
+        "~all",
+    )
+
+/**
+ * True when this engine can evaluate the option token at all. A `key=value`
+ * option counts as supported when the key is one of the two this engine
+ * understands, whether or not its value eventually parses.
+ */
+private fun optionIsSupported(token: String): Boolean {
+    if (token in KNOWN_OPTION_LITERALS) return true
+    val inverted = token.startsWith("~")
+    val name = if (inverted) token.substring(1) else token
+    val equals = name.indexOf('=')
+    if (equals >= 0) {
+        val key = name.substring(0, equals)
+        return key == "domain" || key == "from"
+    }
+    return TYPE_BITS.containsKey(name)
+}
+
 /** One parsed `,`-separated option list. Null means "unsupported, drop the rule". */
 private class ParsedOptions(
     val typeMask: Int = 0,
@@ -505,10 +555,15 @@ private class ParsedOptions(
 
         /**
          * Parses one option list, or returns null when it carries an option
-         * this engine cannot evaluate. Dropping the rule is the safe side: a
-         * guess would block requests the rule never meant to block.
+         * this engine cannot evaluate.
+         *
+         * Dropping a BLOCK rule is the safe side: a guess would block requests
+         * the rule never meant to block. For an EXCEPTION rule the safety runs
+         * the other way, so the caller re-parses with [ignoreUnsupported] and
+         * keeps the allowance - dropping an exception hands the request to the
+         * block rule the list wrote the exception to allow.
          */
-        fun parse(spec: String): ParsedOptions? {
+        fun parse(spec: String, ignoreUnsupported: Boolean = false): ParsedOptions? {
             if (spec.isEmpty()) return null
             var typeMask = 0
             var invertType = false
@@ -520,6 +575,10 @@ private class ParsedOptions(
             for (raw in spec.split(',')) {
                 val token = raw.trim()
                 if (token.isEmpty()) return null
+                if (!optionIsSupported(token)) {
+                    if (!ignoreUnsupported) return null
+                    continue
+                }
                 when (token) {
                     "important" -> important = true
                     "match-case", "case" -> matchCase = true
@@ -609,6 +668,23 @@ private fun parseRule(raw: String): ParsedRule? {
             break
         }
         dollar = line.indexOf('$', dollar + 1)
+    }
+    // An exception whose options cannot all be evaluated is re-parsed with
+    // the unsupported ones ignored. Dropping the line instead would leave the
+    // block rule it allows to fire, and that is the direction that hurts:
+    // a browser whose job is to hand the user the media they came for should
+    // err toward allowing. Block rules keep the strict pass above.
+    if (options == null && exception) {
+        dollar = line.indexOf('$')
+        while (dollar >= 0) {
+            val parsed = ParsedOptions.parse(line.substring(dollar + 1), ignoreUnsupported = true)
+            if (parsed != null) {
+                pattern = line.substring(0, dollar)
+                options = parsed
+                break
+            }
+            dollar = line.indexOf('$', dollar + 1)
+        }
     }
     if (pattern.isEmpty()) return null
     // A bare `||host` means `||host^`. Without the caret, the regex form would
@@ -782,12 +858,19 @@ object AdBlockEngine {
                 regexSource = regexSource,
             )
             when {
-                rule.exception && token == null -> excAlways.add(compiled)
+                rule.exception && token == null ->
+                if (excAlways.size < ALWAYS_CHECK_CAP) excAlways.add(compiled)
                 rule.exception -> excComplex.add(compiled)
                 token == null -> if (always.size < ALWAYS_CHECK_CAP) always.add(compiled)
                 else -> complex.add(compiled)
             }
         }
+
+        // A `important` BLOCK complex rule must stay reachable even when a
+        // host rule already hit, or an exception could excuse a block the list
+        // marked important. Derived from what actually landed, so a rule the
+        // always-check cap dropped cannot cost the fast path.
+        val complexHasImportant = complex.any { it.important } || always.any { it.important }
 
         val (hostKeys, hostFlags) = packRules(hostPairs)
         val (excHostKeys, excHostFlags) = packRules(excHostPairs)
@@ -800,6 +883,7 @@ object AdBlockEngine {
             complexAlways = always.toTypedArray(),
             excComplexIndex = indexComplex(excComplex),
             excComplexAlways = excAlways.toTypedArray(),
+            complexHasImportant = complexHasImportant,
             alwaysCheckCount = always.size,
         )
     }

@@ -281,6 +281,31 @@ class AdBlockEngineTest {
         )
     }
 
+    @Test
+    fun `an important complex rule beats an exception even when a host rule also hits`() {
+        // The host scan used to return early on a normal hit, so the complex
+        // rules - including the `$important` one that beats the exception -
+        // were never evaluated and the allowance won.
+        val rs =
+            AdBlockEngine.compile(
+                listOf("||ads.example.com^", "/banner.js\$important", "@@/banner.js^"),
+            )
+        assertTrue(
+            rs.block(
+                BlockRequest("https://ads.example.com/banner.js", "page.test", RequestType.SCRIPT, true),
+            ),
+        )
+        // Without `important` the exception still wins, so the fast path is
+        // not simply gone.
+        val plain =
+            AdBlockEngine.compile(listOf("||ads.example.com^", "/banner.js", "@@/banner.js^"))
+        assertFalse(
+            plain.block(
+                BlockRequest("https://ads.example.com/banner.js", "page.test", RequestType.SCRIPT, true),
+            ),
+        )
+    }
+
     // ---- Options and unsupported syntax --------------------------------------
 
     @Test
@@ -334,6 +359,12 @@ class AdBlockEngineTest {
             )
         assertFalse(rs.block(BlockRequest("https://cdn.test/banner.js", "p.test", RequestType.SCRIPT, true)))
         assertTrue(rs.block(BlockRequest("https://ads.example.com/x.js", "p.test", RequestType.SCRIPT, true)))
+        // The asymmetry is deliberate: the SAME unsupported option on a BLOCK
+        // rule still drops it, because a guess could block the wrong URL.
+        val host = AdBlockEngine.compile(listOf("||ads.example.com^\$popup"))
+        assertFalse(
+            host.block(BlockRequest("https://ads.example.com/x.js", "p.test", RequestType.SCRIPT, true)),
+        )
     }
 
     @Test
@@ -355,6 +386,63 @@ class AdBlockEngineTest {
         val rs = AdBlockEngine.compile(lines)
         assertEquals(500, rs.alwaysCheckCount)
         assertTrue(rs.block(BlockRequest("https://cdn.test/x.js", "p.test", RequestType.SCRIPT, true)))
+    }
+
+    @Test
+    fun `the exception always-check list is capped too`() {
+        // The block always-check list is capped; the exception one must be,
+        // or a list could put unbounded regexes on every block hit. All-digit
+        // paths index nothing, so every line lands in the always-check bucket.
+        val lines = (1..501).map { "@@/$it^" } + "||cdn.test^"
+        val rs = AdBlockEngine.compile(lines)
+        // The 501st exception rule is the one dropped, so the request it
+        // would have allowed is blocked.
+        assertTrue(
+            rs.block(
+                BlockRequest("https://cdn.test/501/x.js", "p.test", RequestType.SCRIPT, true),
+            ),
+        )
+        // An exception inside the cap still allows.
+        assertFalse(
+            rs.block(
+                BlockRequest("https://cdn.test/500/x.js", "p.test", RequestType.SCRIPT, true),
+            ),
+        )
+    }
+
+    @Test
+    fun `an exception with an unsupported option is kept as an allowance`() {
+        // Dropping an exception fails the WRONG way: the block rule it was
+        // meant to allow then fires. `$popup` cannot be evaluated from a
+        // request, so the option is ignored instead of dropping the line.
+        val rs =
+            AdBlockEngine.compile(listOf("@@/banner.js\$popup", "/banner.js"))
+        assertFalse(
+            rs.block(BlockRequest("https://cdn.test/banner.js", "p.test", RequestType.SCRIPT, true)),
+        )
+        // Same for the host form, which real whitelist sections use heavily.
+        val host =
+            AdBlockEngine.compile(listOf("@@||ads.example.com^\$popup", "||ads.example.com^"))
+        assertFalse(
+            host.block(
+                BlockRequest("https://ads.example.com/x.js", "p.test", RequestType.SCRIPT, true),
+            ),
+        )
+    }
+
+    @Test
+    fun `an unsupported option on an exception does not drop its supported options`() {
+        // Guessing at `$popup` is not needed: the supported `third-party`
+        // option still scopes the allowance, only the unevaluable one is
+        // ignored.
+        val rs =
+            AdBlockEngine.compile(listOf("@@/banner.js\$popup,third-party", "/banner.js"))
+        assertTrue(
+            rs.block(BlockRequest("https://cdn.test/banner.js", "cdn.test", RequestType.SCRIPT, false)),
+        )
+        assertFalse(
+            rs.block(BlockRequest("https://cdn.test/banner.js", "p.test", RequestType.SCRIPT, true)),
+        )
     }
 
     // ---- A realistic list excerpt --------------------------------------------
