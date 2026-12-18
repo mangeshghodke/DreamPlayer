@@ -82,15 +82,22 @@ class BrowserTabs {
     return tab;
   }
 
-  /// Closes the tab with [viewId], keeping the selected tab's identity: when
-  /// the closed tab is not the selected one the index moves down with the
-  /// list, and when it is, the index is clamped into the shorter list.
+  /// Closes the tab with [viewId], keeping the selected tab's identity: a tab
+  /// closed to the LEFT of the selected one shifts the selection down with the
+  /// list, so it still points at the same tab; a tab closed to the right leaves
+  /// the selection alone; and closing the selected tab itself selects the tab
+  /// that took its place (the next one, or the previous one when the closed tab
+  /// was last), by the same clamp into the shorter list.
   void close(int viewId) {
     final index = tabs.indexWhere((tab) => tab.viewId == viewId);
     if (index < 0) return;
     tabs.removeAt(index);
-    final last = tabs.length - 1;
-    if (activeIndex > last) activeIndex = last < 0 ? 0 : last;
+    if (index < activeIndex) {
+      activeIndex--;
+    } else {
+      final last = tabs.length - 1;
+      if (activeIndex > last) activeIndex = last < 0 ? 0 : last;
+    }
   }
 
   /// Selects the tab with [viewId] and returns it, or returns null (and

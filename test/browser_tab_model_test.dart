@@ -83,6 +83,37 @@ void main() {
       expect(tabs.active, same(last));
     });
 
+    test('closing a tab to the left of the active middle tab keeps the middle tab active', () {
+      final tabs = BrowserTabs();
+
+      final first = tabs.add('https://a.example/');
+      final middle = tabs.add('https://b.example/');
+      final last = tabs.add('https://c.example/');
+      tabs.activate(middle.viewId);
+      expect(tabs.activeIndex, 1);
+
+      tabs.close(first.viewId);
+
+      expect(tabs.tabs, <BrowserTab>[middle, last]);
+      expect(tabs.activeIndex, 0);
+      expect(tabs.active, same(middle));
+    });
+
+    test('closing the active middle tab selects the tab after it', () {
+      final tabs = BrowserTabs();
+
+      final first = tabs.add('https://a.example/');
+      final middle = tabs.add('https://b.example/');
+      final last = tabs.add('https://c.example/');
+      tabs.activate(middle.viewId);
+
+      tabs.close(middle.viewId);
+
+      expect(tabs.tabs, <BrowserTab>[first, last]);
+      expect(tabs.activeIndex, 1);
+      expect(tabs.active, same(last));
+    });
+
     test('closing the active last tab moves the active index back', () {
       final tabs = BrowserTabs();
 
