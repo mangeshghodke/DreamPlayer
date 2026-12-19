@@ -4,6 +4,8 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -31,8 +33,15 @@ class Ac3TranscodeSink(
 ) : ForwardingAudioSink(delegate) {
 
     private var transcoding = false
+    private val trackLock = Any()
+    private val mainHandler by lazy {
+        Looper.getMainLooper()?.let { Handler(it) }
+    }
+    private val idleReleaseRunnable = Runnable { onIdleReleaseTimeout() }
     private var audioTrack: AudioTrack? = null
     private var encoderHandle: Long = 0
+    private var selectedEncoding = AudioFormat.ENCODING_AC3
+    private var selectedBufferSize = 32 * 1024
     private var useIec61937 = true
     private var inputSampleRate = 48000
     private var pcmSampleRate = 48000
@@ -49,7 +58,9 @@ class Ac3TranscodeSink(
     private var playbackParameters = PlaybackParameters.DEFAULT
     private var skipSilence = false
     private var started = false
+    private var paused = false
     private var handledEndOfStream = false
+    private var eosDrainRetries = 0
     private val pendingWrites = ArrayDeque<ByteArray>()
     private var pendingOffset = 0
     /** Consecutive handleBuffer callbacks the AudioTrack failed to drain. */
@@ -70,6 +81,126 @@ class Ac3TranscodeSink(
         private const val AUDIO_DEADLOCK_FAILURES = 60
         /** Minimum frozen wall time before giving up on the AC3 track. */
         private const val AUDIO_DEADLOCK_MIN_MS = 5000L
+        /** Grace period after pause() before releasing the AC-3 AudioTrack so the AVR drops AC-3. */
+        internal const val PAUSE_RELEASE_DELAY_MS = 2_000L
+        /** Poll interval while draining queued AC-3 frames after EOS. */
+        private const val EOS_RETRY_DELAY_MS = 100L
+        /** Max EOS drain polls (~3 s) before releasing even if the HAL stalls. */
+        private const val EOS_MAX_DRAIN_RETRIES = 30
+
+        internal fun computeEosReleaseDelayMs(
+            bufferSizeBytes: Int,
+            sampleRate: Int,
+            channels: Int,
+            useIec61937: Boolean,
+        ): Long {
+            if (bufferSizeBytes <= 0 || sampleRate <= 0) return 1_500L
+            val bytesPerSec = if (useIec61937) {
+                sampleRate.toLong() * 4L
+            } else {
+                Ac3Encoder.bitRateFor(channels).toLong() / 8L
+            }
+            if (bytesPerSec <= 0L) return 1_500L
+            val bufferedMs = (bufferSizeBytes.toLong() * 1_000L) / bytesPerSec
+            return maxOf(bufferedMs + 500L, 1_500L).coerceAtMost(4_000L)
+        }
+    }
+
+    private fun cancelIdleReleaseLocked() {
+        mainHandler?.removeCallbacks(idleReleaseRunnable)
+    }
+
+    private fun scheduleIdleReleaseLocked(delayMs: Long) {
+        val handler = mainHandler ?: return
+        handler.removeCallbacks(idleReleaseRunnable)
+        handler.postDelayed(idleReleaseRunnable, delayMs)
+    }
+
+    private fun createAudioTrack(enc: Int, rate: Int, bufSize: Int): AudioTrack {
+        val audioFormat = AudioFormat.Builder()
+            .setEncoding(enc)
+            .setSampleRate(rate)
+            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO)
+            .build()
+        return AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                    .build(),
+            )
+            .setAudioFormat(audioFormat)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .setBufferSizeInBytes(bufSize)
+            .build()
+    }
+
+    private fun reopenAudioTrackLocked(): AudioTrack? {
+        if (!transcoding) return null
+        return try {
+            val track = createAudioTrack(selectedEncoding, pcmSampleRate, selectedBufferSize)
+            track.setVolume(volume)
+            audioTrack = track
+            failStreak = 0
+            lastHeadPosition = 0
+            failStreakStartedAt = 0
+            Log.i(
+                TAG,
+                "reopened AC3 AudioTrack (enc=$selectedEncoding, rate=$pcmSampleRate, buf=$selectedBufferSize)",
+            )
+            track
+        } catch (e: Exception) {
+            Log.w(TAG, "failed to reopen AC3 AudioTrack: ${e.message}")
+            null
+        }
+    }
+
+    private fun releaseAudioTrackLocked(flushEncoder: Boolean) {
+        val track = audioTrack
+        audioTrack = null
+        started = false
+        failStreak = 0
+        lastHeadPosition = 0
+        failStreakStartedAt = 0
+        pendingWrites.clear()
+        pendingOffset = 0
+        if (flushEncoder && encoderHandle != 0L) {
+            Ac3Encoder.nativeFlush(encoderHandle)
+        }
+        track?.let {
+            try {
+                if (it.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                    it.pause()
+                }
+                it.flush()
+                it.release()
+            } catch (e: Exception) {
+                Log.w(TAG, "error releasing idle AC3 track: ${e.message}")
+            }
+        }
+    }
+
+    private fun onIdleReleaseTimeout() {
+        synchronized(trackLock) {
+            if (!transcoding) return
+            if (paused) {
+                Log.i(TAG, "releasing idle AC3 AudioTrack after pause timeout")
+                releaseAudioTrackLocked(flushEncoder = true)
+            } else if (handledEndOfStream) {
+                val track = audioTrack ?: return
+                if (pendingWrites.isNotEmpty() && !drainPending(track)) {
+                    if (eosDrainRetries < EOS_MAX_DRAIN_RETRIES) {
+                        eosDrainRetries++
+                        scheduleIdleReleaseLocked(EOS_RETRY_DELAY_MS)
+                        return
+                    }
+                    Log.w(TAG, "EOS drain timed out after $eosDrainRetries retries - releasing AC3 AudioTrack")
+                }
+                eosDrainRetries = 0
+                Log.i(TAG, "releasing AC3 AudioTrack after EOS drain")
+                releaseAudioTrackLocked(flushEncoder = false)
+            }
+        }
     }
 
     private fun isSupportedPcm(format: Format): Boolean =
@@ -129,17 +260,22 @@ class Ac3TranscodeSink(
             )
         }
         if (transcoding) reset()
-        startMediaTimeUs = C.TIME_UNSET
-        writtenFrames = 0L
-        handledEndOfStream = false
-        failStreak = 0
-        lastHeadPosition = 0
-        failStreakStartedAt = 0
-        pendingWrites.clear()
-        pendingOffset = 0
-        lastInputFormat = inputFormat
-        lastOutputStreamOffsetUs = outputStreamOffsetUs
-        lastOutputPcmSampleRateHint = outputPcmSampleRateHint
+        synchronized(trackLock) {
+            cancelIdleReleaseLocked()
+            paused = false
+            startMediaTimeUs = C.TIME_UNSET
+            writtenFrames = 0L
+            handledEndOfStream = false
+            eosDrainRetries = 0
+            failStreak = 0
+            lastHeadPosition = 0
+            failStreakStartedAt = 0
+            pendingWrites.clear()
+            pendingOffset = 0
+            lastInputFormat = inputFormat
+            lastOutputStreamOffsetUs = outputStreamOffsetUs
+            lastOutputPcmSampleRateHint = outputPcmSampleRateHint
+        }
         val bps = Ac3Encoder.pcmBytesPerSample(inputFormat.pcmEncoding)
         if (!isSupportedPcm(inputFormat) || bps <= 0) {
             transcoding = false
@@ -176,23 +312,8 @@ class Ac3TranscodeSink(
                 val minBuf = AudioTrack.getMinBufferSize(rate, channelMask, enc)
                 if (minBuf <= 0) continue
                 val bufSize = maxOf(minBuf * 4, 32 * 1024)
-                val audioFormat = AudioFormat.Builder()
-                    .setEncoding(enc)
-                    .setSampleRate(rate)
-                    .setChannelMask(channelMask)
-                    .build()
                 try {
-                    track = AudioTrack.Builder()
-                        .setAudioAttributes(
-                            AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_MEDIA)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
-                                .build(),
-                        )
-                        .setAudioFormat(audioFormat)
-                        .setTransferMode(AudioTrack.MODE_STREAM)
-                        .setBufferSizeInBytes(bufSize)
-                        .build()
+                    track = createAudioTrack(enc, rate, bufSize)
                     selectedEnc = enc
                     selectedIec = isIec
                     selectedRate = rate
@@ -226,13 +347,17 @@ class Ac3TranscodeSink(
             return
         }
 
-        transcoding = true
-        encoderHandle = handle
-        Ac3Encoder.registerActiveHandle(handle)
-        pcmSampleRate = selectedRate
-        useIec61937 = selectedIec
-        audioTrack = track
-        audioTrack?.setVolume(volume)
+        synchronized(trackLock) {
+            transcoding = true
+            encoderHandle = handle
+            Ac3Encoder.registerActiveHandle(handle)
+            selectedEncoding = selectedEnc
+            selectedBufferSize = selectedBufSize
+            pcmSampleRate = selectedRate
+            useIec61937 = selectedIec
+            audioTrack = track
+            audioTrack?.setVolume(volume)
+        }
         Log.i(
             TAG,
             "transcoding PCM ${inputSampleRate}Hz/${inputChannels}ch/enc=${inputFormat.pcmEncoding} -> " +
@@ -247,49 +372,66 @@ class Ac3TranscodeSink(
         sampleCount: Int,
     ): Boolean {
         if (!transcoding) return super.handleBuffer(buffer, presentationTimeUs, sampleCount)
-        val track = audioTrack ?: return true
-        bufferCalls++
-        if (bufferCalls <= 10 || bufferCalls % 500 == 0) {
-            Log.i(
-                TAG,
-                "handleBuffer#$bufferCalls rem=${buffer.remaining()} pos=$presentationTimeUs " +
-                    "playState=${track.playState} started=$started pending=${pendingWrites.size}",
-            )
-        }
-        // Self-start the track: Media3 only calls play() after the renderer
-        // enters STATE_STARTED, which happens AFTER readiness - if configure()
-        // ran after that first play() call (or play() did not happen at all
-        // because the player was still buffering), `started` stayed false and
-        // the track never drained, which deadlocked the whole player
-        // (audio renderer never ready -> stuck in BUFFERING with video frames
-        // already in the SurfaceView).
-        if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
-            track.play()
-            started = true
-        }
-        if (pendingWrites.isNotEmpty() && !drainPending(track)) {
-            checkAudioDeadlock(presentationTimeUs)
-            return false
-        }
-        val remaining = buffer.remaining()
-        val bytesPerFrame = inputBytesPerSample * inputChannels
-        if (remaining <= 0 || bytesPerFrame <= 0) return true
-        val usableBytes = (remaining / bytesPerFrame) * bytesPerFrame
-        if (usableBytes <= 0) return true
+        var shouldFallback = false
+        val consumed = synchronized(trackLock) {
+            if (!transcoding) return@synchronized true
+            if (handledEndOfStream) {
+                handledEndOfStream = false
+                eosDrainRetries = 0
+            }
+            if (paused) {
+                scheduleIdleReleaseLocked(PAUSE_RELEASE_DELAY_MS)
+            } else {
+                cancelIdleReleaseLocked()
+            }
+            val track = audioTrack ?: reopenAudioTrackLocked() ?: return@synchronized true
+            bufferCalls++
+            if (bufferCalls <= 10 || bufferCalls % 500 == 0) {
+                Log.i(
+                    TAG,
+                    "handleBuffer#$bufferCalls rem=${buffer.remaining()} pos=$presentationTimeUs " +
+                        "playState=${track.playState} started=$started pending=${pendingWrites.size}",
+                )
+            }
+            // Self-start the track: Media3 only calls play() after the renderer
+            // enters STATE_STARTED, which happens AFTER readiness - if configure()
+            // ran after that first play() call (or play() did not happen at all
+            // because the player was still buffering), `started` stayed false and
+            // the track never drained, which deadlocked the whole player
+            // (audio renderer never ready -> stuck in BUFFERING with video frames
+            // already in the SurfaceView).
+            if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                track.play()
+                started = true
+            }
+            if (pendingWrites.isNotEmpty() && !drainPending(track)) {
+                shouldFallback = checkAudioDeadlockLocked(presentationTimeUs)
+                return@synchronized false
+            }
+            val remaining = buffer.remaining()
+            val bytesPerFrame = inputBytesPerSample * inputChannels
+            if (remaining <= 0 || bytesPerFrame <= 0) return@synchronized true
+            val usableBytes = (remaining / bytesPerFrame) * bytesPerFrame
+            if (usableBytes <= 0) return@synchronized true
 
-        if (startMediaTimeUs == C.TIME_UNSET) startMediaTimeUs = presentationTimeUs
-        val bytes = ByteArray(usableBytes)
-        buffer.get(bytes)
-        val samplesPerChannel = usableBytes / bytesPerFrame
-        writtenFrames += samplesPerChannel
-        val frames = Ac3Encoder.nativeEncode(encoderHandle, bytes, samplesPerChannel)
-            ?: return true
-        enqueueAc3Frames(track, frames)
-        // Track/encoder are healthy: reset the deadlock watchdog.
-        failStreak = 0
-        lastHeadPosition = 0
-        failStreakStartedAt = 0
-        return true
+            if (startMediaTimeUs == C.TIME_UNSET) startMediaTimeUs = presentationTimeUs
+            val bytes = ByteArray(usableBytes)
+            buffer.get(bytes)
+            val samplesPerChannel = usableBytes / bytesPerFrame
+            writtenFrames += samplesPerChannel
+            val frames = Ac3Encoder.nativeEncode(encoderHandle, bytes, samplesPerChannel)
+                ?: return@synchronized true
+            enqueueAc3Frames(track, frames)
+            // Track/encoder are healthy: reset the deadlock watchdog.
+            failStreak = 0
+            lastHeadPosition = 0
+            failStreakStartedAt = 0
+            true
+        }
+        if (shouldFallback) {
+            fallbackToPcm()
+        }
+        return consumed
     }
 
     /**
@@ -309,7 +451,7 @@ class Ac3TranscodeSink(
      * Now: an advancing head resets the streak, and only a FROZEN head for
      * both a streak AND a minimum wall time can give up.
      */
-    private fun checkAudioDeadlock(presentationTimeUs: Long) {
+    private fun checkAudioDeadlockLocked(presentationTimeUs: Long): Boolean {
         val track = audioTrack
         val head = track?.playbackHeadPosition ?: 0
         if (head != lastHeadPosition) {
@@ -318,7 +460,7 @@ class Ac3TranscodeSink(
             lastHeadPosition = head
             failStreak = 0
             failStreakStartedAt = 0
-            return
+            return false
         }
         lastHeadPosition = head
         failStreak++
@@ -339,40 +481,46 @@ class Ac3TranscodeSink(
                 "AC3 track appears dead (head frozen for ${frozenFor}ms over " +
                     "$failStreak failed drains) - falling back to the PCM delegate sink",
             )
-            fallbackToPcm()
+            return true
         }
+        return false
     }
 
     private fun fallbackToPcm() {
-        val track = audioTrack
-        pendingWrites.clear()
-        pendingOffset = 0
-        audioTrack = null
-        started = false
-        transcoding = false
-        failStreak = 0
-        lastHeadPosition = 0
-        failStreakStartedAt = 0
-        try {
-            if (encoderHandle != 0L) {
-                Ac3Encoder.unregisterActiveHandle(encoderHandle)
-                Ac3Encoder.nativeClose(encoderHandle)
-                encoderHandle = 0
+        val formatToReconfigure = synchronized(trackLock) {
+            cancelIdleReleaseLocked()
+            val track = audioTrack
+            pendingWrites.clear()
+            pendingOffset = 0
+            audioTrack = null
+            started = false
+            paused = false
+            transcoding = false
+            failStreak = 0
+            lastHeadPosition = 0
+            failStreakStartedAt = 0
+            try {
+                if (encoderHandle != 0L) {
+                    Ac3Encoder.unregisterActiveHandle(encoderHandle)
+                    Ac3Encoder.nativeClose(encoderHandle)
+                    encoderHandle = 0
+                }
+                track?.let {
+                    if (it.playState == AudioTrack.PLAYSTATE_PLAYING) it.pause()
+                    it.flush()
+                    it.release()
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "error releasing dead AC3 track: ${e.message}")
             }
-            track?.let {
-                if (it.playState == AudioTrack.PLAYSTATE_PLAYING) it.pause()
-                it.flush()
-                it.release()
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "error releasing dead AC3 track: ${e.message}")
+            Triple(lastInputFormat, lastOutputStreamOffsetUs, lastOutputPcmSampleRateHint)
         }
-        lastInputFormat?.let { format ->
+        formatToReconfigure.first?.let { format ->
             try {
                 super.configure(
                     format,
-                    lastOutputStreamOffsetUs,
-                    lastOutputPcmSampleRateHint,
+                    formatToReconfigure.second,
+                    formatToReconfigure.third,
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "PCM delegate configure failed too: ${e.message}")
@@ -433,81 +581,112 @@ class Ac3TranscodeSink(
 
     override fun play() {
         if (transcoding) {
-            audioTrack?.play()
-            started = true
-            Log.i(TAG, "play() -> track started, playState=${audioTrack?.playState}")
+            synchronized(trackLock) {
+                if (!transcoding) return@synchronized
+                paused = false
+                cancelIdleReleaseLocked()
+                val track = audioTrack ?: reopenAudioTrackLocked()
+                track?.play()
+                started = track != null
+                Log.i(TAG, "play() -> track started, playState=${track?.playState}")
+            }
         } else super.play()
     }
 
     override fun pause() {
         if (transcoding) {
-            started = false
-            audioTrack?.pause()
+            synchronized(trackLock) {
+                if (!transcoding) return@synchronized
+                paused = true
+                started = false
+                audioTrack?.let { track ->
+                    if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                        track.pause()
+                    }
+                    scheduleIdleReleaseLocked(PAUSE_RELEASE_DELAY_MS)
+                }
+            }
         } else super.pause()
     }
 
     override fun flush() {
         if (transcoding) {
-            pendingWrites.clear()
-            pendingOffset = 0
-            handledEndOfStream = false
-            failStreak = 0
-        lastHeadPosition = 0
-        failStreakStartedAt = 0
-            audioTrack?.let { track ->
-                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
-                    track.pause()
+            synchronized(trackLock) {
+                if (!transcoding) return@synchronized
+                cancelIdleReleaseLocked()
+                pendingWrites.clear()
+                pendingOffset = 0
+                handledEndOfStream = false
+                eosDrainRetries = 0
+                failStreak = 0
+                lastHeadPosition = 0
+                failStreakStartedAt = 0
+                audioTrack?.let { track ->
+                    if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                        track.pause()
+                    }
+                    track.flush()
                 }
-                track.flush()
+                if (encoderHandle != 0L) Ac3Encoder.nativeFlush(encoderHandle)
+                startMediaTimeUs = C.TIME_UNSET
+                writtenFrames = 0
             }
-            if (encoderHandle != 0L) Ac3Encoder.nativeFlush(encoderHandle)
-            startMediaTimeUs = C.TIME_UNSET
-            writtenFrames = 0
         } else super.flush()
     }
 
     override fun reset() {
         if (transcoding) {
-            pendingWrites.clear()
-            pendingOffset = 0
-            handledEndOfStream = false
-            failStreak = 0
-        lastHeadPosition = 0
-        failStreakStartedAt = 0
-            audioTrack?.let { track ->
-                if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
-                    track.pause()
+            synchronized(trackLock) {
+                cancelIdleReleaseLocked()
+                pendingWrites.clear()
+                pendingOffset = 0
+                handledEndOfStream = false
+                eosDrainRetries = 0
+                failStreak = 0
+                lastHeadPosition = 0
+                failStreakStartedAt = 0
+                paused = false
+                audioTrack?.let { track ->
+                    if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                        track.pause()
+                    }
+                    track.flush()
+                    track.release()
                 }
-                track.flush()
-                track.release()
+                audioTrack = null
+                if (encoderHandle != 0L) {
+                    Ac3Encoder.unregisterActiveHandle(encoderHandle)
+                    Ac3Encoder.nativeClose(encoderHandle)
+                    encoderHandle = 0
+                }
+                started = false
+                transcoding = false
             }
-            audioTrack = null
-            if (encoderHandle != 0L) {
-                Ac3Encoder.unregisterActiveHandle(encoderHandle)
-                Ac3Encoder.nativeClose(encoderHandle)
-                encoderHandle = 0
-            }
-            started = false
         } else super.reset()
     }
 
     override fun release() {
         if (transcoding) {
             reset()
+        } else {
+            synchronized(trackLock) { cancelIdleReleaseLocked() }
         }
         super.release()
     }
 
     override fun handleDiscontinuity() {
         if (!transcoding) { super.handleDiscontinuity(); return }
-        if (encoderHandle != 0L) {
-            val tail = Ac3Encoder.nativeDrain(encoderHandle)
-            val track = audioTrack
-            if (tail != null && track != null) enqueueAc3Frames(track, tail)
+        synchronized(trackLock) {
+            if (!transcoding) return@synchronized
+            if (encoderHandle != 0L) {
+                val tail = Ac3Encoder.nativeDrain(encoderHandle)
+                val track = audioTrack
+                if (tail != null && track != null) enqueueAc3Frames(track, tail)
+            }
+            failStreak = 0
+            lastHeadPosition = 0
+            failStreakStartedAt = 0
         }
-        failStreak = 0
-        lastHeadPosition = 0
-        failStreakStartedAt = 0
     }
 
     override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
@@ -520,22 +699,39 @@ class Ac3TranscodeSink(
         return if (startMediaTimeUs != C.TIME_UNSET) startMediaTimeUs + posUs else posUs
     }
 
+    private fun drainPendingAtEosLocked() {
+        if (!handledEndOfStream || pendingWrites.isEmpty()) return
+        val track = audioTrack ?: return
+        if (drainPending(track) && pendingWrites.isEmpty()) {
+            scheduleIdleReleaseLocked(
+                computeEosReleaseDelayMs(selectedBufferSize, pcmSampleRate, pcmChannels, useIec61937),
+            )
+        }
+    }
+
     override fun isEnded(): Boolean {
         if (!transcoding) return super.isEnded()
-        return handledEndOfStream && pendingWrites.isEmpty()
+        return synchronized(trackLock) {
+            drainPendingAtEosLocked()
+            handledEndOfStream && pendingWrites.isEmpty()
+        }
     }
 
     override fun hasPendingData(): Boolean {
         if (!transcoding) return super.hasPendingData()
-        if (handledEndOfStream) {
-            // Draining the tail after EOS: ready until the AC3 queue empties.
-            return pendingWrites.isNotEmpty()
+        return synchronized(trackLock) {
+            if (handledEndOfStream) {
+                drainPendingAtEosLocked()
+                // Draining the tail after EOS: ready until the AC3 queue empties.
+                pendingWrites.isNotEmpty()
+            } else {
+                // During playback there is always audio in flight (written, not yet
+                // played) once we have consumed any buffer - this mirrors
+                // DefaultAudioSink.hasDataToPlay and is what keeps MediaCodecAudioRenderer
+                // "ready" so the player can leave BUFFERING and advance the clock.
+                writtenFrames > 0
+            }
         }
-        // During playback there is always audio in flight (written, not yet
-        // played) once we have consumed any buffer - this mirrors
-        // DefaultAudioSink.hasDataToPlay and is what keeps MediaCodecAudioRenderer
-        // "ready" so the player can leave BUFFERING and advance the clock.
-        return writtenFrames > 0
     }
 
     override fun playToEndOfStream() {
@@ -543,19 +739,38 @@ class Ac3TranscodeSink(
             super.playToEndOfStream()
             return
         }
-        handledEndOfStream = true
-        val track = audioTrack
-        if (encoderHandle != 0L && track != null) {
-            val tail = Ac3Encoder.nativeDrain(encoderHandle)
-            if (tail != null) enqueueAc3Frames(track, tail)
+        synchronized(trackLock) {
+            if (!transcoding) return@synchronized
+            handledEndOfStream = true
+            eosDrainRetries = 0
+            val track = audioTrack
+            if (encoderHandle != 0L && track != null) {
+                val tail = Ac3Encoder.nativeDrain(encoderHandle)
+                if (tail != null) enqueueAc3Frames(track, tail)
+            }
+            if (track != null) {
+                if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                    track.play()
+                }
+                started = true
+                if (pendingWrites.isNotEmpty()) {
+                    drainPending(track)
+                }
+                val delayMs = if (pendingWrites.isEmpty()) {
+                    computeEosReleaseDelayMs(selectedBufferSize, pcmSampleRate, pcmChannels, useIec61937)
+                } else {
+                    EOS_RETRY_DELAY_MS
+                }
+                scheduleIdleReleaseLocked(delayMs)
+            }
         }
-        track?.play()
-        started = true
     }
 
     override fun setVolume(volume: Float) {
         this.volume = volume
-        if (transcoding) audioTrack?.setVolume(volume) else super.setVolume(volume)
+        if (transcoding) {
+            synchronized(trackLock) { audioTrack?.setVolume(volume) }
+        } else super.setVolume(volume)
     }
 
     override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {
