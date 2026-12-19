@@ -127,4 +127,57 @@ class Ac3TranscodeTest {
         assertEquals(0f, allMuted.surround, 1e-5f)
         assertEquals(0f, allMuted.lfe, 1e-5f)
     }
+
+    @Test
+    fun `eos release delay covers buffered AC3 and IEC61937 audio and caps cleanly`() {
+        // 5.1 raw AC-3 at 640 kbps (80 KB/s): 49.2 KB = 615 ms -> +500 ms -> min 1500 ms.
+        assertEquals(
+            1_500L,
+            Ac3TranscodeSink.computeEosReleaseDelayMs(
+                bufferSizeBytes = 49_200,
+                sampleRate = 48_000,
+                channels = 6,
+                useIec61937 = false,
+            ),
+        )
+        // 2.0 raw AC-3 at 320 kbps (40 KB/s): 49.2 KB = 1230 ms -> +500 ms = 1730 ms.
+        assertEquals(
+            1_730L,
+            Ac3TranscodeSink.computeEosReleaseDelayMs(
+                bufferSizeBytes = 49_200,
+                sampleRate = 48_000,
+                channels = 2,
+                useIec61937 = false,
+            ),
+        )
+        // IEC 61937 at 48 kHz stereo (192 KB/s): 49.2 KB = 256 ms -> min 1500 ms.
+        assertEquals(
+            1_500L,
+            Ac3TranscodeSink.computeEosReleaseDelayMs(
+                bufferSizeBytes = 49_200,
+                sampleRate = 48_000,
+                channels = 6,
+                useIec61937 = true,
+            ),
+        )
+        // Huge buffer is capped so the AVR still drops AC-3 promptly.
+        assertEquals(
+            4_000L,
+            Ac3TranscodeSink.computeEosReleaseDelayMs(
+                bufferSizeBytes = 1_000_000,
+                sampleRate = 48_000,
+                channels = 2,
+                useIec61937 = false,
+            ),
+        )
+        assertEquals(
+            1_500L,
+            Ac3TranscodeSink.computeEosReleaseDelayMs(
+                bufferSizeBytes = 0,
+                sampleRate = 48_000,
+                channels = 6,
+                useIec61937 = false,
+            ),
+        )
+    }
 }
