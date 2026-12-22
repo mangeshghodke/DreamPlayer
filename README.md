@@ -12,13 +12,10 @@
 [![App Store](https://img.shields.io/badge/App_Store-Download-0D96F2?logo=apple&logoColor=white)](https://apps.apple.com/us/app/dreamplayer-video-player/id6813066889)
 [![Donate](https://img.shields.io/badge/Donate-Razorpay-2D8CF0)](https://rzp.io/rzp/cZ5afqVG)
 [![GitHub Sponsors](https://img.shields.io/badge/GitHub_Sponsors-Support-EA4AAA?logo=github&logoColor=white)](https://github.com/sponsors/mangeshghodke/)
-[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&logoColor=white)](https://discord.gg/sAnXAAA8R)
 
 A cross-platform video player for **Android, iOS/iPad, and Android TV** - built for true Dolby Vision, HDR10/HDR10+, and lossless audio playback.
 
 🌐 **[dreamplayer website →](https://dreamplayer.isroot.in/)** - features, codec support, screenshots and downloads in one place.
-
-💬 **[Join the Discord →](https://discord.gg/sAnXAAA8R)** - chat, help, feature requests and beta invites.
 
 <p align="center">
   <a href="docs/screenshots/ipad/player-dolby-vision.jpg">
@@ -79,7 +76,6 @@ flutter run --dart-define-from-file=.env
 
 ## Support & crash reports
 
-- 💬 **[Discord](https://discord.gg/sAnXAAA8R)** - chat, help, feature requests, beta invites
 - 🐛 [GitHub Issues](https://github.com/mangeshghodke/DreamPlayer/issues) - bug reports
 - 📧 dreamplayersupport@gmail.com
 

@@ -2997,15 +2997,6 @@ List<Widget> _sectionPlayer() => [
                     Uri.parse('https://dreamplayer.isroot.in/privacy.html'),
                   ),
                 ),
-                TvTile(
-                  leading: const Icon(Icons.discord),
-                  title: const Text('Community Discord'),
-                  subtitle: const Text('Chat, help and beta invites'),
-                  trailing: const Icon(Icons.open_in_new, size: 18),
-                  onTap: () => launchUrl(
-                    Uri.parse('https://discord.gg/sAnXAAA8R'),
-                  ),
-                ),
               ];
 
   List<Widget> _sectionPremium() => [

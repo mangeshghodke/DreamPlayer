@@ -91,7 +91,9 @@ void main() {
     final cfg = File('${dir.path}/config.yml').readAsStringSync();
     expect(cfg, contains('blank_issues_enabled: true'));
     expect(cfg, contains('contact_links:'));
-    expect(cfg, contains('https://discord.gg/sAnXAAA8R'));
+    // The community Discord was removed (the server is gone); no Discord link
+    // may come back into the issue templates.
+    expect(cfg, isNot(contains('discord')));
     expect(cfg, contains('https://dreamplayer.isroot.in/'));
     // No wrong-TLD site lookalikes (same rule as website_links_test).
     expect(cfg, isNot(matches(RegExp(

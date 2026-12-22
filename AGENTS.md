@@ -4944,15 +4944,21 @@ The home library shows **only folders the user explicitly adds** - nothing is au
 
 - **App Store metadata is SEPARATE from `CHANGELOG.md` - Guideline 2.3.10 (2026-10-12).** App Review rejected 0.5.1 (36) under "Accurate Metadata": *"The app or metadata includes information about third-party platforms"*, next step *"Revise the app's What's New text to remove Android references."* The cause was copying from `CHANGELOG.md`, which is **Android-only by design** (it feeds GitHub Releases) and contains `Android`, `libmpv`/`MPV`/`Media3`, `SystemCodec`, `HTTP 400`, pixel widths and dB figures. Much of each entry is also **Android-only** (the VobSub OOM is `SubtitleFormats.kt`, the orientation bug is `Activity.setRequestedOrientation`, 4K subtitle scaling is libmpv) so it was noise for an iOS reviewer regardless. **Use `.github/release_notes_ios.md` for App Store Connect What's New**; its header lists the rules (no other platform, no engine names, no internal identifiers, iOS-visible changes only). Do not "fix" this by removing detail from `CHANGELOG.md` - GitHub Releases need it. **Since 2026-11-13 `CHANGELOG.md` carries NO iOS mentions at all** (user decision): iOS-only bullets were removed outright and cross-platform bullets had their iOS clauses stripped; the file header states the Android-only policy and nothing more, since 2026-12-12 even the pointer to `.github/release_notes_ios.md` + `ASC_CHANGELOG.md` is gone (user decision: the file is Android-only, so it carries no iOS or TestFlight text at all). When adding a new entry, write it Android-only - anything iOS-specific goes in the iOS notes files instead.
   - **Fast path when this happens**: Apple's message says the issue is *"eligible to be resolved on your next update"* and *"If this submission includes bug fixes […] reply to this message and let us know. You do not need to resubmit."* Since each release is mostly bug fixes, reply with the corrected text and request approval rather than rebuilding.
-- **Community Discord: `https://discord.gg/sAnXAAA8R`** - linked from Settings →
-  About ("Community Discord" tile), the website nav (`docs/index.html`),
-  README badges, and the GitHub repo About box (description + `discord` topic,
-  homepage = website). (A `release.yml` step that auto-posted each release to
-  #announcements via a `DISCORD_RELEASE_WEBHOOK` secret existed briefly and was
-  removed on 2026-11-06 when the secret was deleted - do not re-add a
-  step-level `if: ${{ secrets... }}`: the `secrets` context is job-level only
-  and an invalid step `if` makes GitHub reject the whole workflow file, which
-  shows as a 0-second failed run on EVERY push to main.)
+- **Community Discord - REMOVED 2026-12-22 (the user deleted the server).** The
+  invite `https://discord.gg/sAnXAAA8R` and every link to it are gone: the
+  Settings → About "Community Discord" tile, the website nav (`docs/index.html`),
+  the README badge and "Join the Discord" lines, and the issue-template contact
+  link (`config.yml` + `03-general-question.md`, pinned by
+  `test/issue_templates_test.dart`, which now asserts no `discord` string). Do
+  NOT re-add a Discord link anywhere. The `discord_bugs_2026_11_30_test.dart`
+  file and the "Discord report 2026-11-30" code comments stay - they record
+  where specific bug fixes came from, not a live server. (A `release.yml` step
+  that auto-posted each release to #announcements via a
+  `DISCORD_RELEASE_WEBHOOK` secret existed briefly and was removed on 2026-11-06
+  when the secret was deleted - do not re-add a step-level
+  `if: ${{ secrets... }}`: the `secrets` context is job-level only and an
+  invalid step `if` makes GitHub reject the whole workflow file, which shows as
+  a 0-second failed run on EVERY push to main.)
 - **The app website is `https://dreamplayer.isroot.in/` (custom domain).** Served from `main:/docs` of this repo via GitHub Pages; `docs/CNAME` carries `dreamplayer.isroot.in`, and the DNS zone at the registrar (nameservers ns1/ns2.nevercode.in) is itself `dreamplayer.isroot.in`, so the apex needs GitHub Pages' four A records (`@` → 185.199.108.153 / .109.153 / .110.153 / .111.153, TTL 3600; an ALIAS/ANAME to `mangeshghodke.github.io.` also works) - a CNAME at the zone apex is invalid next to the SOA/NS. GitHub then serves the site at the domain root and issues the TLS cert. History: before the custom domain the site lived at `mangeshghodke.github.io/DreamPlayer/`, where the Pages path *was* the repo name and GitHub matched it case-sensitively (`/dreamplayer/` → 404) - a silent failure for the App-Review-critical Terms/Privacy links. The domain is now pinned by `test/website_links_test.dart`, which scans `lib/`, `docs/`, `.github` and the root markdown and fails on any lookalike host (wrong TLD, missing subdomain). It must NOT flag the shields.io badge whose label merely contains the host (`img.shields.io/badge/Website-dreamplayer.isroot.in-...`). Both `/terms` and `/terms.html` resolve (Pages serves the `.html` file for the extensionless path), so the app spells the legal links without the extension while `review_reply.md` uses it - both are fine. When the domain changes, update `docs/CNAME`, every link, and the test's `host` constant in the same commit.
 - **Bundle ID (iOS)**: `com.dreamplayer.app`. **App display name**: `DreamPlayer`.
 - **Android**: app label `DreamPlayer`; package `com.dreamplayer.app` (matches iOS bundle ID `com.dreamplayer.app`). Build/test locally on the phone.
