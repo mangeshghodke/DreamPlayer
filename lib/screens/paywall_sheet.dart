@@ -560,6 +560,20 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // iOS-only: redeem a subscription offer code (giveaway)
+                      // through Apple's native sheet. Android is free and has
+                      // no paywall, so the entry is absent there.
+                      if (defaultTargetPlatform == TargetPlatform.iOS)
+                        Center(
+                          child: TextButton(
+                            onPressed: _purchasingId != null
+                                ? null
+                                : () =>
+                                    Entitlements.instance.redeemOfferCode(),
+                            child: const Text('Redeem code',
+                                style: TextStyle(color: Colors.white54)),
+                          ),
+                        ),
                       Center(
                         child: TextButton(
                           onPressed: _purchasingId != null

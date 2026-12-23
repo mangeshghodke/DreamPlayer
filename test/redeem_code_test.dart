@@ -27,4 +27,22 @@ void main() {
       expect(s, contains('startPurchaseListener()'));
     });
   });
+
+  group('redeem code UI entries (source-reading: platform-gated surfaces)', () {
+    test('the paywall footer offers an iOS-gated Redeem code button wired to redeemOfferCode()', () {
+      final s = File('lib/screens/paywall_sheet.dart').readAsStringSync();
+      expect(s, contains('Redeem code'));
+      expect(s, contains('redeemOfferCode()'));
+      // The entry is gated on iOS so Android (free, no paywall) never shows it.
+      expect(s, contains('TargetPlatform.iOS'));
+    });
+
+    test('Settings -> Premium has an iOS-gated Redeem code row with a stable key', () {
+      final s = File('lib/screens/settings_screen.dart').readAsStringSync();
+      expect(s, contains('Redeem code'));
+      expect(s, contains("ValueKey('settings_redeem_row')"));
+      expect(s, contains('redeemOfferCode()'));
+      expect(s, contains('TargetPlatform.iOS'));
+    });
+  });
 }

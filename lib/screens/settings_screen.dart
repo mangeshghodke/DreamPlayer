@@ -3093,6 +3093,17 @@ List<Widget> _sectionPlayer() => [
                 subtitle: const Text('Restore or view subscription'),
                 onTap: () => showPaywall(context, closeOnEntitlement: false),
               ),
+              // iOS-only: redeem a subscription offer code (giveaway) through
+              // Apple's native sheet. Keyed like every conditional row in this
+              // section so inserting it cannot shift the ExpansionTiles below.
+              if (defaultTargetPlatform == TargetPlatform.iOS)
+                ListTile(
+                  key: const ValueKey('settings_redeem_row'),
+                  leading: const Icon(Icons.redeem),
+                  title: const Text('Redeem code'),
+                  subtitle: const Text('Have a subscription offer code?'),
+                  onTap: () => Entitlements.instance.redeemOfferCode(),
+                ),
             ];
 
   List<Widget> _sectionSupport() => [
