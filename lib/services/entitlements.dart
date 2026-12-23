@@ -25,7 +25,6 @@ const bool paywallEnabled = bool.fromEnvironment('PAYWALL_ENABLED', defaultValue
 /// SharedPreferences keys for debug overrides and the trial start time.
 const String _kDebugFreeUser = 'dreamplayer.debugFreeUser';
 const String _kDebugTrialExpired = 'dreamplayer.debugTrialExpired';
-const String _kDebugRedeemCode = 'dreamplayer.debugRedeemCode';
 const String _kTrialStartedAt = 'dreamplayer.trialStartedAt';
 
 /// Duration of the free trial (wall clock, started at first relevant launch).
@@ -46,7 +45,6 @@ class Entitlements extends ChangeNotifier {
   bool _advanced = false;
   bool _debugFreeUser = false;
   bool _debugTrialExpired = false;
-  bool _debugRedeemCode = false;
   bool _purchaseFailed = false;
   bool _purchaseCanceled = false;
 
@@ -258,7 +256,6 @@ class Entitlements extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       _debugFreeUser = prefs.getBool(_kDebugFreeUser) ?? false;
       _debugTrialExpired = prefs.getBool(_kDebugTrialExpired) ?? false;
-      _debugRedeemCode = prefs.getBool(_kDebugRedeemCode) ?? false;
       // The entitlement this install was last told about by the store. It
       // survives an app UPDATE (the data container is preserved) and dies
       // with a reinstall (the container is deleted) - which is exactly the
@@ -980,22 +977,6 @@ class Entitlements extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kDebugTrialExpired, value);
-    } catch (_) {}
-    notifyListeners();
-  }
-
-  /// Debug override: allows testing the offer-code redemption flow even when
-  /// already subscribed (iOS debug builds only). When true, the redeem-code
-  /// row appears in Settings -> Premium so the sheet can be exercised without
-  /// a real subscription offer code.
-  bool get debugRedeemCode => _debugRedeemCode;
-
-  /// Toggles the debug redeem-code override. Persisted to SharedPreferences.
-  Future<void> setDebugRedeemCode(bool value) async {
-    _debugRedeemCode = value;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_kDebugRedeemCode, value);
     } catch (_) {}
     notifyListeners();
   }
