@@ -51,6 +51,7 @@ dependencies:
   permission_handler: ^13.0.0
   in_app_purchase: ^3.2.1
   in_app_purchase_storekit: ^0.4.12
+  in_app_purchase_platform_interface: ^1.4.1
   shared_preferences: ^2.5.5
   path_provider: ^2.1.5
   url_launcher: ^6.3.0

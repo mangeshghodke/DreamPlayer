@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_platform_interface/in_app_purchase_platform_interface.dart'
+    show InAppPurchasePlatformAddition;
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart'
+    show InAppPurchaseStoreKitPlatformAddition;
 // Implementation imports: Apple's unfinished-transaction APIs are exposed by
 // the StoreKit plugin wrappers rather than its public package exports.
 // ignore: implementation_imports
@@ -1058,6 +1062,31 @@ class Entitlements extends ChangeNotifier {
     final success = await InAppPurchase.instance.buyNonConsumable(purchaseParam: param);
     IapLog.instance.log('BUY', 'buyNonConsumable returned: $success');
     return success;
+  }
+
+  /// Redeem a subscription offer code through Apple's native sheet.
+  ///
+  /// iOS-only (offer codes are an Apple concept; Android is free). The sheet
+  /// returns no result, so the verdict comes from the store: after it closes we
+  /// re-scan with [revalidate], and the purchase listener started here catches a
+  /// transaction that lands a beat later. Returns whether the user is entitled
+  /// afterwards.
+  Future<bool> redeemOfferCode() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return false;
+    final addition = InAppPurchasePlatformAddition.instance;
+    if (addition is! InAppPurchaseStoreKitPlatformAddition) return false;
+    startPurchaseListener();
+    IapLog.instance.log('REDEEM', 'presenting offer code redemption sheet');
+    try {
+      await addition.presentCodeRedemptionSheet();
+    } catch (e) {
+      IapLog.instance.log('REDEEM', 'presentCodeRedemptionSheet threw: $e');
+      return false;
+    }
+    await revalidate(reason: 'offer code redeemed');
+    final entitled = isEntitled;
+    IapLog.instance.log('REDEEM', 'after sheet: entitled=$entitled');
+    return entitled;
   }
 
   /// Restore purchases - explicit user action only.
