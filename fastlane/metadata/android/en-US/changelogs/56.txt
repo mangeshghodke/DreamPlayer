@@ -1,0 +1,1 @@
+- AC-3 AudioTrack pause timeout + EOS drain fix (jtt007 PR #76): healthy boxes no longer get force-downgraded to PCM mid-playback; the watchdog now proves liveness first

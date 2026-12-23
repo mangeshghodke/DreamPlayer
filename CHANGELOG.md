@@ -5,6 +5,12 @@ pulled into the GitHub Release body automatically by `.github/workflows/release.
 
 This file is **Android-only** - it feeds the GitHub Releases (APKs).
 
+## 0.6.1
+
+### Fixed
+
+- **AC-3 AudioTrack no longer drops out mid-playback** (issue #70 follow-up; Android): the deadlock watchdog counted every momentarily-full AudioTrack drain as a deadlock, so healthy 4K Dolby streams were force-downgraded to PCM on TV boxes. The watchdog now proves liveness first - an advancing playhead resets the streak, and only a head frozen for both a streak and a minimum wall time falls back to PCM. Pinned by `test/audio_transcode_test.dart`.
+
 ## 0.6.0
 
 ### Added
