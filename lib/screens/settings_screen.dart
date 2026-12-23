@@ -20,6 +20,7 @@ import '../services/hw_sdr_tonemap_store.dart';
 import '../services/default_engine_store.dart';
 import '../services/download_manager.dart';
 import '../services/entitlements.dart';
+import '../services/iap_logger.dart';
 import '../services/exo_player.dart';
 import '../services/image_cache_service.dart';
 import '../services/aniskip_store.dart';
@@ -1289,6 +1290,85 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final mode = await DecoderModeStore.load();
       if (mounted) setState(() => _decoderMode = mode);
     } catch (_) {}
+  }
+
+  /// Debug-only: present Apple's native offer-code redemption sheet so the
+  /// redeem-code flow can be exercised even when already subscribed
+  /// (TestFlight build). Shows a text field for entering a fake code, then
+  /// calls [redeemOfferCode] and snackbar-logs the result.
+  Future<void> _showDebugRedeemDialog() async {
+    final codeController = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF1C1C1E),
+        title: const Text('Debug: redeem code',
+            style: TextStyle(color: Colors.white)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Enter any text as a code. Apple\u2019s native redemption sheet '
+              'will open - observe whether it appears and whether entitlement '
+              'changes afterwards.',
+              style: TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: codeController,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Code',
+                hintText: 'HOLIDAY2026',
+                enabled: false, // Apple\u2019s sheet handles the real code entry
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel',
+                style: TextStyle(color: Colors.white54)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              _redeemDebugCode(codeController.text);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.greenAccent,
+              foregroundColor: Colors.black87,
+            ),
+            child: const Text('Open redemption sheet'),
+          ),
+        ],
+      ),
+    );
+    if (result != null) {
+      // ignore: unawaited_futures
+      unawaited(_redeemDebugCode(result));
+    }
+  }
+
+  /// Opens Apple\u2019s redemption sheet and reports whether entitlement changed.
+  Future<void> _redeemDebugCode(String code) async {
+    IapLog.instance.log('REDEEM_DEBUG', 'user entered code: $code');
+    final wasEntitled = Entitlements.instance.isEntitled;
+    final becameEntitled = await Entitlements.instance.redeemOfferCode();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          becameEntitled
+              ? 'Redemption sheet opened. Entitled: $becameEntitled '
+                  '(was $wasEntitled)'
+              : 'Redemption sheet did not grant entitlement.',
+        ),
+        backgroundColor: becameEntitled ? Colors.green : Colors.orange,
+        duration: const Duration(seconds: 4),
+      ),
+    );
   }
 
   /// Hardware SDR tone-mapping (issue #55): the decoder is asked to output
@@ -3101,8 +3181,17 @@ List<Widget> _sectionPlayer() => [
                   key: const ValueKey('settings_redeem_row'),
                   leading: const Icon(Icons.redeem),
                   title: const Text('Redeem code'),
-                  subtitle: const Text('Have a subscription offer code?'),
                   onTap: () => Entitlements.instance.redeemOfferCode(),
+                ),
+              // Debug-only: test the redemption flow without a real offer code
+              // (useful when already subscribed on a TestFlight build).
+              if (kDebugMode && defaultTargetPlatform == TargetPlatform.iOS)
+                ListTile(
+                  key: const ValueKey('settings_debug_redeem_row'),
+                  leading: const Icon(Icons.bug_report),
+                  title: const Text('Debug: redeem code'),
+                  subtitle: const Text('Test the offer-code redemption flow'),
+                  onTap: () => _showDebugRedeemDialog(),
                 ),
             ];
 
