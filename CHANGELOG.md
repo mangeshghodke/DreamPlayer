@@ -5,6 +5,12 @@ pulled into the GitHub Release body automatically by `.github/workflows/release.
 
 This file is **Android-only** - it feeds the GitHub Releases (APKs).
 
+## 0.6.2
+
+### Fixed
+
+- **TestFlight build 2**: iOS build number bumped to 2, Android versionCode bumped to 57. Redeem code debug logging added for offer-code testing.
+
 ## 0.6.1
 
 ### Fixed

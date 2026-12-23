@@ -1,0 +1,1 @@
+- TestFlight build 2: iOS build number 2, Android versionCode 57; redeem code debug logging added for offer-code testing

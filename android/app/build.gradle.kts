@@ -98,9 +98,9 @@ android {
         // build -- Android reads the lower code as a downgrade and refuses.
         // Pick one flavour per user and stay on it (issue #43).
         //
-        // Last published: v0.6.0 -> 55. Next release must exceed the previous
+        // Last published: v0.6.1 -> 56. Next release must exceed the previous
         // tag's versionCode or release.yml fails the build.
-        versionCode = 56
+        versionCode = 57
         versionName = flutter.versionName
     }
 
