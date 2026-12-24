@@ -5,21 +5,16 @@ pulled into the GitHub Release body automatically by `.github/workflows/release.
 
 This file is **Android-only** - it feeds the GitHub Releases (APKs).
 
-## 0.6.2
-
-### Fixed
-
-- **Community Discord removed** (the user deleted the server): every link to the Discord server is gone - the README badge and join lines, the website nav, the Settings → About tile, the issue-template contact link, plus the GitHub repo description and discord topic. `issue_templates_test.dart` asserts no discord string can come back. The changelog's historical 0.5.6 entry and 'Discord report 2026-11-30' bug-origin comments stay - they record where specific fixes came from, not a live server.
-
-### Changed
-
-- **Android versionCode bumped to 57** for TestFlight build 2.
-
 ## 0.6.1
 
 ### Fixed
 
 - **AC-3 AudioTrack no longer drops out mid-playback** (issue #70 follow-up; Android): the deadlock watchdog counted every momentarily-full AudioTrack drain as a deadlock, so healthy 4K Dolby streams were force-downgraded to PCM on TV boxes. The watchdog now proves liveness first - an advancing playhead resets the streak, and only a head frozen for both a streak and a minimum wall time falls back to PCM. Pinned by `test/audio_transcode_test.dart`.
+- **Community Discord removed** (the user deleted the server): every link to the Discord server is gone - the README badge and join lines, the website nav, the Settings → About tile, the issue-template contact link, plus the GitHub repo description and discord topic. `issue_templates_test.dart` asserts no discord string can come back. The changelog's historical 0.5.6 entry and 'Discord report 2026-11-30' bug-origin comments stay - they record where specific fixes came from, not a live server.
+
+### Changed
+
+- **Android versionCode bumped to 57** for TestFlight build 2.
 
 ## 0.6.0
 
