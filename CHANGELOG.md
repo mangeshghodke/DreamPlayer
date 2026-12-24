@@ -13,7 +13,7 @@ This file is **Android-only** - it feeds the GitHub Releases (APKs).
 
 ### Changed
 
-- **TestFlight build 2**: iOS build number bumped to 2, Android versionCode bumped to 57. Redeem code debug logging added for offer-code testing (iOS debug builds only).
+- **Android versionCode bumped to 57** for TestFlight build 2.
 
 ## 0.6.1
 
