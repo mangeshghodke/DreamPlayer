@@ -7,9 +7,17 @@ This file is **Android-only** - it feeds the GitHub Releases (APKs).
 
 ## 0.6.2
 
+### Added
+
+- **In-app browser** (issue #60 follow-up): the home **+** menu gains a **Browser** row that opens a native web view with tab strip, toolbar, back/forward/reload, address field, and tab switching. Only one tab mounts its web view at a time (keyed by tab viewId), switching tabs recreates the platform view instead of swapping the controller. The address field never auto-focuses. Ad-block filter lists download on first use and refresh weekly. Available on Android and iOS, gated off on TV. Pinned by `test/browser_screen_layout_test.dart` (436 lines).
+
 ### Fixed
 
-- **TestFlight build 2**: iOS build number bumped to 2, Android versionCode bumped to 57. Redeem code debug logging added for offer-code testing.
+- **Community Discord removed** (the user deleted the server): every link to the Discord server is gone - the README badge and join lines, the website nav, the Settings → About tile, the issue-template contact link, plus the GitHub repo description and discord topic. `issue_templates_test.dart` asserts no discord string can come back. The changelog's historical 0.5.6 entry and 'Discord report 2026-11-30' bug-origin comments stay - they record where specific fixes came from, not a live server.
+
+### Changed
+
+- **TestFlight build 2**: iOS build number bumped to 2, Android versionCode bumped to 57. Redeem code debug logging added for offer-code testing (iOS debug builds only).
 
 ## 0.6.1
 
