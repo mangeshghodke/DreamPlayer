@@ -70,9 +70,9 @@ class _DownloadScreenState extends State<DownloadScreen> {
   void _playDownloaded(DownloadJob job) {
     if (!File(job.destPath).existsSync()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('File not found - it may have been deleted.'),
-          duration: Duration(seconds: 3),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).homeFileNotFound),
+          duration: const Duration(seconds: 3),
         ),
       );
       return;

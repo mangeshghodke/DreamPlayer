@@ -3490,5 +3490,184 @@
   "playerProfiles": "Profiles",
   "@playerProfiles": {
     "description": "picture profiles heading"
+  },
+  "licensesCopyPath": "Copy the path",
+  "@licensesCopyPath": {
+    "description": "licensesCopyPath"
+  },
+  "licensesPreparing": "Preparing the archive…",
+  "@licensesPreparing": {
+    "description": "licensesPreparing"
+  },
+  "licensesPathCopied": "Path copied. In the Files app, open \"On My iPad\" → DreamPlayer.",
+  "@licensesPathCopied": {
+    "description": "licensesPathCopied"
+  },
+  "licensesLibsmb2Source": "libsmb2 source and object code",
+  "@licensesLibsmb2Source": {
+    "description": "licensesLibsmb2Source"
+  },
+  "licensesLibsmb2Note": "libsmb2 is licensed under the GNU Lesser General Public License v2.1. On iOS it is linked into this app, so LGPL-2.1 section 6(a) requires its object code to accompany the app, so that you can modify libsmb2 and relink it. The archive holds the compiled object files, the complete libsmb2 sources, the license and instructions for relinking.",
+  "@licensesLibsmb2Note": {
+    "description": "licensesLibsmb2Note"
+  },
+  "licensesIntro": "DreamPlayer is free software released under the GNU General Public License v3.0 (or any later version). It is built from the open-source components below; their full license texts are distributed with the app in the source repository's NOTICE file.",
+  "@licensesIntro": {
+    "description": "licensesIntro"
+  },
+  "licensesSourceAvailable": "The complete source code for this application is available under the GNU General Public License v3.0 at:",
+  "@licensesSourceAvailable": {
+    "description": "licensesSourceAvailable"
+  },
+  "libraryOnDevice": "On device",
+  "@libraryOnDevice": {
+    "description": "libraryOnDevice"
+  },
+  "libraryFoldersCount": "{count} folders",
+  "@libraryFoldersCount": {
+    "description": "libraryFoldersCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "librarySearchGroupItems": "Group · {count} items",
+  "@librarySearchGroupItems": {
+    "description": "librarySearchGroupItems",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "librarySearchHint": "Search your library",
+  "@librarySearchHint": {
+    "description": "librarySearchHint"
+  },
+  "librarySearchNoMatch": "Nothing in your library matches “{query}”.",
+  "@librarySearchNoMatch": {
+    "description": "librarySearchNoMatch",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "librarySearchHelp": "Search by title, folder or file name.\nOnly what is already in your library is searched.",
+  "@librarySearchHelp": {
+    "description": "librarySearchHelp"
+  },
+  "libraryCantOpen": "Can't open this file - its source is unavailable.",
+  "@libraryCantOpen": {
+    "description": "libraryCantOpen"
+  },
+  "markAsWatched": "Mark as watched",
+  "@markAsWatched": {
+    "description": "markAsWatched"
+  },
+  "markAsUnwatched": "Mark as unwatched",
+  "@markAsUnwatched": {
+    "description": "markAsUnwatched"
+  },
+  "folderJellyfinNotSignedIn": "Jellyfin server is not signed in - open the Jellyfin screen and sign in first.",
+  "@folderJellyfinNotSignedIn": {
+    "description": "folderJellyfinNotSignedIn"
+  },
+  "folderSubtitleLabel": "Subtitle {n} · {ext}",
+  "@folderSubtitleLabel": {
+    "description": "folderSubtitleLabel",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "ext": {
+        "type": "String"
+      }
+    }
+  },
+  "folderSimklMarked": "Marked {count} as watched from SIMKL",
+  "@folderSimklMarked": {
+    "description": "folderSimklMarked",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "folderSeasons": "Seasons",
+  "@folderSeasons": {
+    "description": "folderSeasons"
+  },
+  "folderOneVideo": "1 video",
+  "@folderOneVideo": {
+    "description": "folderOneVideo"
+  },
+  "folderVideos": "{count} videos",
+  "@folderVideos": {
+    "description": "folderVideos",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "folderOneFolder": "1 folder",
+  "@folderOneFolder": {
+    "description": "folderOneFolder"
+  },
+  "folderFolders": "{count} folders",
+  "@folderFolders": {
+    "description": "folderFolders",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "folderSeasonTitle": "Season {season}",
+  "@folderSeasonTitle": {
+    "description": "folderSeasonTitle",
+    "placeholders": {
+      "season": {
+        "type": "int"
+      }
+    }
+  },
+  "folderSeasonWithName": "Season {season} · {name}",
+  "@folderSeasonWithName": {
+    "description": "folderSeasonWithName",
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ftpPortInvalid": "Enter a valid port (1–65535)",
+  "@ftpPortInvalid": {
+    "description": "ftpPortInvalid"
+  },
+  "ftpNameHint": "e.g. Home NAS",
+  "@ftpNameHint": {
+    "description": "ftpNameHint"
+  },
+  "ftpHostHint": "192.168.1.16 or nas.local",
+  "@ftpHostHint": {
+    "description": "ftpHostHint"
+  },
+  "commonMore": "More",
+  "@commonMore": {
+    "description": "commonMore"
+  },
+  "commonLess": "Less",
+  "@commonLess": {
+    "description": "commonLess"
+  },
+  "movieTrailer": "Trailer",
+  "@movieTrailer": {
+    "description": "movieTrailer"
   }
 }

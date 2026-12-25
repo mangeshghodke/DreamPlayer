@@ -400,7 +400,13 @@ class _FtpScreenState extends State<FtpScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Removed ${server.name}')));
+    ).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context).folderRemoved(server.name),
+        ),
+      ),
+    );
     _loadServers();
   }
 
@@ -489,7 +495,7 @@ class _FtpScreenState extends State<FtpScreen> {
               const Icon(Icons.cloud_off_outlined, size: 64),
               SizedBox(height: 16),
               Text(
-                'Error: $_error',
+                AppLocalizations.of(context).genericError(_error!),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
@@ -853,7 +859,9 @@ class _FtpTile extends StatelessWidget {
         children: [
           if (onToggleWatched != null)
             IconButton(
-              tooltip: watched ? 'Mark as unwatched' : 'Mark as watched',
+              tooltip: watched
+                  ? AppLocalizations.of(context).markAsUnwatched
+                  : AppLocalizations.of(context).markAsWatched,
               icon: Icon(
                 watched ? Icons.check_circle : Icons.check_circle_outline,
                 color: watched
@@ -943,7 +951,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
     if (_host.text.trim().isEmpty) return 'Host is required';
     final port = int.tryParse(_port.text.trim());
     if (port == null || port < 1 || port > 65535) {
-      return 'Enter a valid port (1–65535)';
+      return AppLocalizations.of(context).ftpPortInvalid;
     }
     return null;
   }
@@ -1043,7 +1051,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       decoration: serverFieldDecoration(
                         context,
                         label: 'Server name',
-                        hint: 'e.g. Home NAS',
+                        hint: AppLocalizations.of(context).ftpNameHint,
                         icon: Icons.badge_outlined,
                         optional: true,
                       ),
@@ -1082,7 +1090,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       decoration: serverFieldDecoration(
                         context,
                         label: AppLocalizations.of(context).ftpHost,
-                        hint: '192.168.1.16 or nas.local',
+                        hint: AppLocalizations.of(context).ftpHostHint,
                         icon: Icons.lan_outlined,
                       ),
                     ),

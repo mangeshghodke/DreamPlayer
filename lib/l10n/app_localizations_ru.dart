@@ -2725,4 +2725,125 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get playerProfiles => 'Профили';
+
+  @override
+  String get licensesCopyPath => 'Копировать путь';
+
+  @override
+  String get licensesPreparing => 'Подготовка архива…';
+
+  @override
+  String get licensesPathCopied =>
+      'Путь скопирован. В приложении «Файлы» откройте «На моём iPad» → DreamPlayer.';
+
+  @override
+  String get licensesLibsmb2Source => 'Исходный и объектный код libsmb2';
+
+  @override
+  String get licensesLibsmb2Note =>
+      'libsmb2 распространяется по лицензии GNU Lesser General Public License v2.1. В iOS он слинкован с этим приложением, поэтому раздел 6(a) LGPL-2.1 требует приложить объектный код, чтобы вы могли изменить libsmb2 и перелинковать его. Архив содержит скомпилированные объектные файлы, полные исходники libsmb2, лицензию и инструкции по перелинковке.';
+
+  @override
+  String get licensesIntro =>
+      'DreamPlayer - свободное ПО под GNU General Public License v3.0 (или любой более поздней версии). Он собран из перечисленных ниже открытых компонентов; полные тексты их лицензий поставляются с приложением в файле NOTICE репозитория.';
+
+  @override
+  String get licensesSourceAvailable =>
+      'Полный исходный код этого приложения доступен по GNU General Public License v3.0:';
+
+  @override
+  String get libraryOnDevice => 'На устройстве';
+
+  @override
+  String libraryFoldersCount(int count) {
+    return 'Папок: $count';
+  }
+
+  @override
+  String librarySearchGroupItems(int count) {
+    return 'Группа · $count элементов';
+  }
+
+  @override
+  String get librarySearchHint => 'Поиск в библиотеке';
+
+  @override
+  String librarySearchNoMatch(String query) {
+    return 'В библиотеке ничего не найдено по запросу «$query».';
+  }
+
+  @override
+  String get librarySearchHelp =>
+      'Поиск по названию, папке или имени файла.\nИщется только то, что уже есть в библиотеке.';
+
+  @override
+  String get libraryCantOpen =>
+      'Не удалось открыть файл - его источник недоступен.';
+
+  @override
+  String get markAsWatched => 'Отметить как просмотренное';
+
+  @override
+  String get markAsUnwatched => 'Отметить как непросмотренное';
+
+  @override
+  String get folderJellyfinNotSignedIn =>
+      'Сервер Jellyfin не авторизован - откройте экран Jellyfin и войдите.';
+
+  @override
+  String folderSubtitleLabel(int n, String ext) {
+    return 'Субтитры $n · $ext';
+  }
+
+  @override
+  String folderSimklMarked(int count) {
+    return 'Отмечено просмотренными из SIMKL: $count';
+  }
+
+  @override
+  String get folderSeasons => 'Сезоны';
+
+  @override
+  String get folderOneVideo => '1 видео';
+
+  @override
+  String folderVideos(int count) {
+    return 'Видео: $count';
+  }
+
+  @override
+  String get folderOneFolder => '1 папка';
+
+  @override
+  String folderFolders(int count) {
+    return 'Папок: $count';
+  }
+
+  @override
+  String folderSeasonTitle(int season) {
+    return 'Сезон $season';
+  }
+
+  @override
+  String folderSeasonWithName(int season, String name) {
+    return 'Сезон $season · $name';
+  }
+
+  @override
+  String get ftpPortInvalid => 'Введите корректный порт (1–65535)';
+
+  @override
+  String get ftpNameHint => 'например, Домашний NAS';
+
+  @override
+  String get ftpHostHint => '192.168.1.16 или nas.local';
+
+  @override
+  String get commonMore => 'Ещё';
+
+  @override
+  String get commonLess => 'Меньше';
+
+  @override
+  String get movieTrailer => 'Трейлер';
 }

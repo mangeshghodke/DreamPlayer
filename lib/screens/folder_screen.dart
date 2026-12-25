@@ -521,14 +521,12 @@ class _FolderScreenState extends State<FolderScreen> {
   }
 
   Future<void> _loadJellyfin() async {
+    final l10n = AppLocalizations.of(context);
     try {
       final server =
           await _jellyfin.serverForUrl(widget.folder.jellyfinServerUrl ?? '');
       if (server == null || !server.isAuthenticated) {
-        throw const JellyfinException(
-          'Jellyfin server is not signed in - open the Jellyfin screen and '
-          'sign in first.',
-        );
+        throw JellyfinException(l10n.folderJellyfinNotSignedIn);
       }
       final parentId = _jellyfinCrumbs.isEmpty
           ? (widget.folder.jellyfinItemId ?? '')
@@ -1225,7 +1223,8 @@ class _FolderScreenState extends State<FolderScreen> {
           for (final e in entry.externalSubs.asMap().entries)
             VideoExternalSub(
               uri: e.value.url,
-              label: 'Subtitle ${e.key + 1} · ${e.value.extension.toUpperCase()}',
+              label: AppLocalizations.of(context).folderSubtitleLabel(
+                  e.key + 1, e.value.extension.toUpperCase()),
               mimeType: e.value.mimeType,
             ),
         ];
@@ -1385,8 +1384,8 @@ class _FolderScreenState extends State<FolderScreen> {
           SnackBar(
             content: Text(
               marked > 0
-                  ? 'Marked $marked as watched from SIMKL'
-                  : 'Nothing new from SIMKL',
+                  ? AppLocalizations.of(context).folderSimklMarked(marked)
+                  : AppLocalizations.of(context).detailsNothingNewSimkl,
             ),
           ),
         );
@@ -1394,7 +1393,11 @@ class _FolderScreenState extends State<FolderScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('SIMKL sync failed: $e')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).folderSimklSyncFailed('$e'),
+            ),
+          ),
         );
       }
     } finally {
@@ -1524,7 +1527,7 @@ class _FolderScreenState extends State<FolderScreen> {
     if (_error != null) {
       return Center(
         child: Text(
-          'Error: $_error',
+          AppLocalizations.of(context).genericError(_error!),
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
       );
@@ -1568,7 +1571,7 @@ class _FolderScreenState extends State<FolderScreen> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
         sliver: SliverToBoxAdapter(
           child: Text(
-            'Seasons',
+            AppLocalizations.of(context).folderSeasons,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -2065,8 +2068,7 @@ class _FolderScreenState extends State<FolderScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'This permanently deletes the file from your device. '
-              'It cannot be undone.',
+              AppLocalizations.of(ctx).homeDeleteFileBody,
               style: theme.textTheme.bodySmall,
             ),
           ],
@@ -2338,11 +2340,15 @@ class _FolderScreenState extends State<FolderScreen> {
     );
   }
 
-  static String _headerSubtitle(TmdMovie? movie, int videoCount, int folderCount) {
+  String _headerSubtitle(TmdMovie? movie, int videoCount, int folderCount) {
     final countParts = <String>[
-      videoCount == 1 ? '1 video' : '$videoCount videos',
+      videoCount == 1
+          ? AppLocalizations.of(context).folderOneVideo
+          : AppLocalizations.of(context).folderVideos(videoCount),
       if (folderCount > 0)
-        folderCount == 1 ? '1 folder' : '$folderCount folders',
+        folderCount == 1
+            ? AppLocalizations.of(context).folderOneFolder
+            : AppLocalizations.of(context).folderFolders(folderCount),
     ];
     final countLabel = countParts.join(' · ');
     if (movie == null) return countLabel;
@@ -2441,7 +2447,9 @@ class _JellyfinFolderTile extends StatelessWidget {
               child: Icon(Icons.check_circle, color: Colors.green, size: 18),
             ),
           IconButton(
-            tooltip: watched ? 'Mark as unwatched' : 'Mark as watched',
+            tooltip: watched
+                ? AppLocalizations.of(context).markAsUnwatched
+                : AppLocalizations.of(context).markAsWatched,
             icon: Icon(
               watched ? Icons.check_circle : Icons.check_circle_outline,
               color:
@@ -2805,8 +2813,8 @@ class _FolderSeasonExpansion extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final label = seasonName != null && seasonName!.isNotEmpty
-        ? 'Season $season · $seasonName'
-        : 'Season $season';
+        ? AppLocalizations.of(context).folderSeasonWithName(season, seasonName!)
+        : AppLocalizations.of(context).folderSeasonTitle(season);
 
     return SliverToBoxAdapter(
       child: Column(

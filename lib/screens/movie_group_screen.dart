@@ -11,6 +11,7 @@ import '../services/series_grouping.dart';
 import '../widgets/group_poster_dialog.dart';
 import 'tmd_details_screen.dart';
 import '../widgets/thetvdb_attribution.dart';
+import '../l10n/app_localizations.dart';
 
 /// Movie-group detail screen - mirrors the [SeriesSeasonsScreen] layout:
 /// backdrop hero app bar, header card (poster + overview + rating + genres),
@@ -493,7 +494,9 @@ class _HeaderState extends State<_Header> {
                     GestureDetector(
                       onTap: () => setState(() => _expanded = !_expanded),
                       child: Text(
-                        _expanded ? 'Less' : 'More',
+                        _expanded
+                            ? AppLocalizations.of(context).commonLess
+                            : AppLocalizations.of(context).commonMore,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.w600,
@@ -703,7 +706,9 @@ class _TrailersRow extends StatelessWidget {
                 },
                 icon: const Icon(Icons.play_circle_outline, size: 18),
                 label: Text(
-                  t.name.isEmpty ? 'Trailer' : t.name,
+                  t.name.isEmpty
+                      ? AppLocalizations.of(context).movieTrailer
+                      : t.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

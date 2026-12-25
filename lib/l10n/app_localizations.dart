@@ -5059,6 +5059,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profiles'**
   String get playerProfiles;
+
+  /// licensesCopyPath
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the path'**
+  String get licensesCopyPath;
+
+  /// licensesPreparing
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the archive…'**
+  String get licensesPreparing;
+
+  /// licensesPathCopied
+  ///
+  /// In en, this message translates to:
+  /// **'Path copied. In the Files app, open \"On My iPad\" → DreamPlayer.'**
+  String get licensesPathCopied;
+
+  /// licensesLibsmb2Source
+  ///
+  /// In en, this message translates to:
+  /// **'libsmb2 source and object code'**
+  String get licensesLibsmb2Source;
+
+  /// licensesLibsmb2Note
+  ///
+  /// In en, this message translates to:
+  /// **'libsmb2 is licensed under the GNU Lesser General Public License v2.1. On iOS it is linked into this app, so LGPL-2.1 section 6(a) requires its object code to accompany the app, so that you can modify libsmb2 and relink it. The archive holds the compiled object files, the complete libsmb2 sources, the license and instructions for relinking.'**
+  String get licensesLibsmb2Note;
+
+  /// licensesIntro
+  ///
+  /// In en, this message translates to:
+  /// **'DreamPlayer is free software released under the GNU General Public License v3.0 (or any later version). It is built from the open-source components below; their full license texts are distributed with the app in the source repository\'s NOTICE file.'**
+  String get licensesIntro;
+
+  /// licensesSourceAvailable
+  ///
+  /// In en, this message translates to:
+  /// **'The complete source code for this application is available under the GNU General Public License v3.0 at:'**
+  String get licensesSourceAvailable;
+
+  /// libraryOnDevice
+  ///
+  /// In en, this message translates to:
+  /// **'On device'**
+  String get libraryOnDevice;
+
+  /// libraryFoldersCount
+  ///
+  /// In en, this message translates to:
+  /// **'{count} folders'**
+  String libraryFoldersCount(int count);
+
+  /// librarySearchGroupItems
+  ///
+  /// In en, this message translates to:
+  /// **'Group · {count} items'**
+  String librarySearchGroupItems(int count);
+
+  /// librarySearchHint
+  ///
+  /// In en, this message translates to:
+  /// **'Search your library'**
+  String get librarySearchHint;
+
+  /// librarySearchNoMatch
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in your library matches “{query}”.'**
+  String librarySearchNoMatch(String query);
+
+  /// librarySearchHelp
+  ///
+  /// In en, this message translates to:
+  /// **'Search by title, folder or file name.\nOnly what is already in your library is searched.'**
+  String get librarySearchHelp;
+
+  /// libraryCantOpen
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t open this file - its source is unavailable.'**
+  String get libraryCantOpen;
+
+  /// markAsWatched
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as watched'**
+  String get markAsWatched;
+
+  /// markAsUnwatched
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unwatched'**
+  String get markAsUnwatched;
+
+  /// folderJellyfinNotSignedIn
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin server is not signed in - open the Jellyfin screen and sign in first.'**
+  String get folderJellyfinNotSignedIn;
+
+  /// folderSubtitleLabel
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle {n} · {ext}'**
+  String folderSubtitleLabel(int n, String ext);
+
+  /// folderSimklMarked
+  ///
+  /// In en, this message translates to:
+  /// **'Marked {count} as watched from SIMKL'**
+  String folderSimklMarked(int count);
+
+  /// folderSeasons
+  ///
+  /// In en, this message translates to:
+  /// **'Seasons'**
+  String get folderSeasons;
+
+  /// folderOneVideo
+  ///
+  /// In en, this message translates to:
+  /// **'1 video'**
+  String get folderOneVideo;
+
+  /// folderVideos
+  ///
+  /// In en, this message translates to:
+  /// **'{count} videos'**
+  String folderVideos(int count);
+
+  /// folderOneFolder
+  ///
+  /// In en, this message translates to:
+  /// **'1 folder'**
+  String get folderOneFolder;
+
+  /// folderFolders
+  ///
+  /// In en, this message translates to:
+  /// **'{count} folders'**
+  String folderFolders(int count);
+
+  /// folderSeasonTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Season {season}'**
+  String folderSeasonTitle(int season);
+
+  /// folderSeasonWithName
+  ///
+  /// In en, this message translates to:
+  /// **'Season {season} · {name}'**
+  String folderSeasonWithName(int season, String name);
+
+  /// ftpPortInvalid
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid port (1–65535)'**
+  String get ftpPortInvalid;
+
+  /// ftpNameHint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Home NAS'**
+  String get ftpNameHint;
+
+  /// ftpHostHint
+  ///
+  /// In en, this message translates to:
+  /// **'192.168.1.16 or nas.local'**
+  String get ftpHostHint;
+
+  /// commonMore
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get commonMore;
+
+  /// commonLess
+  ///
+  /// In en, this message translates to:
+  /// **'Less'**
+  String get commonLess;
+
+  /// movieTrailer
+  ///
+  /// In en, this message translates to:
+  /// **'Trailer'**
+  String get movieTrailer;
 }
 
 class _AppLocalizationsDelegate

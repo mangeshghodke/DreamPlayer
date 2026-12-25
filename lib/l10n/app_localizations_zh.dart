@@ -2645,4 +2645,122 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playerProfiles => '配置';
+
+  @override
+  String get licensesCopyPath => '复制路径';
+
+  @override
+  String get licensesPreparing => '正在准备压缩包…';
+
+  @override
+  String get licensesPathCopied => '路径已复制。在「文件」App 中打开「我的 iPad」→ DreamPlayer。';
+
+  @override
+  String get licensesLibsmb2Source => 'libsmb2 源代码和目标代码';
+
+  @override
+  String get licensesLibsmb2Note =>
+      'libsmb2 采用 GNU Lesser General Public License v2.1 许可。在 iOS 上它链接到此应用，因此 LGPL-2.1 第 6(a) 条要求随应用提供其目标代码，以便您修改 libsmb2 并重新链接。压缩包包含编译好的目标文件、完整的 libsmb2 源代码、许可证以及重新链接说明。';
+
+  @override
+  String get licensesIntro =>
+      'DreamPlayer 是自由软件，按 GNU General Public License v3.0（或任何更新版本）发布。它由下列开源组件构建；完整许可证文本随应用一起分发，位于源代码仓库的 NOTICE 文件中。';
+
+  @override
+  String get licensesSourceAvailable =>
+      '本应用的完整源代码按 GNU General Public License v3.0 发布于：';
+
+  @override
+  String get libraryOnDevice => '设备上';
+
+  @override
+  String libraryFoldersCount(int count) {
+    return '$count 个文件夹';
+  }
+
+  @override
+  String librarySearchGroupItems(int count) {
+    return '分组 · $count 个项目';
+  }
+
+  @override
+  String get librarySearchHint => '搜索媒体库';
+
+  @override
+  String librarySearchNoMatch(String query) {
+    return '媒体库中没有与「$query」匹配的内容。';
+  }
+
+  @override
+  String get librarySearchHelp => '按标题、文件夹或文件名搜索。\n仅搜索媒体库中已有的内容。';
+
+  @override
+  String get libraryCantOpen => '无法打开此文件 - 其来源不可用。';
+
+  @override
+  String get markAsWatched => '标记为已观看';
+
+  @override
+  String get markAsUnwatched => '标记为未观看';
+
+  @override
+  String get folderJellyfinNotSignedIn =>
+      'Jellyfin 服务器未登录 - 请先打开 Jellyfin 页面并登录。';
+
+  @override
+  String folderSubtitleLabel(int n, String ext) {
+    return '字幕 $n · $ext';
+  }
+
+  @override
+  String folderSimklMarked(int count) {
+    return '已从 SIMKL 标记 $count 项为已观看';
+  }
+
+  @override
+  String get folderSeasons => '季度';
+
+  @override
+  String get folderOneVideo => '1 个视频';
+
+  @override
+  String folderVideos(int count) {
+    return '$count 个视频';
+  }
+
+  @override
+  String get folderOneFolder => '1 个文件夹';
+
+  @override
+  String folderFolders(int count) {
+    return '$count 个文件夹';
+  }
+
+  @override
+  String folderSeasonTitle(int season) {
+    return '第 $season 季';
+  }
+
+  @override
+  String folderSeasonWithName(int season, String name) {
+    return '第 $season 季 · $name';
+  }
+
+  @override
+  String get ftpPortInvalid => '请输入有效端口（1–65535）';
+
+  @override
+  String get ftpNameHint => '例如 家中 NAS';
+
+  @override
+  String get ftpHostHint => '192.168.1.16 或 nas.local';
+
+  @override
+  String get commonMore => '更多';
+
+  @override
+  String get commonLess => '收起';
+
+  @override
+  String get movieTrailer => '预告片';
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/libsmb2_object_code.dart';
+import '../l10n/app_localizations.dart';
 
 class _LicenseEntry {
   const _LicenseEntry(this.name, this.license, this.url);
@@ -74,11 +75,7 @@ class LicensesScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Text(
-                'DreamPlayer is free software released under the GNU General '
-                'Public License v3.0 (or any later version). It is built from '
-                'the open-source components below; their full license texts '
-                'are distributed with the app in the source repository\'s '
-                'NOTICE file.',
+                AppLocalizations.of(context).licensesIntro,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -103,8 +100,7 @@ class LicensesScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
-                'The complete source code for this application is available '
-                'under the GNU General Public License v3.0 at:',
+                AppLocalizations.of(context).licensesSourceAvailable,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -172,19 +168,14 @@ class _LibSmb2ObjectCodeSectionState
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Text(
-            'libsmb2 source and object code',
+            AppLocalizations.of(context).licensesLibsmb2Source,
             style: theme.textTheme.titleMedium,
           ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Text(
-            'libsmb2 is licensed under the GNU Lesser General Public License '
-            'v2.1. On iOS it is linked into this app, so LGPL-2.1 section '
-            '6(a) requires its object code to accompany the app, so that you '
-            'can modify libsmb2 and relink it. The archive holds the compiled '
-            'object files, the complete libsmb2 sources, the license and '
-            'instructions for relinking.',
+            AppLocalizations.of(context).licensesLibsmb2Note,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -194,8 +185,9 @@ class _LibSmb2ObjectCodeSectionState
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('libsmb2-objects.zip'),
-            subtitle: Text(state?.reason ??
-                'Preparing the archive…'),
+            subtitle: Text(
+              state?.reason ?? AppLocalizations.of(context).licensesPreparing,
+            ),
           )
         else
           ListTile(
@@ -204,15 +196,15 @@ class _LibSmb2ObjectCodeSectionState
             subtitle: Text(path),
             trailing: IconButton(
               icon: const Icon(Icons.copy),
-              tooltip: 'Copy the path',
+              tooltip: AppLocalizations.of(context).licensesCopyPath,
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: path));
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     content: Text(
-                        'Path copied. In the Files app, open "On My iPad" → '
-                        'DreamPlayer.'),
+                      AppLocalizations.of(context).licensesPathCopied,
+                    ),
                   ),
                 );
               },

@@ -12,6 +12,7 @@ import '../utils/search_match.dart';
 import '../utils/media_extensions.dart';
 import '../widgets/library_list_row.dart';
 import '../widgets/tv_overscan.dart';
+import '../l10n/app_localizations.dart';
 import 'movie_group_screen.dart';
 import 'player_screen.dart';
 import 'series_seasons_screen.dart';
@@ -103,7 +104,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
   String get _query => _controller.text.trim();
 
   String _sourceLabel(LibraryFolderSource source) => switch (source) {
-    LibraryFolderSource.files => 'On device',
+    LibraryFolderSource.files => AppLocalizations.of(context).libraryOnDevice,
     LibraryFolderSource.jellyfin => 'Jellyfin',
     LibraryFolderSource.smb => 'SMB',
     LibraryFolderSource.webdav => 'WebDAV',
@@ -147,7 +148,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
           rank: rank,
           title: title,
           subtitle: count > 1
-              ? '${_sourceLabel(group.primary.source)} · $count folders'
+              ? '${_sourceLabel(group.primary.source)} · ${AppLocalizations.of(context).libraryFoldersCount(count)}'
               : _sourceLabel(group.primary.source),
           meta: meta,
           group: group,
@@ -171,7 +172,8 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
         _Hit(
           rank: rank,
           title: manual.name,
-          subtitle: 'Group · ${members.length} items',
+          subtitle: AppLocalizations.of(context)
+              .librarySearchGroupItems(members.length),
           meta: manual.posterMeta ?? service.metaFor(members.first.metadataKey),
           manual: manual,
           members: members,
@@ -254,9 +256,9 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
       if (!mounted) return;
       if (video == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Can't open this file - its source is unavailable."),
-            duration: Duration(seconds: 3),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).libraryCantOpen),
+            duration: const Duration(seconds: 3),
           ),
         );
         return;
@@ -303,8 +305,8 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
           autofocus: true,
           textInputAction: TextInputAction.search,
           style: theme.textTheme.titleMedium,
-          decoration: const InputDecoration(
-            hintText: 'Search your library',
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context).librarySearchHint,
             border: InputBorder.none,
           ),
         ),
@@ -312,7 +314,7 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
           if (_query.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.close),
-              tooltip: 'Clear',
+              tooltip: AppLocalizations.of(context).commonClear,
               onPressed: () => _controller.clear(),
             ),
         ],
@@ -355,9 +357,8 @@ class _LibrarySearchScreenState extends State<LibrarySearchScreen> {
             const SizedBox(height: 12),
             Text(
               searching
-                  ? 'Nothing in your library matches “$_query”.'
-                  : 'Search by title, folder or file name.\n'
-                        'Only what is already in your library is searched.',
+                  ? AppLocalizations.of(context).librarySearchNoMatch(_query)
+                  : AppLocalizations.of(context).librarySearchHelp,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

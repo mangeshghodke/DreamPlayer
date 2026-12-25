@@ -2731,4 +2731,125 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playerProfiles => 'Perfiles';
+
+  @override
+  String get licensesCopyPath => 'Copiar la ruta';
+
+  @override
+  String get licensesPreparing => 'Preparando el archivo…';
+
+  @override
+  String get licensesPathCopied =>
+      'Ruta copiada. En la app Archivos, abre «En mi iPad» → DreamPlayer.';
+
+  @override
+  String get licensesLibsmb2Source => 'Código fuente y objeto de libsmb2';
+
+  @override
+  String get licensesLibsmb2Note =>
+      'libsmb2 está bajo la licencia GNU Lesser General Public License v2.1. En iOS se enlaza en esta aplicación, por lo que la sección 6(a) de la LGPL-2.1 exige que su código objeto acompañe a la aplicación, para que puedas modificar libsmb2 y volver a enlazarlo. El archivo contiene los archivos objeto compilados, las fuentes completas de libsmb2, la licencia y las instrucciones de reenlazado.';
+
+  @override
+  String get licensesIntro =>
+      'DreamPlayer es software libre publicado bajo la GNU General Public License v3.0 (o cualquier versión posterior). Está construido con los componentes de código abierto siguientes; sus textos completos de licencia se distribuyen con la aplicación en el archivo NOTICE del repositorio de código.';
+
+  @override
+  String get licensesSourceAvailable =>
+      'El código fuente completo de esta aplicación está disponible bajo la GNU General Public License v3.0 en:';
+
+  @override
+  String get libraryOnDevice => 'En el dispositivo';
+
+  @override
+  String libraryFoldersCount(int count) {
+    return '$count carpetas';
+  }
+
+  @override
+  String librarySearchGroupItems(int count) {
+    return 'Grupo · $count elementos';
+  }
+
+  @override
+  String get librarySearchHint => 'Buscar en la biblioteca';
+
+  @override
+  String librarySearchNoMatch(String query) {
+    return 'Nada en tu biblioteca coincide con «$query».';
+  }
+
+  @override
+  String get librarySearchHelp =>
+      'Busca por título, carpeta o nombre de archivo.\nSolo se busca lo que ya está en tu biblioteca.';
+
+  @override
+  String get libraryCantOpen =>
+      'No se puede abrir este archivo: su origen no está disponible.';
+
+  @override
+  String get markAsWatched => 'Marcar como visto';
+
+  @override
+  String get markAsUnwatched => 'Marcar como no visto';
+
+  @override
+  String get folderJellyfinNotSignedIn =>
+      'El servidor Jellyfin no tiene sesión iniciada: abre la pantalla de Jellyfin e inicia sesión primero.';
+
+  @override
+  String folderSubtitleLabel(int n, String ext) {
+    return 'Subtítulo $n · $ext';
+  }
+
+  @override
+  String folderSimklMarked(int count) {
+    return '$count marcados como vistos desde SIMKL';
+  }
+
+  @override
+  String get folderSeasons => 'Temporadas';
+
+  @override
+  String get folderOneVideo => '1 vídeo';
+
+  @override
+  String folderVideos(int count) {
+    return '$count vídeos';
+  }
+
+  @override
+  String get folderOneFolder => '1 carpeta';
+
+  @override
+  String folderFolders(int count) {
+    return '$count carpetas';
+  }
+
+  @override
+  String folderSeasonTitle(int season) {
+    return 'Temporada $season';
+  }
+
+  @override
+  String folderSeasonWithName(int season, String name) {
+    return 'Temporada $season · $name';
+  }
+
+  @override
+  String get ftpPortInvalid => 'Introduce un puerto válido (1–65535)';
+
+  @override
+  String get ftpNameHint => 'p. ej. NAS de casa';
+
+  @override
+  String get ftpHostHint => '192.168.1.16 o nas.local';
+
+  @override
+  String get commonMore => 'Más';
+
+  @override
+  String get commonLess => 'Menos';
+
+  @override
+  String get movieTrailer => 'Tráiler';
 }
