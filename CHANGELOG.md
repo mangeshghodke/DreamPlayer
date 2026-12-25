@@ -5,6 +5,11 @@ pulled into the GitHub Release body automatically by `.github/workflows/release.
 
 This file is **Android-only** - it feeds the GitHub Releases (APKs).
 
+## 0.6.2
+
+### Added
+
+- **Previous / Next Episode buttons in the player** (issue #77): the center transport row gains two circled episode-skip buttons outside the chapter buttons, shown when the playing folder lists more than one video and hidden for standalone movies. Ordering matches auto-play next (season/episode aware). The buttons dim on the first and last episode instead of looping; the existing chapter buttons, play/pause and the audio transport row are unchanged. The row scales down on narrow screens so chapters plus episode buttons cannot overflow.
 
 ## 0.6.1
 
