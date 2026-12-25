@@ -57,6 +57,7 @@ import '../utils/tv_helper.dart';
 import '../utils/mpv_interpolation.dart';
 import '../utils/os_version.dart';
 import '../widgets/tv_overscan.dart';
+import '../widgets/tv_text_field.dart';
 import '../services/accent_store.dart';
 import '../services/layout_store.dart';
 import '../services/hide_spoilers_store.dart';
@@ -849,9 +850,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  String _languageLabel(Locale? locale) {
-    if (locale == null) return 'System default';
-    final names = {'en': 'English', 'es': 'Spanish', 'zh': 'Chinese (Simplified)', 'ru': 'Russian', 'fr': 'French'};
+  String _languageLabel(BuildContext context, Locale? locale) {
+    if (locale == null) return AppLocalizations.of(context).settingsSystemDefault;
+    // Native language names, so a French UI reads "Français", not "French"
+    // (issue #78).
+    final names = {
+      'en': 'English',
+      'es': 'Español',
+      'zh': '中文 (简体)',
+      'ru': 'Русский',
+      'fr': 'Français',
+    };
     return names[locale.languageCode] ?? locale.languageCode;
   }
 
@@ -878,7 +887,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   for (final loc in AppLocalizations.supportedLocales)
                     ListTile(
-                      title: Text(_languageLabel(loc)),
+                      title: Text(_languageLabel(ctx, loc)),
                       trailing: selected == loc
                           ? Icon(Icons.check, color: Theme.of(ctx).colorScheme.primary)
                           : null,
@@ -1007,19 +1016,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Optional TheTVDB v4 API key. Add a subscriber PIN only when your key requires one.',
+                Text(
+                  AppLocalizations.of(dialogContext).settingsTvdbDialogDesc,
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                TvTextField(
                   controller: keyController,
-                  decoration: const InputDecoration(labelText: 'API key'),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(dialogContext).apiKeyLabel,
+                  ),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                TvTextField(
                   controller: pinController,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Subscriber PIN (optional)'),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(dialogContext).settingsTvdbPinLabel,
+                  ),
                 ),
                 if (testing) const Padding(
                   padding: EdgeInsets.only(top: 12),
@@ -1057,7 +1070,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             testError = null;
                           });
                           ScaffoldMessenger.of(ctx).showSnackBar(
-                            const SnackBar(content: Text('TheTVDB connection succeeded.')),
+                            SnackBar(
+                              content: Text(
+                                AppLocalizations.of(dialogContext)
+                                    .settingsTvdbConnected,
+                              ),
+                            ),
                           );
                         }
                       } catch (error) {
@@ -1071,7 +1089,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         client.dispose();
                       }
                     },
-              child: const Text('Test connection'),
+              child: Text(
+                AppLocalizations.of(dialogContext).settingsTvdbTestConnection,
+              ),
             ),
             TextButton(
               onPressed: testing
@@ -1087,8 +1107,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       } catch (_) {
                         if (ctx.mounted) {
                           setDialog(() {
-                            testError =
-                                'Could not save TheTVDB credentials securely.';
+                            testError = AppLocalizations.of(ctx)
+                                .settingsTvdbSaveError;
                           });
                         }
                       }
@@ -1184,7 +1204,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final key = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('${adapter.label} API key'),
+        title: Text(
+          '${adapter.label} ${AppLocalizations.of(dialogContext).apiKeyLabel}',
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1193,21 +1215,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
-            TextField(
+            TvTextField(
               controller: controller,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'API key'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(dialogContext).apiKeyLabel,
+              ),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(dialogContext).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(dialogContext).commonSave),
           ),
         ],
       ),
@@ -1336,13 +1360,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {}
   }
 
-  String _cacheSizeLabel() {
+  String _cacheSizeLabel(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final parts = <String>[];
-    if (_imageCacheBytes > 0) parts.add('${CacheCleaner.formatBytes(_imageCacheBytes)} images');
-    if (_diskBytes > 0) parts.add('${CacheCleaner.formatBytes(_diskBytes)} temp');
+    if (_imageCacheBytes > 0) {
+      parts.add(l10n.settingsCacheSizeImages(CacheCleaner.formatBytes(_imageCacheBytes)));
+    }
+    if (_diskBytes > 0) {
+      parts.add(l10n.settingsCacheSizeTemp(CacheCleaner.formatBytes(_diskBytes)));
+    }
     final memBytes = CacheCleaner.memoryBytes();
-    if (memBytes > 0) parts.add('${CacheCleaner.formatBytes(memBytes)} memory');
-    return parts.isEmpty ? 'Empty' : parts.join(' · ');
+    if (memBytes > 0) {
+      parts.add(l10n.settingsCacheSizeMemory(CacheCleaner.formatBytes(memBytes)));
+    }
+    return parts.isEmpty ? l10n.settingsCacheSizeEmpty : parts.join(' · ');
   }
 
   Future<void> _refreshDiskSize() async {
@@ -1363,9 +1394,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).settingsClearCacheConfirm),
         content: Text(
-          'Removes ${CacheCleaner.formatBytes(totalBytes)} of cached images '
-          'and temporary files. Posters and details may need to be reloaded '
-          'from the network the next time you open them.',
+          AppLocalizations.of(context)
+              .settingsClearCacheBody(CacheCleaner.formatBytes(totalBytes)),
         ),
         actions: [
           TextButton(
@@ -1404,11 +1434,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Enter the full path for downloaded files.',
+              AppLocalizations.of(ctx).settingsDownloadFolderPathHelp,
               style: Theme.of(ctx).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
-            TextField(
+            TvTextField(
               controller: controller,
               decoration: const InputDecoration(
                 border: OutlineInputBorder(),
@@ -1420,7 +1450,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: () {
                 controller.text = '';
               },
-              child: const Text('Reset to default'),
+              child: Text(
+                AppLocalizations.of(ctx).settingsResetToDefault,
+              ),
             ),
           ],
         ),
@@ -1983,14 +2015,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   builder: (context, _) => TvTile(
                     leading: const Icon(Icons.language),
                     title: Text(AppLocalizations.of(context).settingsLanguage),
-                    subtitle: Text(_languageLabel(LanguageService.instance.locale)),
+                    subtitle: Text(_languageLabel(context, LanguageService.instance.locale)),
                     onTap: () => _pickAppLanguage(context),
                   ),
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.unfold_more),
-                  title: const Text('Auto-expand folders'),
-                  subtitle: const Text('Each subfolder gets its own card'),
+                  title: Text(AppLocalizations.of(context).settingsAutoExpandFolders),
+                  subtitle: Text(
+                    AppLocalizations.of(context).settingsAutoExpandFoldersDesc,
+                  ),
                   value: _autoExpandFolders,
                   onChanged: (v) async {
                     final prefs = await SharedPreferences.getInstance();
@@ -2001,9 +2035,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (Platform.isAndroid)
                   SwitchListTile(
                     secondary: const Icon(Icons.video_library_outlined),
-                    title: const Text('Other videos section'),
-                    subtitle: const Text(
-                        'Videos outside your library'),
+                    title: Text(
+                      AppLocalizations.of(context).settingsOtherVideosSection,
+                    ),
+                    subtitle: Text(
+                      AppLocalizations.of(context)
+                          .settingsOtherVideosSectionDesc,
+                    ),
                     value: _otherVideos,
                     onChanged: (v) async {
                       final prefs = await SharedPreferences.getInstance();
@@ -2015,8 +2053,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (_autoExpandFolders)
                   ListTile(
                     leading: const Icon(Icons.height),
-                    title: const Text('Scan depth'),
-                    subtitle: Text('$_scanDepth levels deep'),
+                    title: Text(AppLocalizations.of(context).settingsScanDepth),
+                    subtitle: Text(
+                      AppLocalizations.of(context)
+                          .settingsScanDepthLevels(_scanDepth),
+                    ),
                     trailing: DropdownButton<int>(
                       value: _scanDepth,
                       items: const [
@@ -2036,8 +2077,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 SwitchListTile(
                   secondary: const Icon(Icons.offline_pin),
-                  title: const Text('Offline image cache'),
-                  subtitle: const Text('Save posters for offline use'),
+                  title: Text(
+                    AppLocalizations.of(context).settingsOfflineImageCache,
+                  ),
+                  subtitle: Text(
+                    AppLocalizations.of(context).settingsOfflineImageCacheDesc,
+                  ),
                   value: ImageCacheService.instance.enabled,
                   onChanged: (v) async {
                     await ImageCacheService.instance.setEnabled(v);
@@ -2051,7 +2096,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: Text(
                     _cleared
                         ? AppLocalizations.of(context).settingsCacheClearedDesc
-                        : _cacheSizeLabel(),
+                        : _cacheSizeLabel(context),
                   ),
                   onTap: _clearCache,
                 ),
@@ -2063,7 +2108,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     builder: (ctx, snap) {
                       final dir = snap.data ?? '';
                       final display = dir.replaceAll('/storage/emulated/0/', '/');
-                      return Text(display.isEmpty ? 'Default' : display);
+                      return Text(
+                        display.isEmpty
+                            ? AppLocalizations.of(ctx).commonDefault
+                            : display,
+                      );
                     },
                   ),
                   onTap: _pickDownloadDir,
@@ -3902,6 +3951,13 @@ class _FontPickerSheet extends StatefulWidget {
 
 class _FontPickerSheetState extends State<_FontPickerSheet> {
   String _query = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   /// The family rendered in its own typeface, falling back to the app font if
   /// the family is unknown or fails to load. Never throws: an unknown family
@@ -3936,7 +3992,8 @@ class _FontPickerSheetState extends State<_FontPickerSheet> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TextField(
+            child: TvTextField(
+              controller: _searchController,
               autofocus: true,
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search),

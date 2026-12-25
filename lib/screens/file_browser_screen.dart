@@ -17,6 +17,7 @@ import '../utils/storage_path.dart';
 import '../widgets/tv_overscan.dart';
 import '../widgets/episode_row.dart';
 import '../widgets/tv_tile.dart';
+import '../widgets/tv_text_field.dart';
 import '../widgets/move_dest_banner.dart';
 import '../utils/file_name_rules.dart';
 import '../services/path_rekey.dart';
@@ -556,7 +557,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
         return StatefulBuilder(
           builder: (ctx, setDialog) => AlertDialog(
             title: Text(l10n.fileBrowserRenameTitle),
-            content: TextField(
+            content: TvTextField(
               controller: controller,
               autofocus: true,
               decoration: InputDecoration(
@@ -683,7 +684,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l10n.fileBrowserNewFolderTitle),
-        content: TextField(
+        content: TvTextField(
           controller: controller,
           autofocus: true,
           decoration: InputDecoration(hintText: l10n.fileBrowserNewFolderHint),

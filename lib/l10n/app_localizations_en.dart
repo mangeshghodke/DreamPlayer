@@ -1877,4 +1877,103 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fileBrowserManageUnsupported =>
       'This action works on local files only';
+
+  @override
+  String get settingsAutoExpandFolders => 'Auto-expand folders';
+
+  @override
+  String get settingsAutoExpandFoldersDesc =>
+      'Each subfolder gets its own card';
+
+  @override
+  String get settingsOtherVideosSection => 'Other videos section';
+
+  @override
+  String get settingsOtherVideosSectionDesc => 'Videos outside your library';
+
+  @override
+  String get settingsScanDepth => 'Scan depth';
+
+  @override
+  String settingsScanDepthLevels(int count) {
+    return '$count levels deep';
+  }
+
+  @override
+  String get settingsOfflineImageCache => 'Offline image cache';
+
+  @override
+  String get settingsOfflineImageCacheDesc => 'Save posters for offline use';
+
+  @override
+  String settingsCacheSizeImages(String size) {
+    return '$size images';
+  }
+
+  @override
+  String settingsCacheSizeTemp(String size) {
+    return '$size temp';
+  }
+
+  @override
+  String settingsCacheSizeMemory(String size) {
+    return '$size memory';
+  }
+
+  @override
+  String get settingsCacheSizeEmpty => 'Empty';
+
+  @override
+  String settingsClearCacheBody(String size) {
+    return 'Removes $size of cached images and temporary files. Posters and details may need to be reloaded from the network the next time you open them.';
+  }
+
+  @override
+  String get commonDefault => 'Default';
+
+  @override
+  String get tmdbKeyHelp => 'Get a free key at themoviedb.org/settings/api';
+
+  @override
+  String get tmdbKeyHint => '32-character hex string';
+
+  @override
+  String get tmdbKeyInvalid => 'Key must be 32 characters';
+
+  @override
+  String get apiKeyLabel => 'API key';
+
+  @override
+  String get introDbKeyTitle => 'TheIntroDB API key (optional)';
+
+  @override
+  String get introDbKeyDesc =>
+      'Skip intro/recap/credits timestamps work keyless from theintrodb.org; a key only raises the rate limit.';
+
+  @override
+  String get introDbKeyHint => 'leave empty for keyless access';
+
+  @override
+  String get settingsTvdbDialogDesc =>
+      'Optional TheTVDB v4 API key. Add a subscriber PIN only when your key requires one.';
+
+  @override
+  String get settingsTvdbPinLabel => 'Subscriber PIN (optional)';
+
+  @override
+  String get settingsTvdbTestConnection => 'Test connection';
+
+  @override
+  String get settingsTvdbConnected => 'TheTVDB connection succeeded.';
+
+  @override
+  String get settingsTvdbSaveError =>
+      'Could not save TheTVDB credentials securely.';
+
+  @override
+  String get settingsDownloadFolderPathHelp =>
+      'Enter the full path for downloaded files.';
+
+  @override
+  String get settingsResetToDefault => 'Reset to default';
 }

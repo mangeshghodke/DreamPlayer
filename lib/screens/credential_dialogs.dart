@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../services/introdb_client.dart';
 import '../services/opensubtitles_client.dart';
 import '../services/tmdb_client.dart';
+import '../widgets/tv_text_field.dart';
 
 /// Credential dialogs used by [SettingsScreen].
 ///
@@ -31,14 +32,20 @@ Future<bool?> showOpensubtitlesSignInDialog(BuildContext context) async {
       title: Text(AppLocalizations.of(context).settingsOpenSubtitlesSignIn),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
+          // TvTextField (issue #78): a bare TextField auto-opens the Leanback
+          // IME on TV and traps the D-pad, so the fields cannot be used.
+          TvTextField(
             controller: uCtrl,
-            decoration: const InputDecoration(labelText: 'Username'),
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(ctx).settingsUsername,
+            ),
           ),
-          TextField(
+          TvTextField(
             controller: pCtrl,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Password'),
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(ctx).settingsPassword,
+            ),
           ),
           if (err != null)
             Padding(
@@ -98,16 +105,19 @@ Future<bool?> showTmdbApiKeyDialog(BuildContext context, String currentKey) asyn
       title: Text(AppLocalizations.of(context).settingsTmdbKey),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text(
-            'Get a free key at themoviedb.org/settings/api',
-            style: TextStyle(color: Colors.white54, fontSize: 12),
+          Text(
+            AppLocalizations.of(ctx).tmdbKeyHelp,
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
           ),
           const SizedBox(height: 12),
-          TextField(
+          // TvTextField (issue #78): on TV the Leanback IME opens on focus
+          // for a bare TextField and the remote cannot enter or confirm the
+          // key - this was "impossible to enter the TMDB API key".
+          TvTextField(
             controller: ctrl,
             decoration: InputDecoration(
-              labelText: AppLocalizations.of(context).settingsApiKeyHint,
-              hintText: '32-character hex string',
+              labelText: AppLocalizations.of(ctx).settingsApiKeyHint,
+              hintText: AppLocalizations.of(ctx).tmdbKeyHint,
             ),
           ),
           if (err != null)
@@ -135,7 +145,7 @@ Future<bool?> showTmdbApiKeyDialog(BuildContext context, String currentKey) asyn
           onPressed: () async {
             final entered = ctrl.text.trim();
             if (entered.isNotEmpty && entered.length != 32) {
-              setDlg(() => err = 'Key must be 32 characters');
+              setDlg(() => err = AppLocalizations.of(ctx).tmdbKeyInvalid);
               return;
             }
             final prefs = await SharedPreferences.getInstance();
@@ -172,20 +182,19 @@ Future<bool?> showIntroDbApiKeyDialog(BuildContext context, String currentKey) a
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => StatefulBuilder(builder: (ctx, setDlg) => AlertDialog(
-      title: const Text('TheIntroDB API key (optional)'),
+      title: Text(AppLocalizations.of(ctx).introDbKeyTitle),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text(
-            'Skip intro/recap/credits timestamps work keyless from '
-            'theintrodb.org; a key only raises the rate limit.',
-            style: TextStyle(color: Colors.white54, fontSize: 12),
+          Text(
+            AppLocalizations.of(ctx).introDbKeyDesc,
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
           ),
           const SizedBox(height: 12),
-          TextField(
+          TvTextField(
             controller: ctrl,
-            decoration: const InputDecoration(
-              labelText: 'API key',
-              hintText: 'leave empty for keyless access',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(ctx).apiKeyLabel,
+              hintText: AppLocalizations.of(ctx).introDbKeyHint,
             ),
           ),
         ]),

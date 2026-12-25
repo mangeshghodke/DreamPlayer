@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/crash_log_share.dart';
 import '../services/crash_report_upload.dart';
+import 'tv_text_field.dart';
 
 enum _ReportState { editing, sending, sent, failed }
 
@@ -192,7 +193,7 @@ class _CrashReportDialogState extends State<_CrashReportDialog> {
                     },
                   ),
                   const SizedBox(height: 8),
-                  TextField(
+                  TvTextField(
                     controller: _messageController,
                     enabled: _state != _ReportState.sending,
                     maxLines: 4,

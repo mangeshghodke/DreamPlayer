@@ -190,6 +190,10 @@ class _RootShellState extends State<RootShell> {
   /// When the root back press happened, for the double-back-to-exit pattern.
   DateTime? _lastBackPress;
 
+  /// The Library tab's state, so the root back handler can leave multi-select
+  /// mode (one step back) before treating the press as an exit attempt.
+  final GlobalKey<HomeScreenState> _homeKey = GlobalKey<HomeScreenState>();
+
   /// Bumped whenever the Library tab is (re)selected so the Home screen can
   /// reload its "Continue watching" list even though IndexedStack keeps it
   /// alive (playing from the file browser/WebDAV never pushes through Home).
@@ -206,6 +210,21 @@ class _RootShellState extends State<RootShell> {
   /// route is pushed above (player, browsers, dialogs) pop those normally and
   /// never reach this handler.
   void _handleRootBack() {
+    // Issue #78: a Drawer (or any other local-history overlay) on the root
+    // route owns the back press. Flutter checks PopScope entries BEFORE local
+    // history, so with canPop:false the framework would never hand the pop to
+    // the drawer itself and back ran the double-back exit with the menu open.
+    if (ModalRoute.of(context)?.willHandlePopInternally ?? false) {
+      Navigator.of(context).pop();
+      return;
+    }
+    // Back leaves the Library's multi-select mode first - it is one step,
+    // not an exit press.
+    final home = _homeKey.currentState;
+    if (home != null && home.inSelectionMode) {
+      home.exitSelection();
+      return;
+    }
     final now = DateTime.now();
     if (_lastBackPress == null ||
         now.difference(_lastBackPress!) > const Duration(seconds: 2)) {
@@ -245,7 +264,7 @@ class _RootShellState extends State<RootShell> {
           child: IndexedStack(
             index: _selectedIndex,
             children: [
-              HomeScreen(refreshTick: _homeRefreshTick),
+              HomeScreen(key: _homeKey, refreshTick: _homeRefreshTick),
               SettingsScreen(
                 onFocusBottomNav: _focusBottomTab,
               ),

@@ -3613,6 +3613,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This action works on local files only'**
   String get fileBrowserManageUnsupported;
+
+  /// No description provided for @settingsAutoExpandFolders.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-expand folders'**
+  String get settingsAutoExpandFolders;
+
+  /// No description provided for @settingsAutoExpandFoldersDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Each subfolder gets its own card'**
+  String get settingsAutoExpandFoldersDesc;
+
+  /// No description provided for @settingsOtherVideosSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Other videos section'**
+  String get settingsOtherVideosSection;
+
+  /// No description provided for @settingsOtherVideosSectionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos outside your library'**
+  String get settingsOtherVideosSectionDesc;
+
+  /// No description provided for @settingsScanDepth.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan depth'**
+  String get settingsScanDepth;
+
+  /// Scan depth subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'{count} levels deep'**
+  String settingsScanDepthLevels(int count);
+
+  /// No description provided for @settingsOfflineImageCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline image cache'**
+  String get settingsOfflineImageCache;
+
+  /// No description provided for @settingsOfflineImageCacheDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Save posters for offline use'**
+  String get settingsOfflineImageCacheDesc;
+
+  /// Cache size part: image count
+  ///
+  /// In en, this message translates to:
+  /// **'{size} images'**
+  String settingsCacheSizeImages(String size);
+
+  /// Cache size part: temporary files
+  ///
+  /// In en, this message translates to:
+  /// **'{size} temp'**
+  String settingsCacheSizeTemp(String size);
+
+  /// Cache size part: memory
+  ///
+  /// In en, this message translates to:
+  /// **'{size} memory'**
+  String settingsCacheSizeMemory(String size);
+
+  /// No description provided for @settingsCacheSizeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get settingsCacheSizeEmpty;
+
+  /// Clear cache confirmation body
+  ///
+  /// In en, this message translates to:
+  /// **'Removes {size} of cached images and temporary files. Posters and details may need to be reloaded from the network the next time you open them.'**
+  String settingsClearCacheBody(String size);
+
+  /// No description provided for @commonDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get commonDefault;
+
+  /// No description provided for @tmdbKeyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a free key at themoviedb.org/settings/api'**
+  String get tmdbKeyHelp;
+
+  /// No description provided for @tmdbKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'32-character hex string'**
+  String get tmdbKeyHint;
+
+  /// No description provided for @tmdbKeyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Key must be 32 characters'**
+  String get tmdbKeyInvalid;
+
+  /// No description provided for @apiKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get apiKeyLabel;
+
+  /// No description provided for @introDbKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'TheIntroDB API key (optional)'**
+  String get introDbKeyTitle;
+
+  /// No description provided for @introDbKeyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip intro/recap/credits timestamps work keyless from theintrodb.org; a key only raises the rate limit.'**
+  String get introDbKeyDesc;
+
+  /// No description provided for @introDbKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'leave empty for keyless access'**
+  String get introDbKeyHint;
+
+  /// No description provided for @settingsTvdbDialogDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional TheTVDB v4 API key. Add a subscriber PIN only when your key requires one.'**
+  String get settingsTvdbDialogDesc;
+
+  /// No description provided for @settingsTvdbPinLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriber PIN (optional)'**
+  String get settingsTvdbPinLabel;
+
+  /// No description provided for @settingsTvdbTestConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get settingsTvdbTestConnection;
+
+  /// No description provided for @settingsTvdbConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'TheTVDB connection succeeded.'**
+  String get settingsTvdbConnected;
+
+  /// No description provided for @settingsTvdbSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save TheTVDB credentials securely.'**
+  String get settingsTvdbSaveError;
+
+  /// No description provided for @settingsDownloadFolderPathHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the full path for downloaded files.'**
+  String get settingsDownloadFolderPathHelp;
+
+  /// No description provided for @settingsResetToDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to default'**
+  String get settingsResetToDefault;
 }
 
 class _AppLocalizationsDelegate

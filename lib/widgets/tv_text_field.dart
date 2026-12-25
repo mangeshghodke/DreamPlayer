@@ -24,6 +24,7 @@ class TvTextField extends StatefulWidget {
     this.autocorrect = true,
     this.enableSuggestions = true,
     this.maxLines = 1,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -41,6 +42,7 @@ class TvTextField extends StatefulWidget {
   final Iterable<String>? autofillHints;
   final bool autocorrect;
   final bool enableSuggestions;
+  final bool enabled;
 
   @override
   State<TvTextField> createState() => _TvTextFieldState();
@@ -168,6 +170,7 @@ class _TvTextFieldState extends State<TvTextField> {
       // swallows the arrow keys (username/password fields on the SMB/Jellyfin
       // dialogs became un-navigable, Discord report 2026-11-30).
       autofocus: widget.autofocus && !tv,
+      enabled: widget.enabled,
       textInputAction: widget.textInputAction,
       autofillHints: widget.autofillHints,
       autocorrect: widget.autocorrect,
@@ -182,6 +185,7 @@ class _TvTextFieldState extends State<TvTextField> {
     return Focus(
       focusNode: _outerNode,
       autofocus: widget.autofocus,
+      canRequestFocus: widget.enabled,
       onKeyEvent: _onOuterKey,
       // No focus ring (user decision 2026-11-30): tint + scale only.
       child: AnimatedScale(

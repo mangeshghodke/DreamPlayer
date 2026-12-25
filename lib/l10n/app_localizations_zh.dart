@@ -444,11 +444,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSupport => '支持';
 
   @override
-  String get settingsMpvNormalizeDownmix => 'Normalize MPV downmix';
+  String get settingsMpvNormalizeDownmix => '标准化 MPV 混音';
 
   @override
-  String get settingsMpvNormalizeDownmixDesc =>
-      'Avoid distortion when MPV mixes to stereo';
+  String get settingsMpvNormalizeDownmixDesc => '避免 MPV 混为立体声时产生失真';
 
   @override
   String get settingsSwipeGestures => '滑动手势';
@@ -1736,35 +1735,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDownloadFolder => '下载文件夹';
 
   @override
-  String get homeClearAll => 'Clear all';
+  String get homeClearAll => '全部清除';
 
   @override
-  String get homeClearLibrary => 'Clear library';
+  String get homeClearLibrary => '清除媒体库';
 
   @override
-  String get homeClearLibraryDesc =>
-      'Remove all folder cards from the home screen';
+  String get homeClearLibraryDesc => '从主屏幕移除所有文件夹卡片';
 
   @override
-  String get homeClearLibraryTitle => 'Clear library?';
+  String get homeClearLibraryTitle => '清除媒体库？';
 
   @override
-  String get homeClearLibraryContent =>
-      'All library folders will be removed. The files stay on your device.';
+  String get homeClearLibraryContent => '所有媒体库文件夹将被移除。文件仍保留在您的设备上。';
 
   @override
-  String get homeClearContinueWatching => 'Clear continue watching';
+  String get homeClearContinueWatching => '清除继续观看';
 
   @override
-  String get homeClearContinueWatchingDesc =>
-      'Remove all continue watching cards';
+  String get homeClearContinueWatchingDesc => '移除所有继续观看卡片';
 
   @override
-  String get homeClearContinueWatchingTitle => 'Clear continue watching?';
+  String get homeClearContinueWatchingTitle => '清除继续观看？';
 
   @override
-  String get homeClearContinueWatchingContent =>
-      'All continue watching entries will be removed.';
+  String get homeClearContinueWatchingContent => '所有继续观看记录将被移除。';
 
   @override
   String get browserViewMoreOptions => '更多选项';
@@ -1857,4 +1852,100 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fileBrowserManageUnsupported => '此操作仅支持本地文件';
+
+  @override
+  String get settingsAutoExpandFolders => '自动展开文件夹';
+
+  @override
+  String get settingsAutoExpandFoldersDesc => '每个子文件夹显示为独立卡片';
+
+  @override
+  String get settingsOtherVideosSection => '其他视频分区';
+
+  @override
+  String get settingsOtherVideosSectionDesc => '媒体库之外的视频';
+
+  @override
+  String get settingsScanDepth => '扫描深度';
+
+  @override
+  String settingsScanDepthLevels(int count) {
+    return '$count 层深度';
+  }
+
+  @override
+  String get settingsOfflineImageCache => '离线图片缓存';
+
+  @override
+  String get settingsOfflineImageCacheDesc => '保存海报供离线使用';
+
+  @override
+  String settingsCacheSizeImages(String size) {
+    return '$size 图片';
+  }
+
+  @override
+  String settingsCacheSizeTemp(String size) {
+    return '$size 临时文件';
+  }
+
+  @override
+  String settingsCacheSizeMemory(String size) {
+    return '$size 内存';
+  }
+
+  @override
+  String get settingsCacheSizeEmpty => '空';
+
+  @override
+  String settingsClearCacheBody(String size) {
+    return '将清除 $size 的缓存图片和临时文件。下次打开时，海报和详情可能需要从网络重新加载。';
+  }
+
+  @override
+  String get commonDefault => '默认';
+
+  @override
+  String get tmdbKeyHelp => '在 themoviedb.org/settings/api 免费获取密钥';
+
+  @override
+  String get tmdbKeyHint => '32 位十六进制字符串';
+
+  @override
+  String get tmdbKeyInvalid => '密钥必须为 32 个字符';
+
+  @override
+  String get apiKeyLabel => 'API 密钥';
+
+  @override
+  String get introDbKeyTitle => 'TheIntroDB API 密钥（可选）';
+
+  @override
+  String get introDbKeyDesc =>
+      '跳过片头/回顾/片尾时间戳通过 theintrodb.org 可无密钥使用；密钥仅提高请求频率限制。';
+
+  @override
+  String get introDbKeyHint => '留空以无密钥使用';
+
+  @override
+  String get settingsTvdbDialogDesc =>
+      '可选的 TheTVDB v4 API 密钥。仅当密钥需要时添加订阅者 PIN。';
+
+  @override
+  String get settingsTvdbPinLabel => '订阅者 PIN（可选）';
+
+  @override
+  String get settingsTvdbTestConnection => '测试连接';
+
+  @override
+  String get settingsTvdbConnected => 'TheTVDB 连接成功。';
+
+  @override
+  String get settingsTvdbSaveError => '无法安全保存 TheTVDB 凭据。';
+
+  @override
+  String get settingsDownloadFolderPathHelp => '输入已下载文件的完整路径。';
+
+  @override
+  String get settingsResetToDefault => '恢复默认值';
 }

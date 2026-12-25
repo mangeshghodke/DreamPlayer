@@ -444,11 +444,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsSupport => 'Поддержка';
 
   @override
-  String get settingsMpvNormalizeDownmix => 'Normalize MPV downmix';
+  String get settingsMpvNormalizeDownmix => 'Нормализовать микширование MPV';
 
   @override
   String get settingsMpvNormalizeDownmixDesc =>
-      'Avoid distortion when MPV mixes to stereo';
+      'Избегает искажений при сведении MPV в стерео';
 
   @override
   String get settingsSwipeGestures => 'Жесты';
@@ -1760,35 +1760,36 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsDownloadFolder => 'Папка загрузок';
 
   @override
-  String get homeClearAll => 'Clear all';
+  String get homeClearAll => 'Очистить всё';
 
   @override
-  String get homeClearLibrary => 'Clear library';
+  String get homeClearLibrary => 'Очистить библиотеку';
 
   @override
   String get homeClearLibraryDesc =>
-      'Remove all folder cards from the home screen';
+      'Удалить все карточки папок с главного экрана';
 
   @override
-  String get homeClearLibraryTitle => 'Clear library?';
+  String get homeClearLibraryTitle => 'Очистить библиотеку?';
 
   @override
   String get homeClearLibraryContent =>
-      'All library folders will be removed. The files stay on your device.';
+      'Все папки библиотеки будут удалены. Файлы останутся на вашем устройстве.';
 
   @override
-  String get homeClearContinueWatching => 'Clear continue watching';
+  String get homeClearContinueWatching => 'Очистить «Продолжить просмотр»';
 
   @override
   String get homeClearContinueWatchingDesc =>
-      'Remove all continue watching cards';
+      'Удалить все карточки «Продолжить просмотр»';
 
   @override
-  String get homeClearContinueWatchingTitle => 'Clear continue watching?';
+  String get homeClearContinueWatchingTitle =>
+      'Очистить «Продолжить просмотр»?';
 
   @override
   String get homeClearContinueWatchingContent =>
-      'All continue watching entries will be removed.';
+      'Все записи «Продолжить просмотр» будут удалены.';
 
   @override
   String get browserViewMoreOptions => 'Дополнительные параметры';
@@ -1884,4 +1885,105 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get fileBrowserManageUnsupported =>
       'Действие доступно только для локальных файлов';
+
+  @override
+  String get settingsAutoExpandFolders => 'Авторазворачивание папок';
+
+  @override
+  String get settingsAutoExpandFoldersDesc =>
+      'Каждая подпапка получает свою карточку';
+
+  @override
+  String get settingsOtherVideosSection => 'Раздел других видео';
+
+  @override
+  String get settingsOtherVideosSectionDesc => 'Видео вне вашей библиотеки';
+
+  @override
+  String get settingsScanDepth => 'Глубина сканирования';
+
+  @override
+  String settingsScanDepthLevels(int count) {
+    return 'Уровней в глубину: $count';
+  }
+
+  @override
+  String get settingsOfflineImageCache => 'Офлайн-кэш изображений';
+
+  @override
+  String get settingsOfflineImageCacheDesc =>
+      'Сохранять постеры для офлайн-просмотра';
+
+  @override
+  String settingsCacheSizeImages(String size) {
+    return 'Изображений: $size';
+  }
+
+  @override
+  String settingsCacheSizeTemp(String size) {
+    return 'Временных: $size';
+  }
+
+  @override
+  String settingsCacheSizeMemory(String size) {
+    return 'В памяти: $size';
+  }
+
+  @override
+  String get settingsCacheSizeEmpty => 'Пусто';
+
+  @override
+  String settingsClearCacheBody(String size) {
+    return 'Удалит кэшированные изображения и временные файлы ($size). Постеры и сведения, возможно, придётся загрузить из сети при следующем открытии.';
+  }
+
+  @override
+  String get commonDefault => 'По умолчанию';
+
+  @override
+  String get tmdbKeyHelp =>
+      'Получите бесплатный ключ на themoviedb.org/settings/api';
+
+  @override
+  String get tmdbKeyHint => 'шестнадцатеричная строка из 32 символов';
+
+  @override
+  String get tmdbKeyInvalid => 'Ключ должен состоять из 32 символов';
+
+  @override
+  String get apiKeyLabel => 'API-ключ';
+
+  @override
+  String get introDbKeyTitle => 'API-ключ TheIntroDB (необязательно)';
+
+  @override
+  String get introDbKeyDesc =>
+      'Метки пропуска интро/рекапа/титров работают без ключа через theintrodb.org; ключ лишь повышает лимит запросов.';
+
+  @override
+  String get introDbKeyHint => 'оставьте пустым для работы без ключа';
+
+  @override
+  String get settingsTvdbDialogDesc =>
+      'Необязательный API-ключ TheTVDB v4. Добавляйте PIN подписчика, только если этого требует ваш ключ.';
+
+  @override
+  String get settingsTvdbPinLabel => 'PIN подписчика (необязательно)';
+
+  @override
+  String get settingsTvdbTestConnection => 'Проверить подключение';
+
+  @override
+  String get settingsTvdbConnected => 'Подключение к TheTVDB выполнено.';
+
+  @override
+  String get settingsTvdbSaveError =>
+      'Не удалось безопасно сохранить учётные данные TheTVDB.';
+
+  @override
+  String get settingsDownloadFolderPathHelp =>
+      'Укажите полный путь для загружаемых файлов.';
+
+  @override
+  String get settingsResetToDefault => 'Сбросить по умолчанию';
 }

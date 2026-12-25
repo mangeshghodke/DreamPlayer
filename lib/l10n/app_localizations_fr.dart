@@ -1902,4 +1902,107 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get fileBrowserManageUnsupported =>
       'Cette action ne concerne que les fichiers locaux';
+
+  @override
+  String get settingsAutoExpandFolders =>
+      'Développer automatiquement les dossiers';
+
+  @override
+  String get settingsAutoExpandFoldersDesc =>
+      'Chaque sous-dossier obtient sa propre carte';
+
+  @override
+  String get settingsOtherVideosSection => 'Section « Autres vidéos »';
+
+  @override
+  String get settingsOtherVideosSectionDesc =>
+      'Vidéos hors de votre bibliothèque';
+
+  @override
+  String get settingsScanDepth => 'Profondeur de l\'analyse';
+
+  @override
+  String settingsScanDepthLevels(int count) {
+    return '$count niveaux de profondeur';
+  }
+
+  @override
+  String get settingsOfflineImageCache => 'Cache d\'images hors ligne';
+
+  @override
+  String get settingsOfflineImageCacheDesc =>
+      'Enregistrer les affiches pour une utilisation hors ligne';
+
+  @override
+  String settingsCacheSizeImages(String size) {
+    return '$size d\'images';
+  }
+
+  @override
+  String settingsCacheSizeTemp(String size) {
+    return '$size temporaires';
+  }
+
+  @override
+  String settingsCacheSizeMemory(String size) {
+    return '$size en mémoire';
+  }
+
+  @override
+  String get settingsCacheSizeEmpty => 'Vide';
+
+  @override
+  String settingsClearCacheBody(String size) {
+    return 'Supprime $size d\'images en cache et de fichiers temporaires. Les affiches et les détails devront peut-être être rechargés depuis le réseau la prochaine fois que vous les ouvrirez.';
+  }
+
+  @override
+  String get commonDefault => 'Par défaut';
+
+  @override
+  String get tmdbKeyHelp =>
+      'Obtenez une clé gratuite sur themoviedb.org/settings/api';
+
+  @override
+  String get tmdbKeyHint => 'chaîne hexadécimale de 32 caractères';
+
+  @override
+  String get tmdbKeyInvalid => 'La clé doit comporter 32 caractères';
+
+  @override
+  String get apiKeyLabel => 'Clé API';
+
+  @override
+  String get introDbKeyTitle => 'Clé API TheIntroDB (facultative)';
+
+  @override
+  String get introDbKeyDesc =>
+      'Les horodatages d\'intro/récap/générique fonctionnent sans clé via theintrodb.org ; une clé augmente seulement la limite de requêtes.';
+
+  @override
+  String get introDbKeyHint => 'laisser vide pour un accès sans clé';
+
+  @override
+  String get settingsTvdbDialogDesc =>
+      'Clé API TheTVDB v4 facultative. Ajoutez un PIN d\'abonné uniquement si votre clé en requiert un.';
+
+  @override
+  String get settingsTvdbPinLabel => 'PIN d\'abonné (facultatif)';
+
+  @override
+  String get settingsTvdbTestConnection => 'Tester la connexion';
+
+  @override
+  String get settingsTvdbConnected => 'Connexion TheTVDB réussie.';
+
+  @override
+  String get settingsTvdbSaveError =>
+      'Impossible d\'enregistrer les identifiants TheTVDB en toute sécurité.';
+
+  @override
+  String get settingsDownloadFolderPathHelp =>
+      'Saisissez le chemin complet des fichiers téléchargés.';
+
+  @override
+  String get settingsResetToDefault => 'Rétablir la valeur par défaut';
 }

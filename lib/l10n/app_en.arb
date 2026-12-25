@@ -2447,5 +2447,73 @@
   "fileBrowserManageUnsupported": "This action works on local files only",
   "@fileBrowserManageUnsupported": {
     "description": "snackbar when a network path is offered"
-  }
+  },
+  "settingsAutoExpandFolders": "Auto-expand folders",
+  "settingsAutoExpandFoldersDesc": "Each subfolder gets its own card",
+  "settingsOtherVideosSection": "Other videos section",
+  "settingsOtherVideosSectionDesc": "Videos outside your library",
+  "settingsScanDepth": "Scan depth",
+  "settingsScanDepthLevels": "{count} levels deep",
+  "@settingsScanDepthLevels": {
+    "description": "Scan depth subtitle",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsOfflineImageCache": "Offline image cache",
+  "settingsOfflineImageCacheDesc": "Save posters for offline use",
+  "settingsCacheSizeImages": "{size} images",
+  "@settingsCacheSizeImages": {
+    "description": "Cache size part: image count",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCacheSizeTemp": "{size} temp",
+  "@settingsCacheSizeTemp": {
+    "description": "Cache size part: temporary files",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCacheSizeMemory": "{size} memory",
+  "@settingsCacheSizeMemory": {
+    "description": "Cache size part: memory",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCacheSizeEmpty": "Empty",
+  "settingsClearCacheBody": "Removes {size} of cached images and temporary files. Posters and details may need to be reloaded from the network the next time you open them.",
+  "@settingsClearCacheBody": {
+    "description": "Clear cache confirmation body",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "commonDefault": "Default",
+  "tmdbKeyHelp": "Get a free key at themoviedb.org/settings/api",
+  "tmdbKeyHint": "32-character hex string",
+  "tmdbKeyInvalid": "Key must be 32 characters",
+  "apiKeyLabel": "API key",
+  "introDbKeyTitle": "TheIntroDB API key (optional)",
+  "introDbKeyDesc": "Skip intro/recap/credits timestamps work keyless from theintrodb.org; a key only raises the rate limit.",
+  "introDbKeyHint": "leave empty for keyless access",
+  "settingsTvdbDialogDesc": "Optional TheTVDB v4 API key. Add a subscriber PIN only when your key requires one.",
+  "settingsTvdbPinLabel": "Subscriber PIN (optional)",
+  "settingsTvdbTestConnection": "Test connection",
+  "settingsTvdbConnected": "TheTVDB connection succeeded.",
+  "settingsTvdbSaveError": "Could not save TheTVDB credentials securely.",
+  "settingsDownloadFolderPathHelp": "Enter the full path for downloaded files.",
+  "settingsResetToDefault": "Reset to default"
 }

@@ -74,10 +74,10 @@ class HomeScreen extends StatefulWidget {
   final Listenable? refreshTick;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
+class HomeScreenState extends State<HomeScreen>
     with WidgetsBindingObserver, RouteAware {
   /// "Continue watching": videos with a saved resume position, most recently
   /// played first (persisted via [ContinueWatchingStore]).
@@ -98,6 +98,13 @@ class _HomeScreenState extends State<HomeScreen>
   List<ManualGroup> _manualGroups = const [];
   final Set<String> _selectedIds = {};
   bool get _inSelectionMode => _selectedIds.isNotEmpty;
+
+  /// Whether the Library grid is in multi-select mode (issue #78: the root
+  /// back handler leaves the selection instead of exiting the app).
+  bool get inSelectionMode => _inSelectionMode;
+
+  /// Leaves multi-select mode (root back press while selecting).
+  void exitSelection() => _exitSelection();
 
   /// Cached server-side metadata for the [JellyfinItemInfo] folders, keyed by
   /// `LibraryFolder.id` (fetch-on-bookmark, refreshed on open).
@@ -516,7 +523,7 @@ class _HomeScreenState extends State<HomeScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Group name'),
-        content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(hintText: 'e.g. Girls und Panzer das Finale')),
+        content: TvTextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(hintText: 'e.g. Girls und Panzer das Finale')),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()), child: const Text('Group')),
@@ -1717,12 +1724,10 @@ class _HomeScreenState extends State<HomeScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tv = isTvMode(context);
-    return PopScope(
-      canPop: !_inSelectionMode,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _inSelectionMode) _exitSelection();
-      },
-      child: Scaffold(
+    // Multi-select mode's back handling lives in RootShell's root PopScope
+    // (issue #78): a second PopScope on this route used to let the root
+    // double-back-exit handler fire alongside it.
+    return Scaffold(
       key: _scaffoldKey,
       drawer: _buildDrawer(theme),
       body: TvOverscan(
@@ -1953,7 +1958,6 @@ class _HomeScreenState extends State<HomeScreen>
               tooltip: 'Add a source',
               child: const Icon(Icons.add),
             ),
-      ),
     );
   }
 
@@ -2764,7 +2768,7 @@ class _EmptyLibrary extends StatelessWidget {
             ),
             SizedBox(height: 8),
             Text(
-              'Videos you play will appear here.',
+              AppLocalizations.of(context).homeNoVideos,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,

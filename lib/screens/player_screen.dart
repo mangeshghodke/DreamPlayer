@@ -92,6 +92,7 @@ import '../utils/vc1_codec.dart';
 import '../utils/file_info_extractor.dart';
 import '../utils/tv_helper.dart';
 import '../widgets/tv_tile.dart';
+import '../widgets/tv_text_field.dart';
 import '../utils/thermal_policy.dart';
 import '../services/thermal_monitor.dart';
 import '../widgets/airplay_button.dart';
@@ -3468,7 +3469,7 @@ Future<void> _offerVc1Mpv() async {
         final controller = TextEditingController();
         return AlertDialog(
           title: const Text('Save picture profile'),
-          content: TextField(
+          content: TvTextField(
             controller: controller,
             autofocus: true,
             decoration: const InputDecoration(

@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../services/metadata_search.dart';
 import '../services/tmdb_client.dart';
 import 'cached_image.dart';
+import 'tv_text_field.dart';
 
 /// What a Fix match dialog returns: the pinned title plus the optional season
 /// the user picked (or that was auto-matched from the folder name). [season]
@@ -264,7 +265,7 @@ class _TmdbFixMatchDialogState extends State<TmdbFixMatchDialog> {
                   ),
                 ),
               ] else ...[
-                TextField(
+                TvTextField(
                   controller: _controller,
                   autofocus: true,
                   onSubmitted: (_) => _runSearch(),

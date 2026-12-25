@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/metadata_search.dart';
 import '../services/tmdb_client.dart';
 import 'cached_image.dart';
+import 'tv_text_field.dart';
 
 /// Poster picker for a manual group - query + Movie/TV toggle, results
 /// list, tap a result to pick it. Returns the picked [TmdMeta] or null
@@ -95,7 +96,7 @@ class _GroupPosterDialogState extends State<GroupPosterDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            TvTextField(
               controller: _controller,
               decoration: InputDecoration(
                 hintText: 'Search…',

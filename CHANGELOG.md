@@ -11,6 +11,10 @@ This file is **Android-only** - it feeds the GitHub Releases (APKs).
 
 - **Previous / Next Episode buttons in the player** (issue #77): the center transport row gains two circled episode-skip buttons outside the chapter buttons, shown when the playing folder lists more than one video and hidden for standalone movies. Ordering matches auto-play next (season/episode aware). The buttons dim on the first and last episode instead of looping; the existing chapter buttons, play/pause and the audio transport row are unchanged. The row scales down on narrow screens so chapters plus episode buttons cannot overflow.
 
+### Fixed
+
+- **Google TV fixes** (issue #78): the remote Back button now closes the home drawer (and leaves Library multi-select mode) instead of running the exit prompt; text-entry dialogs - TMDB API key, TheTVDB credentials, TheIntroDB key, OpenSubtitles sign-in, external provider key, download folder, group name, file browser rename / new folder, Fix Match and Group Poster searches, crash report and picture-profile name - use the TV-aware text field, so the remote can enter and confirm text instead of being trapped in the on-screen keyboard; hardcoded English strings in Settings -> General (offline image cache, scan depth, auto-expand folders, other videos section, cache size label), the home empty state, the TMDB and credential dialogs, and the language names now go through the localization files in all five languages.
+
 ## 0.6.1
 
 ### Fixed

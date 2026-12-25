@@ -444,11 +444,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsSupport => 'Soporte';
 
   @override
-  String get settingsMpvNormalizeDownmix => 'Normalize MPV downmix';
+  String get settingsMpvNormalizeDownmix => 'Normalizar mezcla MPV';
 
   @override
   String get settingsMpvNormalizeDownmixDesc =>
-      'Avoid distortion when MPV mixes to stereo';
+      'Evita la distorsión cuando MPV mezcla a estéreo';
 
   @override
   String get settingsSwipeGestures => 'Gestos de deslizamiento';
@@ -1764,35 +1764,35 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsDownloadFolder => 'Carpeta de descargas';
 
   @override
-  String get homeClearAll => 'Clear all';
+  String get homeClearAll => 'Borrar todo';
 
   @override
-  String get homeClearLibrary => 'Clear library';
+  String get homeClearLibrary => 'Borrar biblioteca';
 
   @override
   String get homeClearLibraryDesc =>
-      'Remove all folder cards from the home screen';
+      'Eliminar todas las tarjetas de carpetas de la pantalla de inicio';
 
   @override
-  String get homeClearLibraryTitle => 'Clear library?';
+  String get homeClearLibraryTitle => '¿Borrar biblioteca?';
 
   @override
   String get homeClearLibraryContent =>
-      'All library folders will be removed. The files stay on your device.';
+      'Se eliminarán todas las carpetas de la biblioteca. Los archivos permanecen en tu dispositivo.';
 
   @override
-  String get homeClearContinueWatching => 'Clear continue watching';
+  String get homeClearContinueWatching => 'Borrar continuar viendo';
 
   @override
   String get homeClearContinueWatchingDesc =>
-      'Remove all continue watching cards';
+      'Eliminar todas las tarjetas de continuar viendo';
 
   @override
-  String get homeClearContinueWatchingTitle => 'Clear continue watching?';
+  String get homeClearContinueWatchingTitle => '¿Borrar continuar viendo?';
 
   @override
   String get homeClearContinueWatchingContent =>
-      'All continue watching entries will be removed.';
+      'Se eliminarán todas las entradas de continuar viendo.';
 
   @override
   String get browserViewMoreOptions => 'Más opciones';
@@ -1888,4 +1888,105 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get fileBrowserManageUnsupported =>
       'Esta acción solo funciona con archivos locales';
+
+  @override
+  String get settingsAutoExpandFolders => 'Expandir carpetas automáticamente';
+
+  @override
+  String get settingsAutoExpandFoldersDesc =>
+      'Cada subcarpeta obtiene su propia tarjeta';
+
+  @override
+  String get settingsOtherVideosSection => 'Sección de otros videos';
+
+  @override
+  String get settingsOtherVideosSectionDesc => 'Videos fuera de tu biblioteca';
+
+  @override
+  String get settingsScanDepth => 'Profundidad de escaneo';
+
+  @override
+  String settingsScanDepthLevels(int count) {
+    return '$count niveles de profundidad';
+  }
+
+  @override
+  String get settingsOfflineImageCache => 'Caché de imágenes sin conexión';
+
+  @override
+  String get settingsOfflineImageCacheDesc =>
+      'Guardar pósters para uso sin conexión';
+
+  @override
+  String settingsCacheSizeImages(String size) {
+    return '$size imágenes';
+  }
+
+  @override
+  String settingsCacheSizeTemp(String size) {
+    return '$size temporales';
+  }
+
+  @override
+  String settingsCacheSizeMemory(String size) {
+    return '$size en memoria';
+  }
+
+  @override
+  String get settingsCacheSizeEmpty => 'Vacío';
+
+  @override
+  String settingsClearCacheBody(String size) {
+    return 'Elimina $size de imágenes en caché y archivos temporales. Es posible que los pósters y detalles deban recargarse desde la red la próxima vez que los abras.';
+  }
+
+  @override
+  String get commonDefault => 'Predeterminado';
+
+  @override
+  String get tmdbKeyHelp =>
+      'Obtén una clave gratuita en themoviedb.org/settings/api';
+
+  @override
+  String get tmdbKeyHint => 'cadena hexadecimal de 32 caracteres';
+
+  @override
+  String get tmdbKeyInvalid => 'La clave debe tener 32 caracteres';
+
+  @override
+  String get apiKeyLabel => 'Clave API';
+
+  @override
+  String get introDbKeyTitle => 'Clave API de TheIntroDB (opcional)';
+
+  @override
+  String get introDbKeyDesc =>
+      'Las marcas de tiempo de intro/recap/créditos funcionan sin clave desde theintrodb.org; una clave solo aumenta el límite de peticiones.';
+
+  @override
+  String get introDbKeyHint => 'déjalo vacío para acceso sin clave';
+
+  @override
+  String get settingsTvdbDialogDesc =>
+      'Clave API opcional de TheTVDB v4. Añade un PIN de suscriptor solo si tu clave lo requiere.';
+
+  @override
+  String get settingsTvdbPinLabel => 'PIN de suscriptor (opcional)';
+
+  @override
+  String get settingsTvdbTestConnection => 'Probar conexión';
+
+  @override
+  String get settingsTvdbConnected => 'Conexión con TheTVDB correcta.';
+
+  @override
+  String get settingsTvdbSaveError =>
+      'No se pudieron guardar las credenciales de TheTVDB de forma segura.';
+
+  @override
+  String get settingsDownloadFolderPathHelp =>
+      'Introduce la ruta completa de los archivos descargados.';
+
+  @override
+  String get settingsResetToDefault => 'Restablecer valor predeterminado';
 }
