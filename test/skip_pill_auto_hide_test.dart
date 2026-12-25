@@ -144,7 +144,7 @@ void main() {
 
     test('settings exposes the switch next to the skip-mode row', () {
       final settings = File('lib/screens/settings_screen.dart').readAsStringSync();
-      expect(settings, contains("title: const Text('Auto-hide skip button after 5 s')"));
+      expect(settings, contains('settingsSkipPillAutoHide'));
       expect(settings, contains('value: _skipPillAutoHide'));
       expect(settings, contains('SkipPillAutoHideStore.save(v)'));
       expect(settings, contains('SkipPillAutoHideStore.load()'));

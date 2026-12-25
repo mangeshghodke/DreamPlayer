@@ -78,7 +78,7 @@ void main() {
     test('settings row: TV-only, toggles store + controller', () {
       expect(settings, contains("import '../services/mouse_pointer_store.dart';"));
       expect(settings, contains("import '../widgets/tv_mouse_pointer.dart';"));
-      expect(settings, contains('Mouse pointer (remote D-pad)'));
+      expect(settings, contains('settingsMousePointer'));
       expect(settings, contains('await MousePointerStore.instance.setEnabled(value);'));
       expect(settings, contains('TvPointerController.instance.setEnabled(value);'));
       // The row is TV-gated inline (the section builders no longer see

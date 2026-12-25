@@ -38,7 +38,7 @@ void main() {
   test('Settings shows the metadata-check toggle in the Metadata section', () {
     final s = read('lib/screens/settings_screen.dart');
     expect(s, contains('MetadataCheckStore.load()'));
-    expect(s, contains('Check online metadata before playback'));
+    expect(s, contains('settingsMetadataCheck'));
     expect(s, contains('MetadataCheckStore.save(value)'));
     expect(s, contains('_metadataCheck'));
   });

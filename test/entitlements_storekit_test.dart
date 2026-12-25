@@ -523,7 +523,7 @@ void main() {
       final settings =
           File('lib/screens/settings_screen.dart').readAsStringSync();
       expect(settings, contains('entitlementChecking'));
-      expect(settings, contains('Checking your purchase'));
+      expect(settings, contains('settingsPremiumChecking'));
       // The old shape claimed "Unlock" unconditionally.
       expect(settings, isNot(contains('final showButton = !entitled')));
     });

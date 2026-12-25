@@ -246,8 +246,8 @@ void main() {
 
     test('settings exposes the toggle (Android only) in the Audio section', () {
       final s = read('lib/screens/settings_screen.dart');
-      expect(s, contains("title: const Text('Transcode audio to AC3 (Dolby Digital)')"));
-      expect(s, contains("title: const Text('Apply transcode to all formats')"));
+      expect(s, contains('settingsTranscodeAc3'));
+      expect(s, contains('settingsTranscodeAll'));
       expect(s, contains('AudioTranscodeStore.save(value)'));
       expect(s, contains('AudioTranscodeAllStore.save(value)'));
       expect(s, contains('if (defaultTargetPlatform == TargetPlatform.android)'));
@@ -290,7 +290,7 @@ void main() {
       // rows gated on Android only (not isTv) - some HDMI boxes aren't
       // detected as TV by isTvMode; native side checks HDMI at runtime.
       expect(s, contains('if (defaultTargetPlatform == TargetPlatform.android)'));
-      expect(s, contains('Transcode audio to AC3 (Dolby Digital)'));
+      expect(s, contains('settingsTranscodeAc3'));
       expect(s, contains('settingsAudioPassthrough'));
     });
 

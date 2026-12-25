@@ -68,7 +68,7 @@ void main() {
           'defaultTargetPlatform == TargetPlatform.iOS &&\n                    _iosUpscaleSupported'),
     );
     // Turning it on goes through the paywall gate before the save.
-    final row = settings.substring(settings.indexOf('Video upscaling (MetalFX)'));
+    final row = settings.substring(settings.indexOf('settingsUpscaleTitle'));
     expect(row, contains('if (value && !await _settingsGate()) return;'));
     expect(row, contains('IosUpscaleStore().setEnabled(value)'));
     // The switch shows the EFFECTIVE value (lapsed entitlement corrected).

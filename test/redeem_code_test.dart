@@ -39,7 +39,7 @@ void main() {
 
     test('Settings -> Premium has an iOS-gated Redeem code row with a stable key', () {
       final s = File('lib/screens/settings_screen.dart').readAsStringSync();
-      expect(s, contains('Redeem code'));
+      expect(s, contains('settingsRedeemCode'));
       expect(s, contains("ValueKey('settings_redeem_row')"));
       expect(s, contains('redeemOfferCode()'));
       expect(s, contains('TargetPlatform.iOS'));
