@@ -274,7 +274,7 @@ void main() {
 
     test('issue #71: audio decoder name is wired into both stats polls and the info sheet', () {
       expect(screenSrc, contains("'audioDecoder': _statsAudioDecoderLine"));
-      expect(screenSrc, contains("label: 'Audio decoder'"));
+      expect(screenSrc, contains('playerInfoAudioDecoder'));
       expect(nativeSrc, contains('onAudioDecoderInitialized'));
       expect(nativeSrc, contains('map["audioDecoderName"]'));
       expect(nativeSrc, contains('map["isHwAudioDecoder"]'));
@@ -288,16 +288,16 @@ void main() {
       );
       expect(resBlock, contains("return '\$_videoW x \$_videoH'"));
       // MediaInfo-style rows present in the sheet.
-      expect(screenSrc, contains("label: 'Video codec'"));
-      expect(screenSrc, contains("label: 'Audio codec'"));
-      expect(screenSrc, contains("label: 'Video decoder'"));
-      expect(screenSrc, contains("label: 'Audio decoder'"));
-      expect(screenSrc, contains("label: 'Audio channels'"));
-      expect(screenSrc, contains("label: 'Audio sample rate'"));
-      expect(screenSrc, contains("label: 'Video fps'"));
-      expect(screenSrc, contains("label: 'Video bitrate'"));
-      expect(screenSrc, contains("label: 'Audio bitrate'"));
-      expect(screenSrc, contains("label: 'Duration'"));
+      expect(screenSrc, contains('settingsBadgeVideoCodec'));
+      expect(screenSrc, contains('playerInfoAudioCodec'));
+      expect(screenSrc, contains('playerInfoVideoDecoder'));
+      expect(screenSrc, contains('playerInfoAudioDecoder'));
+      expect(screenSrc, contains('playerInfoAudioChannels'));
+      expect(screenSrc, contains('playerInfoAudioSampleRate'));
+      expect(screenSrc, contains('playerInfoVideoFps'));
+      expect(screenSrc, contains('playerInfoVideoBitrate'));
+      expect(screenSrc, contains('playerInfoAudioBitrate'));
+      expect(screenSrc, contains('playerInfoDuration'));
       // The sheet pulls live telemetry on demand.
       expect(screenSrc, contains('getStats()'));
       // Native getStats carries the audio sample rate.

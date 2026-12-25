@@ -277,7 +277,7 @@ void main() {
       final lrc = File('lib/utils/lrc_lyrics.dart').readAsStringSync();
       expect(lrc.contains('_lrcWordTag'), isTrue);
       expect(lrc.contains('estimateWordTimings'), isTrue);
-      expect(player.contains("label: 'Lyrics'"), isTrue);
+      expect(player.contains('playerInfoLyrics'), isTrue);
     });
 
     test('engine label is platform-aware: AetherEngine on iOS, never Media3 there', () {

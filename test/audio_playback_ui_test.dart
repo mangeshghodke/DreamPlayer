@@ -224,20 +224,20 @@ void main() {
       // depth and overall bit rate for audio files (reverses the 2026-11-29
       // "redundant" removal - the live-stats rows don't exist on the iOS
       // engine, so the probe values with live fallbacks are the sheet source)
-      expect(player.contains("label: 'Sample rate'"), isTrue);
-      expect(player.contains("label: 'Bit depth'"), isTrue);
-      expect(player.contains("label: 'Bit rate'"), isTrue);
+      expect(player.contains('playerInfoSampleRate'), isTrue);
+      expect(player.contains('playerInfoBitDepth'), isTrue);
+      expect(player.contains('playerInfoBitRate'), isTrue);
       // probe-first with a live fallback, so they work on every platform
       expect(player.contains('_audioProbe?.audioSampleRate ?? audioSampleRateHz'),
           isTrue);
       expect(player.contains('_audioProbe?.audioBits'), isTrue);
       expect(player.contains('_audioProbe?.audioBitrate'), isTrue);
-      expect(player.contains("label: 'Format / codec'"), isTrue);
+      expect(player.contains('playerInfoFormatCodec'), isTrue);
       // ONE Quality row: audioCodecBadge ("HI-RES LOSSLESS" / "LOSSLESS" /
       // the codec name), never the two-row badge list (user report
       // 2026-12-03: hi-res files listed Lossless AND Hi-Res).
       expect(player.contains('final q = audioCodecBadge('), isTrue);
-      expect(player.contains("(label: 'Quality', value: q)"), isTrue);
+      expect(player.contains("(label: l.playerInfoQuality, value: q)"), isTrue);
       expect(player.contains('audioQualityBadges('), isFalse);
     });
 
@@ -366,8 +366,8 @@ void main() {
       // pill: centered in the bottom bar above the seekbar + compact
       expect(player.contains('Center(child: _audioCodecPill())'), isTrue);
       expect(player.contains('fontSize: 11'), isTrue);
-      expect(player.contains("label: 'Format / codec'"), isTrue);
-      expect(player.contains("label: 'File location'"), isTrue);
+      expect(player.contains('playerInfoFormatCodec'), isTrue);
+      expect(player.contains('playerInfoFileLocation'), isTrue);
       // channelsDisplay is no longer wired into the player (Channels row
       // removed from the audio sheet 2026-11-29); it stays unit-tested above.
       expect(player.contains('channelsDisplay('), isFalse);

@@ -211,8 +211,8 @@ class HomeScreenState extends State<HomeScreen>
       });
       if (scanned.isEmpty && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No videos found. Grant Photos & videos access and retry.'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).homeNoVideosFound),
           ),
         );
       }
@@ -526,11 +526,23 @@ class HomeScreenState extends State<HomeScreen>
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Group name'),
-        content: TvTextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(hintText: 'e.g. Girls und Panzer das Finale')),
+        title: Text(AppLocalizations.of(ctx).homeGroupName),
+        content: TvTextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(ctx).homeGroupNameHint,
+          ),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()), child: const Text('Group')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(AppLocalizations.of(ctx).commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            child: Text(AppLocalizations.of(ctx).homeGroup),
+          ),
         ],
       ),
     );
@@ -544,11 +556,17 @@ class HomeScreenState extends State<HomeScreen>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Ungroup "${mg.name}"?'),
-        content: const Text('The folders will appear as separate cards again.'),
+        title: Text(AppLocalizations.of(ctx).homeUngroupTitle(mg.name)),
+        content: Text(AppLocalizations.of(ctx).homeUngroupDesc),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Ungroup')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(AppLocalizations.of(ctx).commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(AppLocalizations.of(ctx).homeUngroup),
+          ),
         ],
       ),
     );
@@ -648,7 +666,7 @@ class HomeScreenState extends State<HomeScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: theme.colorScheme.surface,
-        title: const Text('Delete file?'),
+        title: Text(AppLocalizations.of(ctx).homeDeleteFileTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -660,8 +678,7 @@ class HomeScreenState extends State<HomeScreen>
             ),
             const SizedBox(height: 8),
             Text(
-              'This permanently deletes the file from your device. '
-              'It cannot be undone.',
+              AppLocalizations.of(ctx).homeDeleteFileBody,
               style: theme.textTheme.bodySmall,
             ),
           ],
@@ -669,7 +686,7 @@ class HomeScreenState extends State<HomeScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(ctx).commonCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -1062,7 +1079,12 @@ class HomeScreenState extends State<HomeScreen>
         await LibraryFoldersStore.saveScanRoot(rootFolder);
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('"${picked.name}" expanded into ${expanded.length} items')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)
+                  .homeExpandedInto(picked.name, expanded.length),
+            ),
+          ),
         );
         return;
       }
@@ -1085,7 +1107,9 @@ class HomeScreenState extends State<HomeScreen>
     await LibraryFoldersStore.add(folder);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('"${picked.name}" added to your library')),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).homeAddedToLibrary(picked.name)),
+      ),
     );
     _resolveFolderMetadata([folder]);
   }
@@ -1177,10 +1201,8 @@ class HomeScreenState extends State<HomeScreen>
         title: Text(AppLocalizations.of(context).homeRemoveFromLibrary),
         content: Text(
           isGroup
-              ? '"${group.displayName}" and all its seasons will no longer '
-                'appear here. The files stay on your device.'
-              : '"${folder.name}" will no longer appear here. '
-                'The files stay on your device.',
+              ? AppLocalizations.of(context).homeRemovedGroupBody(group.displayName)
+              : AppLocalizations.of(context).homeRemovedFolderBody(folder.name),
         ),
         actions: [
           TextButton(
@@ -1240,8 +1262,7 @@ class HomeScreenState extends State<HomeScreen>
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).homeRemoveFromLibrary),
         content: Text(
-          '${list.length} ${list.length == 1 ? 'item' : 'items'} will no longer '
-          'appear here. The files stay on your device.',
+          AppLocalizations.of(context).homeRemovedItemsBody(list.length),
         ),
         actions: [
           TextButton(
@@ -1539,7 +1560,9 @@ class HomeScreenState extends State<HomeScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).homeRemoveFromContinue),
-        content: Text('"${video.title}" will no longer appear here.'),
+        content: Text(
+          AppLocalizations.of(context).homeRemovedVideoBody(video.title),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -1808,27 +1831,40 @@ class HomeScreenState extends State<HomeScreen>
                       PopupMenuItem(
                         value: 'group',
                         enabled: _selectedIds.length >= 2,
-                        child: const Text('Group'),
+                        child: Text(AppLocalizations.of(ctx).homeGroup),
                       ),
                       if (_ungroupableSelection())
-                        const PopupMenuItem(value: 'ungroup', child: Text('Ungroup')),
+                        PopupMenuItem(
+                          value: 'ungroup',
+                          child: Text(AppLocalizations.of(ctx).homeUngroup),
+                        ),
                       if (_selectedIds.isNotEmpty)
-                        const PopupMenuItem(value: 'remove', child: Text('Remove from library')),
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Text(
+                            AppLocalizations.of(ctx).homeRemoveFromLibrary,
+                          ),
+                        ),
                       // Irreversible file deletion, only offered when the
                       // selection is a single local file (a folder can hold
                       // many files, and a network share is never deletable).
                       if (_selectedDeletableFile() != null)
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete_file',
-                          child: Text('Delete file from device'),
+                          child: Text(
+                            AppLocalizations.of(ctx).homeDeleteFileFromDevice,
+                          ),
                         ),
-                      const PopupMenuItem(value: 'clear', child: Text('Clear selection')),
+                      PopupMenuItem(
+                        value: 'clear',
+                        child: Text(AppLocalizations.of(ctx).homeClearSelection),
+                      ),
                     ],
                   ),
                 ] else ...[
                   IconButton(
                     icon: const Icon(Icons.search),
-                    tooltip: 'Search library',
+                    tooltip: AppLocalizations.of(context).homeSearchLibrary,
                     onPressed: _openSearch,
                   ),
                   if (_seriesGroups.isNotEmpty || _entries.isNotEmpty)
@@ -2191,9 +2227,9 @@ class HomeScreenState extends State<HomeScreen>
   void _playDownload(DownloadJob job) {
     if (!File(job.destPath).existsSync()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('File not found - it may have been deleted.'),
-          duration: Duration(seconds: 3),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).homeFileNotFound),
+          duration: const Duration(seconds: 3),
         ),
       );
       return;
@@ -2508,7 +2544,7 @@ class HomeScreenState extends State<HomeScreen>
                   leading: const Icon(Icons.video_library_outlined),
                   title: Text(AppLocalizations.of(context).homeAddFolder),
                   subtitle: Text(
-                    'A TV-show folder, a movie folder\u2026',
+                    AppLocalizations.of(context).homeAddFolderDesc,
                   ),
                   onTap: () => Navigator.of(context).pop('add-folder'),
                 ),
@@ -2520,8 +2556,10 @@ class HomeScreenState extends State<HomeScreen>
                 ),
                 ListTile(
                   leading: const Icon(Icons.wifi_tethering),
-                  title: const Text('WiFi file transfer'),
-                  subtitle: const Text('Send videos from a PC browser'),
+                  title: Text(AppLocalizations.of(context).homeWifiTransfer),
+                  subtitle: Text(
+                    AppLocalizations.of(context).homeWifiTransferDesc,
+                  ),
                   onTap: () => Navigator.of(context).pop('wifi-transfer'),
                 ),
                 const Divider(height: 1),
@@ -2560,7 +2598,7 @@ class HomeScreenState extends State<HomeScreen>
                     ListTile(
                       leading: const Icon(Icons.perm_media_outlined),
                       title: const Text('Plex'),
-                      subtitle: const Text('Browse your Plex server'),
+                      subtitle: Text(AppLocalizations.of(context).homePlexDesc),
                       onTap: () => Navigator.of(context).pop('plex'),
                     ),
                     ListTile(
@@ -2667,7 +2705,7 @@ class HomeScreenState extends State<HomeScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text('Cancel'),
+            child: Text(AppLocalizations.of(dialogContext).commonCancel),
           ),
           TextButton(
             onPressed: () =>

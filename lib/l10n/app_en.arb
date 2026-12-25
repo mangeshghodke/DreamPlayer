@@ -3042,5 +3042,453 @@
   "settingsFaqProvidersA": "Either one works on its own - you can use TMDB only, TheTVDB only, or both.\n\nTMDB stays the primary provider because it covers movies and series most completely. TheTVDB is optional and kicks in when TMDB has no confident match for a file, which is common for some anime and older or more obscure series. If you only add a TheTVDB key and leave TMDB unset, it simply becomes your provider and everything still works.\n\nTo set one up, go to Settings → Metadata. Get a free TMDB key at themoviedb.org → Settings → API → Create, and a TheTVDB v4 key at thetvdb.com/api. TheTVDB also asks for a Subscriber PIN on some accounts - leave it blank if yours does not need one.\n\nKeys are stored in the platform secure store (Android Keystore / iOS Keychain), never in plain text.\n\nYou do not need to pick a provider anywhere else: \"Get info\" and \"Fix match\" search everything you have configured and show one combined result list, so a title that is only on TheTVDB will still turn up.",
   "@settingsFaqProvidersA": {
     "description": "settingsFaqProvidersA"
+  },
+  "homeNoVideosFound": "No videos found. Grant Photos & videos access and retry.",
+  "@homeNoVideosFound": {
+    "description": "homeNoVideosFound"
+  },
+  "homeGroupName": "Group name",
+  "@homeGroupName": {
+    "description": "homeGroupName"
+  },
+  "homeGroupNameHint": "e.g. Girls und Panzer das Finale",
+  "@homeGroupNameHint": {
+    "description": "homeGroupNameHint"
+  },
+  "homeGroup": "Group",
+  "@homeGroup": {
+    "description": "homeGroup"
+  },
+  "homeUngroupTitle": "Ungroup \"{name}\"?",
+  "@homeUngroupTitle": {
+    "description": "homeUngroupTitle",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeUngroupDesc": "The folders will appear as separate cards again.",
+  "@homeUngroupDesc": {
+    "description": "homeUngroupDesc"
+  },
+  "homeUngroup": "Ungroup",
+  "@homeUngroup": {
+    "description": "homeUngroup"
+  },
+  "homeDeleteFileTitle": "Delete file?",
+  "@homeDeleteFileTitle": {
+    "description": "homeDeleteFileTitle"
+  },
+  "homeDeleteFileBody": "This permanently deletes the file from your device. It cannot be undone.",
+  "@homeDeleteFileBody": {
+    "description": "homeDeleteFileBody"
+  },
+  "homeExpandedInto": "\"{name}\" expanded into {count} items",
+  "@homeExpandedInto": {
+    "description": "homeExpandedInto",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeAddedToLibrary": "\"{name}\" added to your library",
+  "@homeAddedToLibrary": {
+    "description": "homeAddedToLibrary",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRemovedGroupBody": "\"{name}\" and all its seasons will no longer appear here. The files stay on your device.",
+  "@homeRemovedGroupBody": {
+    "description": "homeRemovedGroupBody",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRemovedFolderBody": "\"{name}\" will no longer appear here. The files stay on your device.",
+  "@homeRemovedFolderBody": {
+    "description": "homeRemovedFolderBody",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRemovedItemsBody": "{count} items will no longer appear here. The files stay on your device.",
+  "@homeRemovedItemsBody": {
+    "description": "homeRemovedItemsBody",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeRemovedVideoBody": "\"{title}\" will no longer appear here.",
+  "@homeRemovedVideoBody": {
+    "description": "homeRemovedVideoBody",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDeleteFileFromDevice": "Delete file from device",
+  "@homeDeleteFileFromDevice": {
+    "description": "homeDeleteFileFromDevice"
+  },
+  "homeClearSelection": "Clear selection",
+  "@homeClearSelection": {
+    "description": "homeClearSelection"
+  },
+  "homeSearchLibrary": "Search library",
+  "@homeSearchLibrary": {
+    "description": "homeSearchLibrary"
+  },
+  "homeFileNotFound": "File not found - it may have been deleted.",
+  "@homeFileNotFound": {
+    "description": "homeFileNotFound"
+  },
+  "homeWifiTransfer": "WiFi file transfer",
+  "@homeWifiTransfer": {
+    "description": "homeWifiTransfer"
+  },
+  "homeWifiTransferDesc": "Send videos from a PC browser",
+  "@homeWifiTransferDesc": {
+    "description": "homeWifiTransferDesc"
+  },
+  "homePlexDesc": "Browse your Plex server",
+  "@homePlexDesc": {
+    "description": "homePlexDesc"
+  },
+  "homeAddFolderDesc": "A TV-show folder, a movie folder…",
+  "@homeAddFolderDesc": {
+    "description": "homeAddFolderDesc"
+  },
+  "playerOnLabel": "On",
+  "@playerOnLabel": {
+    "description": "on state label"
+  },
+  "playerProfileSave": "Save picture profile",
+  "@playerProfileSave": {
+    "description": "playerProfileSave"
+  },
+  "playerProfileName": "Profile name",
+  "@playerProfileName": {
+    "description": "playerProfileName"
+  },
+  "playerProfileNameHint": "e.g. Cinema",
+  "@playerProfileNameHint": {
+    "description": "playerProfileNameHint"
+  },
+  "playerChapterNShort": "Chapter {n}",
+  "@playerChapterNShort": {
+    "description": "playerChapterNShort",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSeekFailed": "Seek failed: {error}",
+  "@playerSeekFailed": {
+    "description": "playerSeekFailed",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "playerScreenFlip": "Screen flip",
+  "@playerScreenFlip": {
+    "description": "playerScreenFlip"
+  },
+  "playerVolumeAmpChannels": "Volume Amplification & Channels",
+  "@playerVolumeAmpChannels": {
+    "description": "playerVolumeAmpChannels"
+  },
+  "playerVolumeAmpOff": "Off (enable Transcode audio to AC3 in Settings)",
+  "@playerVolumeAmpOff": {
+    "description": "playerVolumeAmpOff"
+  },
+  "playerVolumeAmpBypassed": "Bypassed (native AC-3 / DTS passthrough)",
+  "@playerVolumeAmpBypassed": {
+    "description": "playerVolumeAmpBypassed"
+  },
+  "playerVolumeAmpEnable": "Enable \"Transcode audio to AC3\" in Settings → Audio for this to apply.",
+  "@playerVolumeAmpEnable": {
+    "description": "playerVolumeAmpEnable"
+  },
+  "playerVolumeAmpBypassNote": "Bypassed on native AC-3 / DTS passthrough (enable \"Apply transcode to all formats\" in Settings → Audio to amplify).",
+  "@playerVolumeAmpBypassNote": {
+    "description": "playerVolumeAmpBypassNote"
+  },
+  "playerABRepeat": "A-B repeat",
+  "@playerABRepeat": {
+    "description": "playerABRepeat"
+  },
+  "playerABPickB": "A {time} - pick B",
+  "@playerABPickB": {
+    "description": "playerABPickB",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerABSetA": "Set A to current position",
+  "@playerABSetA": {
+    "description": "playerABSetA"
+  },
+  "playerABSetB": "Set B to current position",
+  "@playerABSetB": {
+    "description": "playerABSetB"
+  },
+  "playerNightModeOnDesc": "On - compressed dynamic range",
+  "@playerNightModeOnDesc": {
+    "description": "playerNightModeOnDesc"
+  },
+  "playerSleepEndOfVideoShort": "End of video",
+  "@playerSleepEndOfVideoShort": {
+    "description": "playerSleepEndOfVideoShort"
+  },
+  "playerSleepMinutes": "{count} minutes",
+  "@playerSleepMinutes": {
+    "description": "playerSleepMinutes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerSleepLeft": "{time} left",
+  "@playerSleepLeft": {
+    "description": "playerSleepLeft",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerAudioLater": "+{seconds} s (audio later)",
+  "@playerAudioLater": {
+    "description": "playerAudioLater",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "playerAudioEarlier": "{seconds} s (audio earlier)",
+  "@playerAudioEarlier": {
+    "description": "playerAudioEarlier",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSkipIntro": "Skip intro",
+  "@playerSkipIntro": {
+    "description": "playerSkipIntro"
+  },
+  "playerSkipRecap": "Skip recap",
+  "@playerSkipRecap": {
+    "description": "playerSkipRecap"
+  },
+  "playerSkipCredits": "Skip credits",
+  "@playerSkipCredits": {
+    "description": "playerSkipCredits"
+  },
+  "playerSkipTo": "to {time}",
+  "@playerSkipTo": {
+    "description": "playerSkipTo",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "playerSaveCurrentProfile": "Save current as…",
+  "@playerSaveCurrentProfile": {
+    "description": "playerSaveCurrentProfile"
+  },
+  "playerDeleteProfile": "Delete profile",
+  "@playerDeleteProfile": {
+    "description": "playerDeleteProfile"
+  },
+  "playerProfileSaved": "Saved profile \"{name}\"",
+  "@playerProfileSaved": {
+    "description": "playerProfileSaved",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playerProfileSaveFailed": "Could not save (name empty or store full)",
+  "@playerProfileSaveFailed": {
+    "description": "playerProfileSaveFailed"
+  },
+  "playerNoProfiles": "No saved profiles yet.",
+  "@playerNoProfiles": {
+    "description": "playerNoProfiles"
+  },
+  "playerBrowseDeviceStorage": "Browse device storage…",
+  "@playerBrowseDeviceStorage": {
+    "description": "playerBrowseDeviceStorage"
+  },
+  "playerSubtitlesOnNas": "Subtitles on NAS",
+  "@playerSubtitlesOnNas": {
+    "description": "playerSubtitlesOnNas"
+  },
+  "playerInfoDuration": "Duration",
+  "@playerInfoDuration": {
+    "description": "playerInfoDuration"
+  },
+  "playerInfoVideoFps": "Video fps",
+  "@playerInfoVideoFps": {
+    "description": "playerInfoVideoFps"
+  },
+  "playerInfoVideoBitrate": "Video bitrate",
+  "@playerInfoVideoBitrate": {
+    "description": "playerInfoVideoBitrate"
+  },
+  "playerInfoVideoDecoder": "Video decoder",
+  "@playerInfoVideoDecoder": {
+    "description": "playerInfoVideoDecoder"
+  },
+  "playerInfoAudioCodec": "Audio codec",
+  "@playerInfoAudioCodec": {
+    "description": "playerInfoAudioCodec"
+  },
+  "playerInfoAudioChannels": "Audio channels",
+  "@playerInfoAudioChannels": {
+    "description": "playerInfoAudioChannels"
+  },
+  "playerInfoAudioBitrate": "Audio bitrate",
+  "@playerInfoAudioBitrate": {
+    "description": "playerInfoAudioBitrate"
+  },
+  "playerInfoAudioSampleRate": "Audio sample rate",
+  "@playerInfoAudioSampleRate": {
+    "description": "playerInfoAudioSampleRate"
+  },
+  "playerInfoAudioDecoder": "Audio decoder",
+  "@playerInfoAudioDecoder": {
+    "description": "playerInfoAudioDecoder"
+  },
+  "playerInfoArtist": "Artist",
+  "@playerInfoArtist": {
+    "description": "playerInfoArtist"
+  },
+  "playerInfoAlbum": "Album",
+  "@playerInfoAlbum": {
+    "description": "playerInfoAlbum"
+  },
+  "playerInfoLyrics": "Lyrics",
+  "@playerInfoLyrics": {
+    "description": "playerInfoLyrics"
+  },
+  "playerInfoSyncedLrc": "Synced (LRC)",
+  "@playerInfoSyncedLrc": {
+    "description": "playerInfoSyncedLrc"
+  },
+  "playerInfoPlainText": "Plain text",
+  "@playerInfoPlainText": {
+    "description": "playerInfoPlainText"
+  },
+  "playerInfoFormatCodec": "Format / codec",
+  "@playerInfoFormatCodec": {
+    "description": "playerInfoFormatCodec"
+  },
+  "playerInfoSampleRate": "Sample rate",
+  "@playerInfoSampleRate": {
+    "description": "playerInfoSampleRate"
+  },
+  "playerInfoBitDepth": "Bit depth",
+  "@playerInfoBitDepth": {
+    "description": "playerInfoBitDepth"
+  },
+  "playerInfoBitRate": "Bit rate",
+  "@playerInfoBitRate": {
+    "description": "playerInfoBitRate"
+  },
+  "playerInfoQuality": "Quality",
+  "@playerInfoQuality": {
+    "description": "playerInfoQuality"
+  },
+  "playerInfoFileLocation": "File location",
+  "@playerInfoFileLocation": {
+    "description": "playerInfoFileLocation"
+  },
+  "playerInfoUnknown": "Unknown",
+  "@playerInfoUnknown": {
+    "description": "playerInfoUnknown"
+  },
+  "playerUpscaled": "Upscaled",
+  "@playerUpscaled": {
+    "description": "playerUpscaled"
+  },
+  "playerPassThroughDecode": "Passthrough (a decode)",
+  "@playerPassThroughDecode": {
+    "description": "playerPassThroughDecode"
+  },
+  "playerSwDecode": "SW (a decode)",
+  "@playerSwDecode": {
+    "description": "playerSwDecode"
+  },
+  "playerHwDecodeV": "HW (v decode)",
+  "@playerHwDecodeV": {
+    "description": "playerHwDecodeV"
+  },
+  "playerSwDecodeV": "SW (v decode)",
+  "@playerSwDecodeV": {
+    "description": "playerSwDecodeV"
+  },
+  "playerHwDecodeA": "HW (a decode)",
+  "@playerHwDecodeA": {
+    "description": "playerHwDecodeA"
+  },
+  "playerSwDecodeA": "SW (a decode)",
+  "@playerSwDecodeA": {
+    "description": "playerSwDecodeA"
+  },
+  "playerHdrToneMapped": "Tone-mapped SDR",
+  "@playerHdrToneMapped": {
+    "description": "playerHdrToneMapped"
+  },
+  "playerHdrOutput": "HDR output",
+  "@playerHdrOutput": {
+    "description": "playerHdrOutput"
+  },
+  "playerSubtitleDelayLiveNote": "Live on iOS · reopens at same position on Android",
+  "@playerSubtitleDelayLiveNote": {
+    "description": "playerSubtitleDelayLiveNote"
+  },
+  "playerChapterCount": "{count} chapters",
+  "@playerChapterCount": {
+    "description": "playerChapterCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playerAnime4kPreset": "Preset",
+  "@playerAnime4kPreset": {
+    "description": "anime4k preset label"
+  },
+  "playerProfiles": "Profiles",
+  "@playerProfiles": {
+    "description": "picture profiles heading"
   }
 }

@@ -42,7 +42,7 @@ void main() {
 
   group('home + menu', () {
     test('the menu offers WiFi file transfer', () {
-      expect(home, contains("'WiFi file transfer'"));
+      expect(home, contains('homeWifiTransfer'));
       expect(home, contains("pop('wifi-transfer')"));
       expect(home, contains("case 'wifi-transfer':"));
       expect(home, contains('const WifiTransferScreen()'));

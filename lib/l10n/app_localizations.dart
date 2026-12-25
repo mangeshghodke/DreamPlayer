@@ -4519,6 +4519,546 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Either one works on its own - you can use TMDB only, TheTVDB only, or both.\n\nTMDB stays the primary provider because it covers movies and series most completely. TheTVDB is optional and kicks in when TMDB has no confident match for a file, which is common for some anime and older or more obscure series. If you only add a TheTVDB key and leave TMDB unset, it simply becomes your provider and everything still works.\n\nTo set one up, go to Settings → Metadata. Get a free TMDB key at themoviedb.org → Settings → API → Create, and a TheTVDB v4 key at thetvdb.com/api. TheTVDB also asks for a Subscriber PIN on some accounts - leave it blank if yours does not need one.\n\nKeys are stored in the platform secure store (Android Keystore / iOS Keychain), never in plain text.\n\nYou do not need to pick a provider anywhere else: \"Get info\" and \"Fix match\" search everything you have configured and show one combined result list, so a title that is only on TheTVDB will still turn up.'**
   String get settingsFaqProvidersA;
+
+  /// homeNoVideosFound
+  ///
+  /// In en, this message translates to:
+  /// **'No videos found. Grant Photos & videos access and retry.'**
+  String get homeNoVideosFound;
+
+  /// homeGroupName
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get homeGroupName;
+
+  /// homeGroupNameHint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Girls und Panzer das Finale'**
+  String get homeGroupNameHint;
+
+  /// homeGroup
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get homeGroup;
+
+  /// homeUngroupTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Ungroup \"{name}\"?'**
+  String homeUngroupTitle(String name);
+
+  /// homeUngroupDesc
+  ///
+  /// In en, this message translates to:
+  /// **'The folders will appear as separate cards again.'**
+  String get homeUngroupDesc;
+
+  /// homeUngroup
+  ///
+  /// In en, this message translates to:
+  /// **'Ungroup'**
+  String get homeUngroup;
+
+  /// homeDeleteFileTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Delete file?'**
+  String get homeDeleteFileTitle;
+
+  /// homeDeleteFileBody
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes the file from your device. It cannot be undone.'**
+  String get homeDeleteFileBody;
+
+  /// homeExpandedInto
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" expanded into {count} items'**
+  String homeExpandedInto(String name, int count);
+
+  /// homeAddedToLibrary
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" added to your library'**
+  String homeAddedToLibrary(String name);
+
+  /// homeRemovedGroupBody
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" and all its seasons will no longer appear here. The files stay on your device.'**
+  String homeRemovedGroupBody(String name);
+
+  /// homeRemovedFolderBody
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" will no longer appear here. The files stay on your device.'**
+  String homeRemovedFolderBody(String name);
+
+  /// homeRemovedItemsBody
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items will no longer appear here. The files stay on your device.'**
+  String homeRemovedItemsBody(int count);
+
+  /// homeRemovedVideoBody
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" will no longer appear here.'**
+  String homeRemovedVideoBody(String title);
+
+  /// homeDeleteFileFromDevice
+  ///
+  /// In en, this message translates to:
+  /// **'Delete file from device'**
+  String get homeDeleteFileFromDevice;
+
+  /// homeClearSelection
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get homeClearSelection;
+
+  /// homeSearchLibrary
+  ///
+  /// In en, this message translates to:
+  /// **'Search library'**
+  String get homeSearchLibrary;
+
+  /// homeFileNotFound
+  ///
+  /// In en, this message translates to:
+  /// **'File not found - it may have been deleted.'**
+  String get homeFileNotFound;
+
+  /// homeWifiTransfer
+  ///
+  /// In en, this message translates to:
+  /// **'WiFi file transfer'**
+  String get homeWifiTransfer;
+
+  /// homeWifiTransferDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Send videos from a PC browser'**
+  String get homeWifiTransferDesc;
+
+  /// homePlexDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Browse your Plex server'**
+  String get homePlexDesc;
+
+  /// homeAddFolderDesc
+  ///
+  /// In en, this message translates to:
+  /// **'A TV-show folder, a movie folder…'**
+  String get homeAddFolderDesc;
+
+  /// on state label
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get playerOnLabel;
+
+  /// playerProfileSave
+  ///
+  /// In en, this message translates to:
+  /// **'Save picture profile'**
+  String get playerProfileSave;
+
+  /// playerProfileName
+  ///
+  /// In en, this message translates to:
+  /// **'Profile name'**
+  String get playerProfileName;
+
+  /// playerProfileNameHint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Cinema'**
+  String get playerProfileNameHint;
+
+  /// playerChapterNShort
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {n}'**
+  String playerChapterNShort(int n);
+
+  /// playerSeekFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Seek failed: {error}'**
+  String playerSeekFailed(String error);
+
+  /// playerScreenFlip
+  ///
+  /// In en, this message translates to:
+  /// **'Screen flip'**
+  String get playerScreenFlip;
+
+  /// playerVolumeAmpChannels
+  ///
+  /// In en, this message translates to:
+  /// **'Volume Amplification & Channels'**
+  String get playerVolumeAmpChannels;
+
+  /// playerVolumeAmpOff
+  ///
+  /// In en, this message translates to:
+  /// **'Off (enable Transcode audio to AC3 in Settings)'**
+  String get playerVolumeAmpOff;
+
+  /// playerVolumeAmpBypassed
+  ///
+  /// In en, this message translates to:
+  /// **'Bypassed (native AC-3 / DTS passthrough)'**
+  String get playerVolumeAmpBypassed;
+
+  /// playerVolumeAmpEnable
+  ///
+  /// In en, this message translates to:
+  /// **'Enable \"Transcode audio to AC3\" in Settings → Audio for this to apply.'**
+  String get playerVolumeAmpEnable;
+
+  /// playerVolumeAmpBypassNote
+  ///
+  /// In en, this message translates to:
+  /// **'Bypassed on native AC-3 / DTS passthrough (enable \"Apply transcode to all formats\" in Settings → Audio to amplify).'**
+  String get playerVolumeAmpBypassNote;
+
+  /// playerABRepeat
+  ///
+  /// In en, this message translates to:
+  /// **'A-B repeat'**
+  String get playerABRepeat;
+
+  /// playerABPickB
+  ///
+  /// In en, this message translates to:
+  /// **'A {time} - pick B'**
+  String playerABPickB(String time);
+
+  /// playerABSetA
+  ///
+  /// In en, this message translates to:
+  /// **'Set A to current position'**
+  String get playerABSetA;
+
+  /// playerABSetB
+  ///
+  /// In en, this message translates to:
+  /// **'Set B to current position'**
+  String get playerABSetB;
+
+  /// playerNightModeOnDesc
+  ///
+  /// In en, this message translates to:
+  /// **'On - compressed dynamic range'**
+  String get playerNightModeOnDesc;
+
+  /// playerSleepEndOfVideoShort
+  ///
+  /// In en, this message translates to:
+  /// **'End of video'**
+  String get playerSleepEndOfVideoShort;
+
+  /// playerSleepMinutes
+  ///
+  /// In en, this message translates to:
+  /// **'{count} minutes'**
+  String playerSleepMinutes(int count);
+
+  /// playerSleepLeft
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String playerSleepLeft(String time);
+
+  /// playerAudioLater
+  ///
+  /// In en, this message translates to:
+  /// **'+{seconds} s (audio later)'**
+  String playerAudioLater(String seconds);
+
+  /// playerAudioEarlier
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s (audio earlier)'**
+  String playerAudioEarlier(String seconds);
+
+  /// playerSkipIntro
+  ///
+  /// In en, this message translates to:
+  /// **'Skip intro'**
+  String get playerSkipIntro;
+
+  /// playerSkipRecap
+  ///
+  /// In en, this message translates to:
+  /// **'Skip recap'**
+  String get playerSkipRecap;
+
+  /// playerSkipCredits
+  ///
+  /// In en, this message translates to:
+  /// **'Skip credits'**
+  String get playerSkipCredits;
+
+  /// playerSkipTo
+  ///
+  /// In en, this message translates to:
+  /// **'to {time}'**
+  String playerSkipTo(String time);
+
+  /// playerSaveCurrentProfile
+  ///
+  /// In en, this message translates to:
+  /// **'Save current as…'**
+  String get playerSaveCurrentProfile;
+
+  /// playerDeleteProfile
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile'**
+  String get playerDeleteProfile;
+
+  /// playerProfileSaved
+  ///
+  /// In en, this message translates to:
+  /// **'Saved profile \"{name}\"'**
+  String playerProfileSaved(String name);
+
+  /// playerProfileSaveFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save (name empty or store full)'**
+  String get playerProfileSaveFailed;
+
+  /// playerNoProfiles
+  ///
+  /// In en, this message translates to:
+  /// **'No saved profiles yet.'**
+  String get playerNoProfiles;
+
+  /// playerBrowseDeviceStorage
+  ///
+  /// In en, this message translates to:
+  /// **'Browse device storage…'**
+  String get playerBrowseDeviceStorage;
+
+  /// playerSubtitlesOnNas
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles on NAS'**
+  String get playerSubtitlesOnNas;
+
+  /// playerInfoDuration
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get playerInfoDuration;
+
+  /// playerInfoVideoFps
+  ///
+  /// In en, this message translates to:
+  /// **'Video fps'**
+  String get playerInfoVideoFps;
+
+  /// playerInfoVideoBitrate
+  ///
+  /// In en, this message translates to:
+  /// **'Video bitrate'**
+  String get playerInfoVideoBitrate;
+
+  /// playerInfoVideoDecoder
+  ///
+  /// In en, this message translates to:
+  /// **'Video decoder'**
+  String get playerInfoVideoDecoder;
+
+  /// playerInfoAudioCodec
+  ///
+  /// In en, this message translates to:
+  /// **'Audio codec'**
+  String get playerInfoAudioCodec;
+
+  /// playerInfoAudioChannels
+  ///
+  /// In en, this message translates to:
+  /// **'Audio channels'**
+  String get playerInfoAudioChannels;
+
+  /// playerInfoAudioBitrate
+  ///
+  /// In en, this message translates to:
+  /// **'Audio bitrate'**
+  String get playerInfoAudioBitrate;
+
+  /// playerInfoAudioSampleRate
+  ///
+  /// In en, this message translates to:
+  /// **'Audio sample rate'**
+  String get playerInfoAudioSampleRate;
+
+  /// playerInfoAudioDecoder
+  ///
+  /// In en, this message translates to:
+  /// **'Audio decoder'**
+  String get playerInfoAudioDecoder;
+
+  /// playerInfoArtist
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get playerInfoArtist;
+
+  /// playerInfoAlbum
+  ///
+  /// In en, this message translates to:
+  /// **'Album'**
+  String get playerInfoAlbum;
+
+  /// playerInfoLyrics
+  ///
+  /// In en, this message translates to:
+  /// **'Lyrics'**
+  String get playerInfoLyrics;
+
+  /// playerInfoSyncedLrc
+  ///
+  /// In en, this message translates to:
+  /// **'Synced (LRC)'**
+  String get playerInfoSyncedLrc;
+
+  /// playerInfoPlainText
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text'**
+  String get playerInfoPlainText;
+
+  /// playerInfoFormatCodec
+  ///
+  /// In en, this message translates to:
+  /// **'Format / codec'**
+  String get playerInfoFormatCodec;
+
+  /// playerInfoSampleRate
+  ///
+  /// In en, this message translates to:
+  /// **'Sample rate'**
+  String get playerInfoSampleRate;
+
+  /// playerInfoBitDepth
+  ///
+  /// In en, this message translates to:
+  /// **'Bit depth'**
+  String get playerInfoBitDepth;
+
+  /// playerInfoBitRate
+  ///
+  /// In en, this message translates to:
+  /// **'Bit rate'**
+  String get playerInfoBitRate;
+
+  /// playerInfoQuality
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get playerInfoQuality;
+
+  /// playerInfoFileLocation
+  ///
+  /// In en, this message translates to:
+  /// **'File location'**
+  String get playerInfoFileLocation;
+
+  /// playerInfoUnknown
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get playerInfoUnknown;
+
+  /// playerUpscaled
+  ///
+  /// In en, this message translates to:
+  /// **'Upscaled'**
+  String get playerUpscaled;
+
+  /// playerPassThroughDecode
+  ///
+  /// In en, this message translates to:
+  /// **'Passthrough (a decode)'**
+  String get playerPassThroughDecode;
+
+  /// playerSwDecode
+  ///
+  /// In en, this message translates to:
+  /// **'SW (a decode)'**
+  String get playerSwDecode;
+
+  /// playerHwDecodeV
+  ///
+  /// In en, this message translates to:
+  /// **'HW (v decode)'**
+  String get playerHwDecodeV;
+
+  /// playerSwDecodeV
+  ///
+  /// In en, this message translates to:
+  /// **'SW (v decode)'**
+  String get playerSwDecodeV;
+
+  /// playerHwDecodeA
+  ///
+  /// In en, this message translates to:
+  /// **'HW (a decode)'**
+  String get playerHwDecodeA;
+
+  /// playerSwDecodeA
+  ///
+  /// In en, this message translates to:
+  /// **'SW (a decode)'**
+  String get playerSwDecodeA;
+
+  /// playerHdrToneMapped
+  ///
+  /// In en, this message translates to:
+  /// **'Tone-mapped SDR'**
+  String get playerHdrToneMapped;
+
+  /// playerHdrOutput
+  ///
+  /// In en, this message translates to:
+  /// **'HDR output'**
+  String get playerHdrOutput;
+
+  /// playerSubtitleDelayLiveNote
+  ///
+  /// In en, this message translates to:
+  /// **'Live on iOS · reopens at same position on Android'**
+  String get playerSubtitleDelayLiveNote;
+
+  /// playerChapterCount
+  ///
+  /// In en, this message translates to:
+  /// **'{count} chapters'**
+  String playerChapterCount(int count);
+
+  /// anime4k preset label
+  ///
+  /// In en, this message translates to:
+  /// **'Preset'**
+  String get playerAnime4kPreset;
+
+  /// picture profiles heading
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles'**
+  String get playerProfiles;
 }
 
 class _AppLocalizationsDelegate

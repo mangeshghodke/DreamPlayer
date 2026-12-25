@@ -3468,24 +3468,24 @@ Future<void> _offerVc1Mpv() async {
       builder: (ctx) {
         final controller = TextEditingController();
         return AlertDialog(
-          title: const Text('Save picture profile'),
+          title: Text(AppLocalizations.of(ctx).playerProfileSave),
           content: TvTextField(
             controller: controller,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Profile name',
-              hintText: 'e.g. Cinema',
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(ctx).playerProfileName,
+              hintText: AppLocalizations.of(ctx).playerProfileNameHint,
             ),
             onSubmitted: (v) => Navigator.of(ctx).pop(v.trim()),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
+              child: Text(AppLocalizations.of(ctx).commonCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-              child: const Text('Save'),
+              child: Text(AppLocalizations.of(ctx).commonSave),
             ),
           ],
         );
@@ -3505,7 +3505,9 @@ Future<void> _offerVc1Mpv() async {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          ok ? 'Saved profile "$name"' : 'Could not save (name empty or store full)',
+          ok
+              ? AppLocalizations.of(context).playerProfileSaved(name)
+              : AppLocalizations.of(context).playerProfileSaveFailed,
         ),
       ),
     );
@@ -3905,7 +3907,11 @@ Future<void> _offerVc1Mpv() async {
     while (DateTime.now().isBefore(deadline)) {
       if (!mounted || token != _mpvChapterProbeToken) return;
       attempts++;
-      final found = await _probeMpvChapters(platform, attempts);
+      final found = await _probeMpvChapters(
+        platform,
+        attempts,
+        AppLocalizations.of(context).playerChapterNShort,
+      );
       if (found.length > 1) {
         debugPrint(
           'mpv: ${found.length} chapters after $attempts probe(s) - '
@@ -3925,6 +3931,7 @@ Future<void> _offerVc1Mpv() async {
   Future<List<ExoChapter>> _probeMpvChapters(
     NativePlayer platform,
     int attempt,
+    String Function(int n) chapterTitle,
   ) async {
     final found = <ExoChapter>[];
     try {
@@ -3947,7 +3954,7 @@ Future<void> _offerVc1Mpv() async {
         final clean = title.trim();
         found.add(
           ExoChapter(
-            title: clean.isEmpty ? 'Chapter ${i + 1}' : clean,
+            title: clean.isEmpty ? chapterTitle(i + 1) : clean,
             startMs: (seconds * 1000).round(),
           ),
         );
@@ -4999,7 +5006,7 @@ Future<void> _offerVc1Mpv() async {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Seek failed: $e'),
+            content: Text(AppLocalizations.of(context).playerSeekFailed('$e')),
             duration: const Duration(seconds: 3),
           ),
         );
@@ -6980,7 +6987,7 @@ if (mounted) setState(_applySwipeValue);
               Padding(
                 padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
                 child: Text(
-                  'Subtitles',
+                  AppLocalizations.of(context).playerSubtitles,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 16,
@@ -7235,38 +7242,38 @@ if (mounted) setState(_applySwipeValue);
         (label: l.playerResolution, value: _resolutionInfoLabel!),
       // Duration, from the probe / engine (MediaInfo shows it).
       if (_duration.inMilliseconds > 0)
-        (label: 'Duration', value: _formatDuration(_duration)),
+        (label: l.playerInfoDuration, value: _formatDuration(_duration)),
       // HDR format.
       if (!_isAudioOnly)
         (
-          label: 'HDR',
+          label: l.settingsBadgeHdrLabel,
           value: _mpvReady
               ? _mpvHdrChipLabel
               : (_toneMappedToSdr ? 'Tone-mapped SDR · $_hdrLabel' : _hdrLabel),
         ),
       // Video codec (MediaInfo: Codec / Format).
       if (!_isAudioOnly && _videoCodecInfoLabel != null)
-        (label: 'Video codec', value: _videoCodecInfoLabel!),
+        (label: l.settingsBadgeVideoCodec, value: _videoCodecInfoLabel!),
       // Video frame rate + bitrate (MediaInfo: Frame rate / Bit rate).
       if (!_isAudioOnly && videoFps != null && videoFps > 0)
-        (label: 'Video fps', value: formatFps(videoFps)),
+        (label: l.playerInfoVideoFps, value: formatFps(videoFps)),
       if (!_isAudioOnly && videoBitrateKbps != null && videoBitrateKbps > 0)
-        (label: 'Video bitrate', value: formatBitrate(videoBitrateKbps)),
+        (label: l.playerInfoVideoBitrate, value: formatBitrate(videoBitrateKbps)),
       // Video decoder (issue #71: MediaInfo-style HW/SW marker).
       if (!_isAudioOnly && _mpvReady)
         (
-          label: 'Video decoder',
+          label: l.playerInfoVideoDecoder,
           value: 'libmpv · ${_mpvHwdecMode == "no" ? "software" : _mpvHwdecMode == "mediacodec" ? "hardware" : _mpvHwdecMode == "mediacodec-copy" ? "hardware (copy)" : "hardware (auto)"}',
         ),
       if (!_isAudioOnly && !_mpvReady && _liveDecoderName != null)
         (
-          label: 'Video decoder',
+          label: l.playerInfoVideoDecoder,
           value: '$_liveDecoderName${(_isHwDecoder ?? true) ? " · hardware" : " · software"}',
         ),
       // Audio codec + language (MediaInfo: Format / Language).
       if (_audioInfoLabel != null || _liveAudioPassthrough)
         (
-          label: 'Audio codec',
+          label: l.playerInfoAudioCodec,
           value: _liveAudioPassthrough
               ? '${_audioInfoLabel ?? "Audio"} · Passthrough'
               : _audioInfoLabel!,
@@ -7276,19 +7283,19 @@ if (mounted) setState(_applySwipeValue);
       if ((_liveAudioChannelCount != null && _liveAudioChannelCount! > 0) ||
           (_mpvReady && _mpvAudioChannels != null))
         (
-          label: 'Audio channels',
+          label: l.playerInfoAudioChannels,
           value: channelsLabel(
               _mpvReady ? _mpvAudioChannels : _liveAudioChannelCount),
         ),
       // Audio bitrate + sample rate (MediaInfo: Bit rate / Sampling rate).
       // Skip when the engine reports 0 (unknown bitrate).
       if (audioBitrateKbps != null && audioBitrateKbps > 0)
-        (label: 'Audio bitrate', value: formatBitrate(audioBitrateKbps)),
+        (label: l.playerInfoAudioBitrate, value: formatBitrate(audioBitrateKbps)),
       if (audioSampleRateText != null)
-        (label: 'Audio sample rate', value: audioSampleRateText),
+        (label: l.playerInfoAudioSampleRate, value: audioSampleRateText),
       // Audio decoder (issue #71).
       if (_statsAudioDecoderLine != null)
-        (label: 'Audio decoder', value: _statsAudioDecoderLine!),
+        (label: l.playerInfoAudioDecoder, value: _statsAudioDecoderLine!),
 
       // Audio-only files: an "Audio properties" block (user request
       // 2026-11-27): title/artist/album tags,
@@ -7296,14 +7303,14 @@ if (mounted) setState(_applySwipeValue);
       if (_isAudioOnly) ...[
         // (Title row is the shared playerTitle row above, using the tag.)
         if (_audioProbe?.audioArtist case final a? when a.isNotEmpty)
-          (label: 'Artist', value: a),
+          (label: l.playerInfoArtist, value: a),
         if (_audioProbe?.audioAlbum case final al? when al.isNotEmpty)
-          (label: 'Album', value: al),
+          (label: l.playerInfoAlbum, value: al),
         if (_hasLyrics)
-          (label: 'Lyrics', value: _hasSyncedLyrics ? 'Synced (LRC)' : 'Plain text'),
+          (label: l.playerInfoLyrics, value: _hasSyncedLyrics ? l.playerInfoSyncedLrc : l.playerInfoPlainText),
         if (_audioProbe != null) ...[
           (
-            label: 'Format / codec',
+            label: l.playerInfoFormatCodec,
             value: () {
               final name = video.path ?? video.uri ?? video.title;
               final dot = name.lastIndexOf('.');
@@ -7324,10 +7331,10 @@ if (mounted) setState(_applySwipeValue);
         // exist on the iOS engine). Probe first, live engine values as the
         // fallback, so the rows show on every platform/source.
         (
-          label: 'Sample rate',
+          label: l.playerInfoSampleRate,
           value: () {
             final r = _audioProbe?.audioSampleRate ?? audioSampleRateHz;
-            if (r == null || r <= 0) return 'Unknown';
+            if (r == null || r <= 0) return l.playerInfoUnknown;
             if (r >= 1000) {
               final khz = r / 1000;
               // 44100 -> "44.1 kHz", 48000 -> "48 kHz", 96000 -> "96 kHz"
@@ -7338,14 +7345,14 @@ if (mounted) setState(_applySwipeValue);
           }(),
         ),
         (
-          label: 'Bit depth',
+          label: l.playerInfoBitDepth,
           value: () {
             final b = _audioProbe?.audioBits;
-            return b != null && b > 0 ? '$b-bit' : 'Unknown';
+            return b != null && b > 0 ? '$b-bit' : l.playerInfoUnknown;
           }(),
         ),
         (
-          label: 'Bit rate',
+          label: l.playerInfoBitRate,
           value: () {
             // 1. the probe's audio-track bitrate, 2. the probe's container
             // (overall) bitrate, 3. the live engine stat, 4. computed from
@@ -7366,7 +7373,7 @@ if (mounted) setState(_applySwipeValue);
               final kbps = size * 8 / durMs;
               return formatBitrate(kbps);
             }
-            return 'Unknown';
+            return l.playerInfoUnknown;
           }(),
         ),
         // ONE Quality row, the same word the pill shows (user report 2026-12-03:
@@ -7384,10 +7391,10 @@ if (mounted) setState(_applySwipeValue);
             bits: _audioProbe?.audioBits,
           );
           return q.isNotEmpty
-              ? <({String label, String value})>[(label: 'Quality', value: q)]
+              ? <({String label, String value})>[(label: l.playerInfoQuality, value: q)]
               : <({String label, String value})>[];
         }(),
-        (label: 'File location', value: video.path ?? video.uri ?? sourceUrl),
+        (label: l.playerInfoFileLocation, value: video.path ?? video.uri ?? sourceUrl),
       ],
       if (_transcodeActive ||
           video.isTranscoded ||
@@ -7618,7 +7625,7 @@ if (mounted) setState(_applySwipeValue);
               Padding(
                 padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
                 child: Text(
-                  'Subtitles',
+                  AppLocalizations.of(context).playerSubtitles,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 16,
@@ -8030,7 +8037,7 @@ if (mounted) setState(_applySwipeValue);
                 Padding(
                   padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
                   child: Text(
-                    'Subtitles on NAS',
+                    AppLocalizations.of(context).playerSubtitlesOnNas,
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -8062,7 +8069,7 @@ if (mounted) setState(_applySwipeValue);
                 _tvListTile(
                   leading: const Icon(Icons.file_open, color: Colors.white70),
                   title: Text(
-                    'Browse device storage…',
+                    AppLocalizations.of(context).playerBrowseDeviceStorage,
                     style: TextStyle(color: Colors.white),
                   ),
                   onTap: () => Navigator.of(context).pop('__BROWSE__'),
@@ -8377,7 +8384,9 @@ if (mounted) setState(_applySwipeValue);
                         style: TextStyle(color: Colors.white),
                       ),
                       trailing: Text(
-                        _statsHudVisible ? 'On' : 'Off',
+                        _statsHudVisible
+                            ? AppLocalizations.of(context).playerOnLabel
+                            : AppLocalizations.of(context).commonOff,
                         style: const TextStyle(color: Colors.white54),
                       ),
                       onTap: () {
@@ -8388,7 +8397,7 @@ if (mounted) setState(_applySwipeValue);
                   // Aspect ratio dropdown
                   _tvListTile(
                     leading: const Icon(Icons.aspect_ratio, color: Colors.white70),
-                    title: Text('Aspect ratio', style: TextStyle(color: Colors.white)),
+                    title: Text(AppLocalizations.of(context).playerAspectRatio, style: TextStyle(color: Colors.white)),
                     subtitle: Text(_fitMode.label, style: const TextStyle(color: Colors.white54, fontSize: 12)),
                     trailing: Icon(expandAspect ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
                     onTap: () => setSheet(() => expandAspect = !expandAspect),
@@ -8419,7 +8428,7 @@ if (mounted) setState(_applySwipeValue);
                   // Screen flip dropdown (mirror the video surface) - quick win #15
                   _tvListTile(
                     leading: const Icon(Icons.flip, color: Colors.white70),
-                    title: Text('Screen flip', style: TextStyle(color: Colors.white)),
+                    title: Text(AppLocalizations.of(context).playerScreenFlip, style: TextStyle(color: Colors.white)),
                     subtitle: Text(_screenFlip.label, style: const TextStyle(color: Colors.white54, fontSize: 12)),
                     trailing: Icon(expandFlip ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
                     onTap: () => setSheet(() => expandFlip = !expandFlip),
@@ -8455,7 +8464,7 @@ if (mounted) setState(_applySwipeValue);
                       _tvListTile(
                         leading: const Icon(Icons.network_check,
                             color: Colors.white70),
-                        title: Text('Stream quality',
+                        title: Text(AppLocalizations.of(context).playerStreamQuality,
                             style: TextStyle(color: Colors.white)),
                         subtitle: Text(_streamQuality.label,
                             style: const TextStyle(
@@ -8523,7 +8532,7 @@ if (mounted) setState(_applySwipeValue);
                   // Playback speed dropdown
                   _tvListTile(
                     leading: const Icon(Icons.speed, color: Colors.white70),
-                    title: Text('Playback speed', style: TextStyle(color: Colors.white)),
+                    title: Text(AppLocalizations.of(context).playerPlaybackSpeed, style: TextStyle(color: Colors.white)),
                     subtitle: Text(speedLabel(_playbackSpeed), style: const TextStyle(color: Colors.white54, fontSize: 12)),
                     trailing: Icon(expandSpeed ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
                     onTap: () => setSheet(() => expandSpeed = !expandSpeed),
@@ -8621,10 +8630,12 @@ if (mounted) setState(_applySwipeValue);
                     title: Text(AppLocalizations.of(context).playerSleepTimer, style: TextStyle(color: Colors.white)),
                     subtitle: Text(
                       _sleepCountdown != null
-                          ? '${_sleepCountdown!} left'
+                          ? AppLocalizations.of(context)
+                              .playerSleepLeft(_sleepCountdown!)
                           : _sleepAtEnd
-                              ? 'End of video'
-                              : 'Off',
+                              ? AppLocalizations.of(context)
+                                  .playerSleepEndOfVideoShort
+                              : AppLocalizations.of(context).commonOff,
                       style: const TextStyle(color: Colors.white54, fontSize: 12),
                     ),
                     trailing: Icon(expandSleep ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
@@ -8635,13 +8646,13 @@ if (mounted) setState(_applySwipeValue);
                       padding: const EdgeInsets.only(left: 12),
                       child: Column(
                         children: [
-                          for (final option in const [
-                            (Duration.zero, 'Off'),
-                            (Duration(minutes: 5), '5 minutes'),
-                            (Duration(minutes: 10), '10 minutes'),
-                            (Duration(minutes: 15), '15 minutes'),
-                            (Duration(minutes: 30), '30 minutes'),
-                            (Duration(minutes: 60), '60 minutes'),
+                          for (final option in [
+                            (Duration.zero, AppLocalizations.of(context).commonOff),
+                            (const Duration(minutes: 5), AppLocalizations.of(context).playerSleepMinutes(5)),
+                            (const Duration(minutes: 10), AppLocalizations.of(context).playerSleepMinutes(10)),
+                            (const Duration(minutes: 15), AppLocalizations.of(context).playerSleepMinutes(15)),
+                            (const Duration(minutes: 30), AppLocalizations.of(context).playerSleepMinutes(30)),
+                            (const Duration(minutes: 60), AppLocalizations.of(context).playerSleepMinutes(60)),
                           ])
                             Builder(
                               builder: (context) {
@@ -8692,10 +8703,12 @@ if (mounted) setState(_applySwipeValue);
                       title: Text(AppLocalizations.of(context).playerAudioDelay, style: TextStyle(color: Colors.white)),
                       subtitle: Text(
                         _audioDelayMs == 0
-                            ? 'Off'
+                            ? AppLocalizations.of(context).commonOff
                             : _audioDelayMs > 0
-                                ? '+${(_audioDelayMs / 1000).toStringAsFixed(1)} s (audio later)'
-                                : '${(_audioDelayMs / 1000).toStringAsFixed(1)} s (audio earlier)',
+                                ? AppLocalizations.of(context).playerAudioLater(
+                                    (_audioDelayMs / 1000).toStringAsFixed(1))
+                                : AppLocalizations.of(context).playerAudioEarlier(
+                                    (_audioDelayMs / 1000).toStringAsFixed(1)),
                         style: const TextStyle(color: Colors.white54, fontSize: 12),
                       ),
                       trailing: Icon(expandAudioDelay ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
@@ -8740,12 +8753,12 @@ if (mounted) setState(_applySwipeValue);
                             ? Colors.white70
                             : const Color(0xFF7C8BFF),
                       ),
-                      title: const Text('Volume Amplification & Channels', style: TextStyle(color: Colors.white)),
+                      title: Text(AppLocalizations.of(context).playerVolumeAmpChannels, style: TextStyle(color: Colors.white)),
                       subtitle: Text(
                         !_audioTranscodeEnabled
-                            ? 'Off (enable Transcode audio to AC3 in Settings)'
+                            ? AppLocalizations.of(context).playerVolumeAmpOff
                             : _liveAudioPassthrough
-                                ? 'Bypassed (native AC-3 / DTS passthrough)'
+                                ? AppLocalizations.of(context).playerVolumeAmpBypassed
                                 : _ac3Volume.summaryLabel(),
                         style: const TextStyle(color: Colors.white54, fontSize: 12),
                       ),
@@ -8760,9 +8773,9 @@ if (mounted) setState(_applySwipeValue);
                           darkSurface: true,
                           transcodeAllFormats: _audioTranscodeEnabled && _audioTranscodeAllFormats,
                           statusNote: !_audioTranscodeEnabled
-                              ? 'Enable "Transcode audio to AC3" in Settings → Audio for this to apply.'
+                              ? AppLocalizations.of(context).playerVolumeAmpEnable
                               : (_liveAudioPassthrough
-                                  ? 'Bypassed on native AC-3 / DTS passthrough (enable "Apply transcode to all formats" in Settings → Audio to amplify).'
+                                  ? AppLocalizations.of(context).playerVolumeAmpBypassNote
                                   : null),
                           onChanged: (next) {
                             setState(() => _ac3Volume = next);
@@ -8782,13 +8795,14 @@ if (mounted) setState(_applySwipeValue);
                           ? const Color(0xFF7C8BFF)
                           : Colors.white70,
                     ),
-                    title: Text('A-B repeat', style: TextStyle(color: Colors.white)),
+                    title: Text(AppLocalizations.of(context).playerABRepeat, style: TextStyle(color: Colors.white)),
                     subtitle: Text(
                       _abA != null && _abB != null
                           ? '${_formatDuration(Duration(milliseconds: _abA!))} – ${_formatDuration(Duration(milliseconds: _abB!))}'
                           : _abA != null
-                              ? 'A ${_formatDuration(Duration(milliseconds: _abA!))} - pick B'
-                              : 'Off',
+                              ? AppLocalizations.of(context).playerABPickB(
+                                  _formatDuration(Duration(milliseconds: _abA!)))
+                              : AppLocalizations.of(context).commonOff,
                       style: const TextStyle(color: Colors.white54, fontSize: 12),
                     ),
                     trailing: Icon(expandAB ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
@@ -8801,7 +8815,7 @@ if (mounted) setState(_applySwipeValue);
                         children: [
                           _tvListTile(
                             leading: const Icon(Icons.flag, color: Colors.white54),
-                            title: Text('Set A to current position', style: TextStyle(color: Colors.white)),
+                            title: Text(AppLocalizations.of(context).playerABSetA, style: TextStyle(color: Colors.white)),
                             onTap: () async {
                               if (!await _gate()) return;
                               setState(() => _abA = _position.inMilliseconds);
@@ -8810,7 +8824,7 @@ if (mounted) setState(_applySwipeValue);
                           ),
                           _tvListTile(
                             leading: const Icon(Icons.flag, color: Colors.white54),
-                            title: Text('Set B to current position', style: TextStyle(color: Colors.white)),
+                            title: Text(AppLocalizations.of(context).playerABSetB, style: TextStyle(color: Colors.white)),
                             onTap: () async {
                               if (!await _gate()) return;
                               setState(() => _abB = _position.inMilliseconds);
@@ -8994,7 +9008,12 @@ if (mounted) setState(_applySwipeValue);
                                     color: _liveBass == level ? Colors.white : Colors.white54,
                                   ),
                                   title: Text(
-                                    const ['Off', 'Low', 'Medium', 'High'][level],
+                                    [
+                                      AppLocalizations.of(context).commonOff,
+                                      AppLocalizations.of(context).playerBassLow,
+                                      AppLocalizations.of(context).playerBassMedium,
+                                      AppLocalizations.of(context).playerBassHigh,
+                                    ][level],
                                     style: const TextStyle(color: Colors.white),
                                   ),
                                   onTap: () async {
@@ -9014,7 +9033,12 @@ if (mounted) setState(_applySwipeValue);
                     _tvListTile(
                       leading: const Icon(Icons.nights_stay, color: Colors.white70),
                       title: Text(AppLocalizations.of(context).playerNightModeTitle, style: TextStyle(color: Colors.white)),
-                      subtitle: Text(_nightMode ? 'On - compressed dynamic range' : 'Off', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                      subtitle: Text(
+                        _nightMode
+                            ? AppLocalizations.of(context).playerNightModeOnDesc
+                            : AppLocalizations.of(context).commonOff,
+                        style: const TextStyle(color: Colors.white54, fontSize: 12),
+                      ),
                       trailing: Switch(
                         value: _nightMode,
                         onChanged: (v) async {
@@ -9047,7 +9071,12 @@ if (mounted) setState(_applySwipeValue);
                   _tvListTile(
                     leading: const Icon(Icons.skip_next, color: Colors.white70),
                     title: Text(AppLocalizations.of(context).playerAutoPlayNext, style: TextStyle(color: Colors.white)),
-                    subtitle: Text(_autoPlayNext ? 'On' : 'Off', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                    subtitle: Text(
+                      _autoPlayNext
+                          ? AppLocalizations.of(context).playerOnLabel
+                          : AppLocalizations.of(context).commonOff,
+                      style: const TextStyle(color: Colors.white54, fontSize: 12),
+                    ),
                     trailing: Switch(
                       value: _autoPlayNext,
                       onChanged: (v) async {
@@ -9112,7 +9141,7 @@ if (mounted) setState(_applySwipeValue);
                               ),
                             ],
                           ),
-                          Text('Live on iOS · reopens at same position on Android', style: TextStyle(color: Colors.white38, fontSize: 11)),
+                          Text(AppLocalizations.of(context).playerSubtitleDelayLiveNote, style: const TextStyle(color: Colors.white38, fontSize: 11)),
                         ],
                       ),
                     ),
@@ -9122,9 +9151,9 @@ if (mounted) setState(_applySwipeValue);
                   if (_allSkipSegments.isNotEmpty) ...[
                     const Divider(color: Colors.white12, height: 1),
                     for (final entry in [
-                      (SkipSegmentKind.intro, Icons.skip_next, 'Skip intro'),
-                      (SkipSegmentKind.recap, Icons.replay, 'Skip recap'),
-                      (SkipSegmentKind.credits, Icons.fast_forward, 'Skip credits'),
+                      (SkipSegmentKind.intro, Icons.skip_next, AppLocalizations.of(context).playerSkipIntro),
+                      (SkipSegmentKind.recap, Icons.replay, AppLocalizations.of(context).playerSkipRecap),
+                      (SkipSegmentKind.credits, Icons.fast_forward, AppLocalizations.of(context).playerSkipCredits),
                     ])
                       () {
                         final s =
@@ -9141,7 +9170,8 @@ if (mounted) setState(_applySwipeValue);
                           title: Text(entry.$3,
                               style: const TextStyle(color: Colors.white)),
                           subtitle: Text(
-                              'to ${_formatDuration(Duration(milliseconds: target))}',
+                              AppLocalizations.of(context).playerSkipTo(
+                                  _formatDuration(Duration(milliseconds: target))),
                               style: const TextStyle(
                                   color: Colors.white54, fontSize: 12)),
                           onTap: () {
@@ -9155,8 +9185,8 @@ if (mounted) setState(_applySwipeValue);
                     const Divider(color: Colors.white12, height: 1),
                     _tvListTile(
                       leading: const Icon(Icons.format_list_numbered, color: Colors.white70),
-                      title: Text('Chapters', style: TextStyle(color: Colors.white)),
-                      subtitle: Text('${_chapters.length} chapters', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                      title: Text(AppLocalizations.of(context).playerChapters, style: TextStyle(color: Colors.white)),
+                      subtitle: Text(AppLocalizations.of(context).playerChapterCount(_chapters.length), style: const TextStyle(color: Colors.white54, fontSize: 12)),
                       trailing: Icon(expandChapters ? Icons.expand_less : Icons.expand_more, color: Colors.white54),
                       onTap: () => setSheet(() => expandChapters = !expandChapters),
                     ),
@@ -12560,10 +12590,10 @@ class _MpvPictureControls extends StatelessWidget {
                  Row(
                    crossAxisAlignment: CrossAxisAlignment.center,
                    children: [
-                     const Expanded(
+                     Expanded(
                        child: Text(
-                         'Preset',
-                         style: TextStyle(color: Colors.white70, fontSize: 13),
+                         AppLocalizations.of(context).playerAnime4kPreset,
+                         style: const TextStyle(color: Colors.white70, fontSize: 13),
                        ),
                      ),
                      Expanded(
@@ -13657,10 +13687,10 @@ class _PictureProfilesSection extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Profiles',
-                    style: TextStyle(
+                    AppLocalizations.of(context).playerProfiles,
+                    style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -13672,16 +13702,16 @@ class _PictureProfilesSection extends StatelessWidget {
                     unawaited(onSaveCurrent());
                   },
                   icon: const Icon(Icons.save_outlined, size: 16),
-                  label: const Text('Save current as…'),
+                  label: Text(AppLocalizations.of(context).playerSaveCurrentProfile),
                 ),
               ],
             ),
             if (profiles.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 2, bottom: 6),
+              Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 6),
                 child: Text(
-                  'No saved profiles yet.',
-                  style: TextStyle(color: Colors.white38, fontSize: 12),
+                  AppLocalizations.of(context).playerNoProfiles,
+                  style: const TextStyle(color: Colors.white38, fontSize: 12),
                 ),
               )
             else
@@ -13705,7 +13735,7 @@ class _PictureProfilesSection extends StatelessWidget {
                     style: const TextStyle(color: Colors.white54, fontSize: 11),
                   ),
                   trailing: IconButton(
-                    tooltip: 'Delete profile',
+                    tooltip: AppLocalizations.of(context).playerDeleteProfile,
                     icon: const Icon(Icons.delete_outline, size: 18),
                     color: Colors.white54,
                     onPressed: () {

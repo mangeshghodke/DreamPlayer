@@ -2340,4 +2340,309 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get settingsFaqProvidersA =>
       '两者均可单独使用 - 你可以只用 TMDB、只用 TheTVDB，或两者都用。\n\nTMDB 仍是首选提供方，因为它的电影和剧集覆盖最完整。TheTVDB 是可选的，当 TMDB 对某个文件没有可靠匹配时会启用，这在某些动漫以及较旧或冷门剧集中很常见。如果你只添加 TheTVDB 密钥而不设置 TMDB，它就会直接成为你的提供方，一切照常工作。\n\n要设置，请前往设置 → 元数据。在 themoviedb.org → Settings → API → Create 免费获取 TMDB 密钥，在 thetvdb.com/api 获取 TheTVDB v4 密钥。部分账户的 TheTVDB 还需要订阅者 PIN - 不需要就留空。\n\n密钥存储在平台安全存储中（Android Keystore / iOS Keychain），绝不会明文保存。\n\n无需在其他地方选择提供方：「获取信息」和「修正匹配」会搜索所有已配置的提供方并显示合并结果列表，因此仅在 TheTVDB 上的标题也会出现。';
+
+  @override
+  String get homeNoVideosFound => '未找到视频。请授予照片和视频访问权限后重试。';
+
+  @override
+  String get homeGroupName => '分组名称';
+
+  @override
+  String get homeGroupNameHint => '例如 Girls und Panzer das Finale';
+
+  @override
+  String get homeGroup => '分组';
+
+  @override
+  String homeUngroupTitle(String name) {
+    return '取消分组「$name」？';
+  }
+
+  @override
+  String get homeUngroupDesc => '这些文件夹将重新显示为独立卡片。';
+
+  @override
+  String get homeUngroup => '取消分组';
+
+  @override
+  String get homeDeleteFileTitle => '删除文件？';
+
+  @override
+  String get homeDeleteFileBody => '这将从设备上永久删除该文件，无法撤销。';
+
+  @override
+  String homeExpandedInto(String name, int count) {
+    return '「$name」已展开为 $count 个项目';
+  }
+
+  @override
+  String homeAddedToLibrary(String name) {
+    return '「$name」已添加到媒体库';
+  }
+
+  @override
+  String homeRemovedGroupBody(String name) {
+    return '「$name」及其所有季度将不再显示在这里。文件仍保留在您的设备上。';
+  }
+
+  @override
+  String homeRemovedFolderBody(String name) {
+    return '「$name」将不再显示在这里。文件仍保留在您的设备上。';
+  }
+
+  @override
+  String homeRemovedItemsBody(int count) {
+    return '$count 个项目将不再显示在这里。文件仍保留在您的设备上。';
+  }
+
+  @override
+  String homeRemovedVideoBody(String title) {
+    return '「$title」将不再显示在这里。';
+  }
+
+  @override
+  String get homeDeleteFileFromDevice => '从设备删除文件';
+
+  @override
+  String get homeClearSelection => '清除选择';
+
+  @override
+  String get homeSearchLibrary => '搜索媒体库';
+
+  @override
+  String get homeFileNotFound => '文件未找到 - 可能已被删除。';
+
+  @override
+  String get homeWifiTransfer => 'Wi-Fi 文件传输';
+
+  @override
+  String get homeWifiTransferDesc => '从电脑浏览器发送视频';
+
+  @override
+  String get homePlexDesc => '浏览您的 Plex 服务器';
+
+  @override
+  String get homeAddFolderDesc => '剧集文件夹、电影文件夹…';
+
+  @override
+  String get playerOnLabel => '开启';
+
+  @override
+  String get playerProfileSave => '保存画面配置';
+
+  @override
+  String get playerProfileName => '配置名称';
+
+  @override
+  String get playerProfileNameHint => '例如 影院';
+
+  @override
+  String playerChapterNShort(int n) {
+    return '章节 $n';
+  }
+
+  @override
+  String playerSeekFailed(String error) {
+    return '跳转失败：$error';
+  }
+
+  @override
+  String get playerScreenFlip => '画面翻转';
+
+  @override
+  String get playerVolumeAmpChannels => '音量放大与声道';
+
+  @override
+  String get playerVolumeAmpOff => '关闭（请在设置中启用「将音频转码为 AC3」）';
+
+  @override
+  String get playerVolumeAmpBypassed => '已绕过（原生 AC-3 / DTS 直通）';
+
+  @override
+  String get playerVolumeAmpEnable => '请在设置 → 音频中启用「将音频转码为 AC3」后生效。';
+
+  @override
+  String get playerVolumeAmpBypassNote =>
+      '原生 AC-3 / DTS 直通时绕过（在设置 → 音频中启用「对所有格式应用转码」即可放大）。';
+
+  @override
+  String get playerABRepeat => 'A-B 循环';
+
+  @override
+  String playerABPickB(String time) {
+    return 'A $time - 选择 B';
+  }
+
+  @override
+  String get playerABSetA => '将 A 设为当前位置';
+
+  @override
+  String get playerABSetB => '将 B 设为当前位置';
+
+  @override
+  String get playerNightModeOnDesc => '开启 - 动态范围压缩';
+
+  @override
+  String get playerSleepEndOfVideoShort => '视频结束';
+
+  @override
+  String playerSleepMinutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String playerSleepLeft(String time) {
+    return '剩余 $time';
+  }
+
+  @override
+  String playerAudioLater(String seconds) {
+    return '+$seconds 秒（音频延后）';
+  }
+
+  @override
+  String playerAudioEarlier(String seconds) {
+    return '$seconds 秒（音频提前）';
+  }
+
+  @override
+  String get playerSkipIntro => '跳过片头';
+
+  @override
+  String get playerSkipRecap => '跳过回顾';
+
+  @override
+  String get playerSkipCredits => '跳过片尾';
+
+  @override
+  String playerSkipTo(String time) {
+    return '至 $time';
+  }
+
+  @override
+  String get playerSaveCurrentProfile => '将当前保存为…';
+
+  @override
+  String get playerDeleteProfile => '删除配置';
+
+  @override
+  String playerProfileSaved(String name) {
+    return '已保存配置「$name」';
+  }
+
+  @override
+  String get playerProfileSaveFailed => '保存失败（名称为空或存储已满）';
+
+  @override
+  String get playerNoProfiles => '尚无保存的配置。';
+
+  @override
+  String get playerBrowseDeviceStorage => '浏览设备存储…';
+
+  @override
+  String get playerSubtitlesOnNas => 'NAS 上的字幕';
+
+  @override
+  String get playerInfoDuration => '时长';
+
+  @override
+  String get playerInfoVideoFps => '视频帧率';
+
+  @override
+  String get playerInfoVideoBitrate => '视频码率';
+
+  @override
+  String get playerInfoVideoDecoder => '视频解码器';
+
+  @override
+  String get playerInfoAudioCodec => '音频编码';
+
+  @override
+  String get playerInfoAudioChannels => '音频声道';
+
+  @override
+  String get playerInfoAudioBitrate => '音频码率';
+
+  @override
+  String get playerInfoAudioSampleRate => '音频采样率';
+
+  @override
+  String get playerInfoAudioDecoder => '音频解码器';
+
+  @override
+  String get playerInfoArtist => '艺术家';
+
+  @override
+  String get playerInfoAlbum => '专辑';
+
+  @override
+  String get playerInfoLyrics => '歌词';
+
+  @override
+  String get playerInfoSyncedLrc => '同步（LRC）';
+
+  @override
+  String get playerInfoPlainText => '纯文本';
+
+  @override
+  String get playerInfoFormatCodec => '格式 / 编码';
+
+  @override
+  String get playerInfoSampleRate => '采样率';
+
+  @override
+  String get playerInfoBitDepth => '位深度';
+
+  @override
+  String get playerInfoBitRate => '比特率';
+
+  @override
+  String get playerInfoQuality => '质量';
+
+  @override
+  String get playerInfoFileLocation => '文件位置';
+
+  @override
+  String get playerInfoUnknown => '未知';
+
+  @override
+  String get playerUpscaled => '已放大';
+
+  @override
+  String get playerPassThroughDecode => '直通（无解码）';
+
+  @override
+  String get playerSwDecode => '软件（无解码）';
+
+  @override
+  String get playerHwDecodeV => '硬件（视频解码）';
+
+  @override
+  String get playerSwDecodeV => '软件（视频解码）';
+
+  @override
+  String get playerHwDecodeA => '硬件（音频解码）';
+
+  @override
+  String get playerSwDecodeA => '软件（音频解码）';
+
+  @override
+  String get playerHdrToneMapped => '色调映射 SDR';
+
+  @override
+  String get playerHdrOutput => 'HDR 输出';
+
+  @override
+  String get playerSubtitleDelayLiveNote => 'iOS 实时生效 · Android 在同一位置重新打开';
+
+  @override
+  String playerChapterCount(int count) {
+    return '$count 个章节';
+  }
+
+  @override
+  String get playerAnime4kPreset => '预设';
+
+  @override
+  String get playerProfiles => '配置';
 }

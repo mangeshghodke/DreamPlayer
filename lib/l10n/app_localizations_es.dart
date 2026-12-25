@@ -2416,4 +2416,319 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsFaqProvidersA =>
       'Cualquiera funciona solo: puedes usar solo TMDB, solo TheTVDB o ambos.\n\nTMDB sigue siendo el proveedor principal porque cubre películas y series de forma más completa. TheTVDB es opcional y entra cuando TMDB no tiene una coincidencia fiable para un archivo, algo habitual con algunos animes y series antiguas u oscuras. Si solo añades una clave de TheTVDB y dejas TMDB vacío, simplemente pasa a ser tu proveedor y todo sigue funcionando.\n\nPara configurarlo, ve a Ajustes → Metadatos. Obtén una clave TMDB gratuita en themoviedb.org → Settings → API → Create, y una clave TheTVDB v4 en thetvdb.com/api. TheTVDB también pide un PIN de suscriptor en algunas cuentas: déjalo vacío si la tuya no lo necesita.\n\nLas claves se guardan en el almacén seguro de la plataforma (Android Keystore / iOS Keychain), nunca en texto plano.\n\nNo hace falta elegir un proveedor en otros sitios: «Obtener información» y «Corregir coincidencia» buscan en todo lo configurado y muestran una lista combinada, así que un título que solo esté en TheTVDB aparecerá igualmente.';
+
+  @override
+  String get homeNoVideosFound =>
+      'No se encontraron vídeos. Concede acceso a Fotos y vídeos e inténtalo de nuevo.';
+
+  @override
+  String get homeGroupName => 'Nombre del grupo';
+
+  @override
+  String get homeGroupNameHint => 'p. ej. Girls und Panzer das Finale';
+
+  @override
+  String get homeGroup => 'Agrupar';
+
+  @override
+  String homeUngroupTitle(String name) {
+    return '¿Desagrupar «$name»?';
+  }
+
+  @override
+  String get homeUngroupDesc =>
+      'Las carpetas volverán a aparecer como tarjetas separadas.';
+
+  @override
+  String get homeUngroup => 'Desagrupar';
+
+  @override
+  String get homeDeleteFileTitle => '¿Eliminar archivo?';
+
+  @override
+  String get homeDeleteFileBody =>
+      'Esto elimina permanentemente el archivo de tu dispositivo. No se puede deshacer.';
+
+  @override
+  String homeExpandedInto(String name, int count) {
+    return '«$name» se expandió en $count elementos';
+  }
+
+  @override
+  String homeAddedToLibrary(String name) {
+    return '«$name» añadido a tu biblioteca';
+  }
+
+  @override
+  String homeRemovedGroupBody(String name) {
+    return '«$name» y todas sus temporadas ya no aparecerán aquí. Los archivos permanecen en tu dispositivo.';
+  }
+
+  @override
+  String homeRemovedFolderBody(String name) {
+    return '«$name» ya no aparecerá aquí. Los archivos permanecen en tu dispositivo.';
+  }
+
+  @override
+  String homeRemovedItemsBody(int count) {
+    return '$count elementos ya no aparecerán aquí. Los archivos permanecen en tu dispositivo.';
+  }
+
+  @override
+  String homeRemovedVideoBody(String title) {
+    return '«$title» ya no aparecerá aquí.';
+  }
+
+  @override
+  String get homeDeleteFileFromDevice => 'Eliminar archivo del dispositivo';
+
+  @override
+  String get homeClearSelection => 'Borrar selección';
+
+  @override
+  String get homeSearchLibrary => 'Buscar en la biblioteca';
+
+  @override
+  String get homeFileNotFound =>
+      'Archivo no encontrado: puede que se haya eliminado.';
+
+  @override
+  String get homeWifiTransfer => 'Transferencia de archivos por Wi-Fi';
+
+  @override
+  String get homeWifiTransferDesc => 'Enviar vídeos desde un navegador del PC';
+
+  @override
+  String get homePlexDesc => 'Explora tu servidor Plex';
+
+  @override
+  String get homeAddFolderDesc => 'Una carpeta de serie, una de película…';
+
+  @override
+  String get playerOnLabel => 'Activado';
+
+  @override
+  String get playerProfileSave => 'Guardar perfil de imagen';
+
+  @override
+  String get playerProfileName => 'Nombre del perfil';
+
+  @override
+  String get playerProfileNameHint => 'p. ej. Cine';
+
+  @override
+  String playerChapterNShort(int n) {
+    return 'Capítulo $n';
+  }
+
+  @override
+  String playerSeekFailed(String error) {
+    return 'Error al buscar: $error';
+  }
+
+  @override
+  String get playerScreenFlip => 'Voltear pantalla';
+
+  @override
+  String get playerVolumeAmpChannels => 'Amplificación de volumen y canales';
+
+  @override
+  String get playerVolumeAmpOff =>
+      'Desactivado (activa «Transcodificar audio a AC3» en Ajustes)';
+
+  @override
+  String get playerVolumeAmpBypassed =>
+      'Omitido (paso directo nativo AC-3 / DTS)';
+
+  @override
+  String get playerVolumeAmpEnable =>
+      'Activa «Transcodificar audio a AC3» en Ajustes → Audio para que se aplique.';
+
+  @override
+  String get playerVolumeAmpBypassNote =>
+      'Omitido en paso directo nativo AC-3 / DTS (activa «Aplicar la transcodificación a todos los formatos» en Ajustes → Audio para amplificar).';
+
+  @override
+  String get playerABRepeat => 'Repetición A-B';
+
+  @override
+  String playerABPickB(String time) {
+    return 'A $time - elige B';
+  }
+
+  @override
+  String get playerABSetA => 'Fijar A en la posición actual';
+
+  @override
+  String get playerABSetB => 'Fijar B en la posición actual';
+
+  @override
+  String get playerNightModeOnDesc => 'Activado: rango dinámico comprimido';
+
+  @override
+  String get playerSleepEndOfVideoShort => 'Fin del vídeo';
+
+  @override
+  String playerSleepMinutes(int count) {
+    return '$count minutos';
+  }
+
+  @override
+  String playerSleepLeft(String time) {
+    return 'Quedan $time';
+  }
+
+  @override
+  String playerAudioLater(String seconds) {
+    return '+$seconds s (audio más tarde)';
+  }
+
+  @override
+  String playerAudioEarlier(String seconds) {
+    return '$seconds s (audio antes)';
+  }
+
+  @override
+  String get playerSkipIntro => 'Omitir intro';
+
+  @override
+  String get playerSkipRecap => 'Omitir resumen';
+
+  @override
+  String get playerSkipCredits => 'Omitir créditos';
+
+  @override
+  String playerSkipTo(String time) {
+    return 'a $time';
+  }
+
+  @override
+  String get playerSaveCurrentProfile => 'Guardar actual como…';
+
+  @override
+  String get playerDeleteProfile => 'Eliminar perfil';
+
+  @override
+  String playerProfileSaved(String name) {
+    return 'Perfil «$name» guardado';
+  }
+
+  @override
+  String get playerProfileSaveFailed =>
+      'No se pudo guardar (nombre vacío o almacenamiento lleno)';
+
+  @override
+  String get playerNoProfiles => 'Aún no hay perfiles guardados.';
+
+  @override
+  String get playerBrowseDeviceStorage =>
+      'Explorar el almacenamiento del dispositivo…';
+
+  @override
+  String get playerSubtitlesOnNas => 'Subtítulos en el NAS';
+
+  @override
+  String get playerInfoDuration => 'Duración';
+
+  @override
+  String get playerInfoVideoFps => 'FPS de vídeo';
+
+  @override
+  String get playerInfoVideoBitrate => 'Tasa de bits de vídeo';
+
+  @override
+  String get playerInfoVideoDecoder => 'Decodificador de vídeo';
+
+  @override
+  String get playerInfoAudioCodec => 'Códec de audio';
+
+  @override
+  String get playerInfoAudioChannels => 'Canales de audio';
+
+  @override
+  String get playerInfoAudioBitrate => 'Tasa de bits de audio';
+
+  @override
+  String get playerInfoAudioSampleRate => 'Frecuencia de muestreo de audio';
+
+  @override
+  String get playerInfoAudioDecoder => 'Decodificador de audio';
+
+  @override
+  String get playerInfoArtist => 'Artista';
+
+  @override
+  String get playerInfoAlbum => 'Álbum';
+
+  @override
+  String get playerInfoLyrics => 'Letra';
+
+  @override
+  String get playerInfoSyncedLrc => 'Sincronizada (LRC)';
+
+  @override
+  String get playerInfoPlainText => 'Texto sin formato';
+
+  @override
+  String get playerInfoFormatCodec => 'Formato / códec';
+
+  @override
+  String get playerInfoSampleRate => 'Frecuencia de muestreo';
+
+  @override
+  String get playerInfoBitDepth => 'Profundidad de bits';
+
+  @override
+  String get playerInfoBitRate => 'Tasa de bits';
+
+  @override
+  String get playerInfoQuality => 'Calidad';
+
+  @override
+  String get playerInfoFileLocation => 'Ubicación del archivo';
+
+  @override
+  String get playerInfoUnknown => 'Desconocido';
+
+  @override
+  String get playerUpscaled => 'Escalado';
+
+  @override
+  String get playerPassThroughDecode => 'Paso directo (sin decodificación)';
+
+  @override
+  String get playerSwDecode => 'SW (sin decodificación)';
+
+  @override
+  String get playerHwDecodeV => 'HW (decodificación de vídeo)';
+
+  @override
+  String get playerSwDecodeV => 'SW (decodificación de vídeo)';
+
+  @override
+  String get playerHwDecodeA => 'HW (decodificación de audio)';
+
+  @override
+  String get playerSwDecodeA => 'SW (decodificación de audio)';
+
+  @override
+  String get playerHdrToneMapped => 'SDR con mapeo de tonos';
+
+  @override
+  String get playerHdrOutput => 'Salida HDR';
+
+  @override
+  String get playerSubtitleDelayLiveNote =>
+      'En vivo en iOS · reabre en la misma posición en Android';
+
+  @override
+  String playerChapterCount(int count) {
+    return '$count capítulos';
+  }
+
+  @override
+  String get playerAnime4kPreset => 'Preajuste';
+
+  @override
+  String get playerProfiles => 'Perfiles';
 }

@@ -2392,4 +2392,317 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsFaqProvidersA =>
       'Either one works on its own - you can use TMDB only, TheTVDB only, or both.\n\nTMDB stays the primary provider because it covers movies and series most completely. TheTVDB is optional and kicks in when TMDB has no confident match for a file, which is common for some anime and older or more obscure series. If you only add a TheTVDB key and leave TMDB unset, it simply becomes your provider and everything still works.\n\nTo set one up, go to Settings → Metadata. Get a free TMDB key at themoviedb.org → Settings → API → Create, and a TheTVDB v4 key at thetvdb.com/api. TheTVDB also asks for a Subscriber PIN on some accounts - leave it blank if yours does not need one.\n\nKeys are stored in the platform secure store (Android Keystore / iOS Keychain), never in plain text.\n\nYou do not need to pick a provider anywhere else: \"Get info\" and \"Fix match\" search everything you have configured and show one combined result list, so a title that is only on TheTVDB will still turn up.';
+
+  @override
+  String get homeNoVideosFound =>
+      'No videos found. Grant Photos & videos access and retry.';
+
+  @override
+  String get homeGroupName => 'Group name';
+
+  @override
+  String get homeGroupNameHint => 'e.g. Girls und Panzer das Finale';
+
+  @override
+  String get homeGroup => 'Group';
+
+  @override
+  String homeUngroupTitle(String name) {
+    return 'Ungroup \"$name\"?';
+  }
+
+  @override
+  String get homeUngroupDesc =>
+      'The folders will appear as separate cards again.';
+
+  @override
+  String get homeUngroup => 'Ungroup';
+
+  @override
+  String get homeDeleteFileTitle => 'Delete file?';
+
+  @override
+  String get homeDeleteFileBody =>
+      'This permanently deletes the file from your device. It cannot be undone.';
+
+  @override
+  String homeExpandedInto(String name, int count) {
+    return '\"$name\" expanded into $count items';
+  }
+
+  @override
+  String homeAddedToLibrary(String name) {
+    return '\"$name\" added to your library';
+  }
+
+  @override
+  String homeRemovedGroupBody(String name) {
+    return '\"$name\" and all its seasons will no longer appear here. The files stay on your device.';
+  }
+
+  @override
+  String homeRemovedFolderBody(String name) {
+    return '\"$name\" will no longer appear here. The files stay on your device.';
+  }
+
+  @override
+  String homeRemovedItemsBody(int count) {
+    return '$count items will no longer appear here. The files stay on your device.';
+  }
+
+  @override
+  String homeRemovedVideoBody(String title) {
+    return '\"$title\" will no longer appear here.';
+  }
+
+  @override
+  String get homeDeleteFileFromDevice => 'Delete file from device';
+
+  @override
+  String get homeClearSelection => 'Clear selection';
+
+  @override
+  String get homeSearchLibrary => 'Search library';
+
+  @override
+  String get homeFileNotFound => 'File not found - it may have been deleted.';
+
+  @override
+  String get homeWifiTransfer => 'WiFi file transfer';
+
+  @override
+  String get homeWifiTransferDesc => 'Send videos from a PC browser';
+
+  @override
+  String get homePlexDesc => 'Browse your Plex server';
+
+  @override
+  String get homeAddFolderDesc => 'A TV-show folder, a movie folder…';
+
+  @override
+  String get playerOnLabel => 'On';
+
+  @override
+  String get playerProfileSave => 'Save picture profile';
+
+  @override
+  String get playerProfileName => 'Profile name';
+
+  @override
+  String get playerProfileNameHint => 'e.g. Cinema';
+
+  @override
+  String playerChapterNShort(int n) {
+    return 'Chapter $n';
+  }
+
+  @override
+  String playerSeekFailed(String error) {
+    return 'Seek failed: $error';
+  }
+
+  @override
+  String get playerScreenFlip => 'Screen flip';
+
+  @override
+  String get playerVolumeAmpChannels => 'Volume Amplification & Channels';
+
+  @override
+  String get playerVolumeAmpOff =>
+      'Off (enable Transcode audio to AC3 in Settings)';
+
+  @override
+  String get playerVolumeAmpBypassed =>
+      'Bypassed (native AC-3 / DTS passthrough)';
+
+  @override
+  String get playerVolumeAmpEnable =>
+      'Enable \"Transcode audio to AC3\" in Settings → Audio for this to apply.';
+
+  @override
+  String get playerVolumeAmpBypassNote =>
+      'Bypassed on native AC-3 / DTS passthrough (enable \"Apply transcode to all formats\" in Settings → Audio to amplify).';
+
+  @override
+  String get playerABRepeat => 'A-B repeat';
+
+  @override
+  String playerABPickB(String time) {
+    return 'A $time - pick B';
+  }
+
+  @override
+  String get playerABSetA => 'Set A to current position';
+
+  @override
+  String get playerABSetB => 'Set B to current position';
+
+  @override
+  String get playerNightModeOnDesc => 'On - compressed dynamic range';
+
+  @override
+  String get playerSleepEndOfVideoShort => 'End of video';
+
+  @override
+  String playerSleepMinutes(int count) {
+    return '$count minutes';
+  }
+
+  @override
+  String playerSleepLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String playerAudioLater(String seconds) {
+    return '+$seconds s (audio later)';
+  }
+
+  @override
+  String playerAudioEarlier(String seconds) {
+    return '$seconds s (audio earlier)';
+  }
+
+  @override
+  String get playerSkipIntro => 'Skip intro';
+
+  @override
+  String get playerSkipRecap => 'Skip recap';
+
+  @override
+  String get playerSkipCredits => 'Skip credits';
+
+  @override
+  String playerSkipTo(String time) {
+    return 'to $time';
+  }
+
+  @override
+  String get playerSaveCurrentProfile => 'Save current as…';
+
+  @override
+  String get playerDeleteProfile => 'Delete profile';
+
+  @override
+  String playerProfileSaved(String name) {
+    return 'Saved profile \"$name\"';
+  }
+
+  @override
+  String get playerProfileSaveFailed =>
+      'Could not save (name empty or store full)';
+
+  @override
+  String get playerNoProfiles => 'No saved profiles yet.';
+
+  @override
+  String get playerBrowseDeviceStorage => 'Browse device storage…';
+
+  @override
+  String get playerSubtitlesOnNas => 'Subtitles on NAS';
+
+  @override
+  String get playerInfoDuration => 'Duration';
+
+  @override
+  String get playerInfoVideoFps => 'Video fps';
+
+  @override
+  String get playerInfoVideoBitrate => 'Video bitrate';
+
+  @override
+  String get playerInfoVideoDecoder => 'Video decoder';
+
+  @override
+  String get playerInfoAudioCodec => 'Audio codec';
+
+  @override
+  String get playerInfoAudioChannels => 'Audio channels';
+
+  @override
+  String get playerInfoAudioBitrate => 'Audio bitrate';
+
+  @override
+  String get playerInfoAudioSampleRate => 'Audio sample rate';
+
+  @override
+  String get playerInfoAudioDecoder => 'Audio decoder';
+
+  @override
+  String get playerInfoArtist => 'Artist';
+
+  @override
+  String get playerInfoAlbum => 'Album';
+
+  @override
+  String get playerInfoLyrics => 'Lyrics';
+
+  @override
+  String get playerInfoSyncedLrc => 'Synced (LRC)';
+
+  @override
+  String get playerInfoPlainText => 'Plain text';
+
+  @override
+  String get playerInfoFormatCodec => 'Format / codec';
+
+  @override
+  String get playerInfoSampleRate => 'Sample rate';
+
+  @override
+  String get playerInfoBitDepth => 'Bit depth';
+
+  @override
+  String get playerInfoBitRate => 'Bit rate';
+
+  @override
+  String get playerInfoQuality => 'Quality';
+
+  @override
+  String get playerInfoFileLocation => 'File location';
+
+  @override
+  String get playerInfoUnknown => 'Unknown';
+
+  @override
+  String get playerUpscaled => 'Upscaled';
+
+  @override
+  String get playerPassThroughDecode => 'Passthrough (a decode)';
+
+  @override
+  String get playerSwDecode => 'SW (a decode)';
+
+  @override
+  String get playerHwDecodeV => 'HW (v decode)';
+
+  @override
+  String get playerSwDecodeV => 'SW (v decode)';
+
+  @override
+  String get playerHwDecodeA => 'HW (a decode)';
+
+  @override
+  String get playerSwDecodeA => 'SW (a decode)';
+
+  @override
+  String get playerHdrToneMapped => 'Tone-mapped SDR';
+
+  @override
+  String get playerHdrOutput => 'HDR output';
+
+  @override
+  String get playerSubtitleDelayLiveNote =>
+      'Live on iOS · reopens at same position on Android';
+
+  @override
+  String playerChapterCount(int count) {
+    return '$count chapters';
+  }
+
+  @override
+  String get playerAnime4kPreset => 'Preset';
+
+  @override
+  String get playerProfiles => 'Profiles';
 }
