@@ -172,48 +172,48 @@ class RootShell extends StatefulWidget {
 }
 
 class _RootShellState extends State<RootShell> {
-  int _selectedIndex = 0;
-
-  /// Keys on the bottom tabs so the Settings screen can hand focus to one of
-  /// them: DOWN past the end of the left rail goes to Library, past the right
-  /// pane to Settings (user request 2026-12-10) - the tab below the pane the
-  /// user was in, so UP brings them back.
-  final List<GlobalKey> _bottomTabKeys = List.generate(2, (_) => GlobalKey());
-
-  /// Focuses one of the bottom tabs by index.
-  void _focusBottomTab(int index) {
-    final context = _bottomTabKeys[index].currentContext;
-    if (context == null) return;
-    Focus.of(context).requestFocus();
-  }
-
-  /// When the root back press happened, for the double-back-to-exit pattern.
-  DateTime? _lastBackPress;
-
-  /// The Library tab's state, so the root back handler can leave multi-select
-  /// mode (one step back) before treating the press as an exit attempt.
+  /// The Library screen's state, so the root back handler can leave
+  /// multi-select mode (one step back) before treating the press as an exit.
   final GlobalKey<HomeScreenState> _homeKey = GlobalKey<HomeScreenState>();
 
-  /// Bumped whenever the Library tab is (re)selected so the Home screen can
-  /// reload its "Continue watching" list even though IndexedStack keeps it
-  /// alive (playing from the file browser/WebDAV never pushes through Home).
-  final ValueNotifier<int> _homeRefreshTick = ValueNotifier(0);
-
-  @override
-  void dispose() {
-    _homeRefreshTick.dispose();
-    super.dispose();
+  /// Pushes the full-screen Settings route (opened from the gear button on
+  /// Home; the old Library / Settings bottom tabs were removed on user
+  /// request 2026-12-25).
+  void _openSettings() {
+    Navigator.of(context).push(SettingsScreen.route());
   }
 
-  /// Root-route back press: first tap shows a "Press back again to exit"
-  /// snackbar; a second tap within 2 s exits the app. Back presses while any
-  /// route is pushed above (player, browsers, dialogs) pop those normally and
-  /// never reach this handler.
+  /// Exit confirmation shown when back is pressed at the root. Back inside a
+  /// pushed route (Settings, player, browsers, dialogs) pops that route and
+  /// never reaches this handler.
+  Future<void> _confirmExit() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(AppLocalizations.of(ctx).exitAppTitle),
+        content: Text(AppLocalizations.of(ctx).exitAppBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(AppLocalizations.of(ctx).commonCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(AppLocalizations.of(ctx).exitAppConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await SystemNavigator.pop();
+    }
+  }
+
   void _handleRootBack() {
-    // Issue #78: a Drawer (or any other local-history overlay) on the root
-    // route owns the back press. Flutter checks PopScope entries BEFORE local
-    // history, so with canPop:false the framework would never hand the pop to
-    // the drawer itself and back ran the double-back exit with the menu open.
+    // A Drawer (or any other local-history overlay) on the root route owns
+    // the back press. Flutter checks PopScope entries BEFORE local history,
+    // so with canPop:false the framework would never hand the pop to the
+    // drawer itself (issue #78).
     if (ModalRoute.of(context)?.willHandlePopInternally ?? false) {
       Navigator.of(context).pop();
       return;
@@ -225,21 +225,7 @@ class _RootShellState extends State<RootShell> {
       home.exitSelection();
       return;
     }
-    final now = DateTime.now();
-    if (_lastBackPress == null ||
-        now.difference(_lastBackPress!) > const Duration(seconds: 2)) {
-      _lastBackPress = now;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context).pressBackToExit),
-            duration: Duration(seconds: 2),
-          ),
-        );
-    } else {
-      SystemNavigator.pop();
-    }
+    unawaited(_confirmExit());
   }
 
   @override
@@ -247,8 +233,8 @@ class _RootShellState extends State<RootShell> {
     final mediaQuery = MediaQuery.of(context);
     // Android edge-to-edge reports `padding.top == 0` (transparent status
     // bar), so SliverAppBar/AppBar won't push content below the status bar.
-    // Map the real status-bar inset (`viewPadding`) into `padding` for the
-    // library/settings tabs so they never clash with the status bar.
+    // Map the real status-bar inset (`viewPadding`) into `padding` so the
+    // Library screen never clashes with the status bar.
     final padded = mediaQuery.copyWith(
       padding: mediaQuery.padding.copyWith(top: mediaQuery.viewPadding.top),
     );
@@ -258,42 +244,9 @@ class _RootShellState extends State<RootShell> {
         if (didPop) return;
         _handleRootBack();
       },
-      child: Scaffold(
-        body: MediaQuery(
-          data: padded,
-          child: IndexedStack(
-            index: _selectedIndex,
-            children: [
-              HomeScreen(key: _homeKey, refreshTick: _homeRefreshTick),
-              SettingsScreen(
-                onFocusBottomNav: _focusBottomTab,
-              ),
-            ],
-          ),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) {
-            setState(() {
-              _selectedIndex = index;
-            });
-            if (index == 0) _homeRefreshTick.value++;
-          },
-          destinations: [
-            NavigationDestination(
-              key: _bottomTabKeys[0],
-              icon: const Icon(Icons.video_library_outlined),
-              selectedIcon: const Icon(Icons.video_library),
-              label: AppLocalizations.of(context).navLibrary,
-            ),
-            NavigationDestination(
-              key: _bottomTabKeys[1],
-              icon: const Icon(Icons.settings_outlined),
-              selectedIcon: const Icon(Icons.settings),
-              label: AppLocalizations.of(context).navSettings,
-            ),
-          ],
-        ),
+      child: MediaQuery(
+        data: padded,
+        child: HomeScreen(key: _homeKey, onOpenSettings: _openSettings),
       ),
     );
   }

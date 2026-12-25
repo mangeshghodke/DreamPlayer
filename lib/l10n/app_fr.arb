@@ -2469,5 +2469,8 @@
   "settingsTvdbConnected": "Connexion TheTVDB réussie.",
   "settingsTvdbSaveError": "Impossible d'enregistrer les identifiants TheTVDB en toute sécurité.",
   "settingsDownloadFolderPathHelp": "Saisissez le chemin complet des fichiers téléchargés.",
-  "settingsResetToDefault": "Rétablir la valeur par défaut"
+  "settingsResetToDefault": "Rétablir la valeur par défaut",
+  "exitAppTitle": "Quitter DreamPlayer ?",
+  "exitAppBody": "Voulez-vous vraiment quitter l'application ?",
+  "exitAppConfirm": "Quitter"
 }

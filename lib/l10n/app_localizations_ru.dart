@@ -1986,4 +1986,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsResetToDefault => 'Сбросить по умолчанию';
+
+  @override
+  String get exitAppTitle => 'Выйти из DreamPlayer?';
+
+  @override
+  String get exitAppBody => 'Вы уверены, что хотите выйти из приложения?';
+
+  @override
+  String get exitAppConfirm => 'Выйти';
 }

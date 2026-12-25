@@ -2405,5 +2405,8 @@
   "homeClearLibraryDesc": "Eliminar todas las tarjetas de carpetas de la pantalla de inicio",
   "homeClearLibraryTitle": "¿Borrar biblioteca?",
   "settingsMpvNormalizeDownmix": "Normalizar mezcla MPV",
-  "settingsMpvNormalizeDownmixDesc": "Evita la distorsión cuando MPV mezcla a estéreo"
+  "settingsMpvNormalizeDownmixDesc": "Evita la distorsión cuando MPV mezcla a estéreo",
+  "exitAppTitle": "¿Salir de DreamPlayer?",
+  "exitAppBody": "¿Seguro que quieres salir de la aplicación?",
+  "exitAppConfirm": "Salir"
 }

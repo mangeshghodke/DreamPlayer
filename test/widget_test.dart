@@ -22,8 +22,10 @@ void main() {
     expect(find.text('DreamPlayer'), findsOneWidget);
     expect(find.textContaining('Continue watching'), findsOneWidget);
     expect(find.textContaining('No videos yet'), findsOneWidget);
-    expect(find.text('Library'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    // Bottom tabs were removed (2026-12-25): the header + the + FAB and the
+    // settings gear FAB below it are the shell's entry points.
+    expect(find.byKey(const ValueKey('home_add_fab')), findsOneWidget);
+    expect(find.byKey(const ValueKey('home_settings_fab')), findsOneWidget);
   });
 
   testWidgets('Switching to settings tab shows settings', (tester) async {
@@ -32,7 +34,9 @@ void main() {
     addTearDown(() => resetViewport(tester));
     await tester.pumpWidget(const DreamPlayerApp());
 
-    await tester.tap(find.text('Settings'));
+    // Open Settings from the gear button below the + FAB (bottom tabs were
+    // removed 2026-12-25).
+    await tester.tap(find.byKey(const ValueKey('home_settings_fab')));
     await tester.pumpAndSettle();
 
     // "Support" is a flat section header on Android, visible without expanding.
@@ -77,9 +81,7 @@ void main() {
     await tester.pumpWidget(const DreamPlayerApp());
     await tester.pumpAndSettle();
 
-    // Tap on the first frame before the TMDB hint dialog mounts - it would
-    // swallow the tap on the nav button (mirrors the sibling shell tests).
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byKey(const ValueKey('home_settings_fab')));
     await tester.pumpAndSettle();
 
     // The "Buy" section header was removed - the tile sits at the top.
@@ -93,7 +95,9 @@ void main() {
     addTearDown(() => resetViewport(tester));
     await tester.pumpWidget(const DreamPlayerApp());
 
-    await tester.tap(find.text('Settings'));
+    // Open Settings from the gear button below the + FAB (bottom tabs were
+    // removed 2026-12-25).
+    await tester.tap(find.byKey(const ValueKey('home_settings_fab')));
     await tester.pumpAndSettle();
 
     // Expand the About section first.
@@ -140,7 +144,9 @@ void main() {
     );
     await tester.pumpWidget(const DreamPlayerApp());
 
-    await tester.tap(find.text('Settings'));
+    // Open Settings from the gear button below the + FAB (bottom tabs were
+    // removed 2026-12-25).
+    await tester.tap(find.byKey(const ValueKey('home_settings_fab')));
     await tester.pumpAndSettle();
 
     // Expand the General section first (Clear cache is inside it now).
@@ -246,7 +252,7 @@ void main() {
     await tester.pumpWidget(const DreamPlayerApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byKey(const ValueKey('home_add_fab')));
     await tester.pumpAndSettle();
 
     // Top-level entries are always visible.

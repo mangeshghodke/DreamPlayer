@@ -1989,4 +1989,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsResetToDefault => 'Restablecer valor predeterminado';
+
+  @override
+  String get exitAppTitle => '¿Salir de DreamPlayer?';
+
+  @override
+  String get exitAppBody => '¿Seguro que quieres salir de la aplicación?';
+
+  @override
+  String get exitAppConfirm => 'Salir';
 }

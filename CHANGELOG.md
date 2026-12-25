@@ -14,6 +14,7 @@ This file is **Android-only** - it feeds the GitHub Releases (APKs).
 ### Fixed
 
 - **Google TV fixes** (issue #78): the remote Back button now closes the home drawer (and leaves Library multi-select mode) instead of running the exit prompt; text-entry dialogs - TMDB API key, TheTVDB credentials, TheIntroDB key, OpenSubtitles sign-in, external provider key, download folder, group name, file browser rename / new folder, Fix Match and Group Poster searches, crash report and picture-profile name - use the TV-aware text field, so the remote can enter and confirm text instead of being trapped in the on-screen keyboard; hardcoded English strings in Settings -> General (offline image cache, scan depth, auto-expand folders, other videos section, cache size label), the home empty state, the TMDB and credential dialogs, and the language names now go through the localization files in all five languages.
+- **Navigation on TV and touch** (issue #78 follow-up): the bottom Library / Settings tabs are removed. A settings gear button below the + button on Home opens Settings as its own screen, so the remote Back button inside Settings returns to Home instead of exiting the app - and from a Settings submenu it first returns focus to the left category list. Back on Home now shows an Exit confirmation popup (Cancel / Exit) instead of the old double-back prompt.
 
 ## 0.6.1
 

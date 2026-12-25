@@ -56,9 +56,9 @@ void main() {
         finder.evaluate().any((e) => identical(e, leafContext));
   }
 
-  /// Pump the screen inside the app shell's shape: Settings in the body, the
-  /// Library / Settings tabs below (where an escaped focus should land).
-  Future<void> pumpTvShell(WidgetTester tester) async {
+  /// Pump the Settings route above a host screen (the gear button on Home
+  /// opens it as a route since the bottom tabs were removed 2026-12-25).
+  Future<void> pumpTvRoute(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1920, 1080);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(() {
@@ -70,17 +70,27 @@ void main() {
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: const SettingsScreen(),
-          bottomNavigationBar: NavigationBar(
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.video_library), label: 'Library'),
-              NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
-            ],
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(ctx).push(SettingsScreen.route()),
+                child: const Text('open settings'),
+              ),
+            ),
           ),
         ),
       ),
     );
+    await tester.tap(find.text('open settings'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> systemBack(WidgetTester tester) async {
+    final ByteData message =
+        const JSONMethodCodec().encodeMethodCall(const MethodCall('popRoute'));
+    await tester.binding.defaultBinaryMessenger
+        .handlePlatformMessage('flutter/navigation', message, (_) {});
     await tester.pumpAndSettle();
   }
 
@@ -230,64 +240,53 @@ void main() {
         reason: "Support's first row should hold focus");
   });
 
-  testWidgets('DOWN past the last row escapes the pane, not back to the rail',
+  testWidgets('back from the right pane returns focus to the rail, not out',
       (tester) async {
-    // Mimic the app shell: Settings in the body, the Library/Settings tabs
-    // below it. Landing there (instead of wrapping to the left rail) is the
-    // behavior the D-pad should have at the end of a long category.
-    await pumpTvShell(tester);
-
-    await tester.tap(
-      find.descendant(
-          of: find.byType(ListView).first, matching: find.text('Player')),
-      warnIfMissed: false,
-    );
+    await pumpTvRoute(tester);
+    final railRow = find.descendant(
+        of: find.byType(ListView).first, matching: find.text('Player'));
+    await tester.tap(railRow.first, warnIfMissed: false);
     await tester.pumpAndSettle();
+    expect(focusedRailLabel(tester), isNull);
 
-    // Walk focus down through the pane until it leaves the settings rows.
-    for (var i = 0; i < 60; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pump();
-      if (leafFocusContains(tester, find.byType(NavigationDestination))) break;
-    }
+    await systemBack(tester);
 
-    // Focus must be on the shell's bottom tabs, NOT back on the rail.
-    expect(leafFocusContains(tester, find.byType(NavigationDestination)), isTrue,
-        reason: 'DOWN at the bottom must hand focus to the bottom navigation');
-    expect(focusedRailLabel(tester), isNull,
-        reason: 'DOWN at the bottom wrapped focus back to the rail');
+    expect(find.byType(SettingsScreen), findsOneWidget,
+        reason: 'back inside a submenu must not leave Settings');
+    expect(focusedRailLabel(tester), 'Player',
+        reason: 'back must focus the selected rail category');
   });
 
-  testWidgets('the escape lands on the tab below the pane it came from',
+  testWidgets('back from the rail pops Settings back to Home', (tester) async {
+    await pumpTvRoute(tester);
+    expect(focusedRailLabel(tester), isNotNull,
+        reason: 'rail should hold focus on entry');
+
+    await systemBack(tester);
+
+    expect(find.byType(SettingsScreen), findsNothing);
+    expect(find.text('open settings'), findsOneWidget);
+  });
+
+  testWidgets('DOWN past the last row stays in the pane, not back to the rail',
       (tester) async {
-    await pumpTvShell(tester);
-
-    // Left rail: DOWN past its end -> the Library tab (index 0).
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pump();
-    for (var i = 0; i < 40; i++) {
-      if (leafFocusContains(tester, find.byType(NavigationDestination))) break;
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pump();
-    }
-    expect(leafFocusContains(tester, find.text('Library')), isTrue,
-        reason: 'the rail escape must land on the Library tab');
-    expect(leafFocusContains(tester, find.text('Settings')), isFalse);
-
-    // Right pane: DOWN past its end -> the Settings tab (index 1).
+    await pumpTv(tester);
     await tester.tap(
       find.descendant(
           of: find.byType(ListView).first, matching: find.text('Player')),
       warnIfMissed: false,
     );
     await tester.pumpAndSettle();
+
     for (var i = 0; i < 60; i++) {
-      if (leafFocusContains(tester, find.text('Settings'))) break;
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pump();
     }
-    expect(leafFocusContains(tester, find.text('Settings')), isTrue,
-        reason: 'the pane escape must land on the Settings tab');
+
+    // The bottom tabs were removed (2026-12-25), so there is nothing below
+    // the pane to escape to: focus stays somewhere inside Settings.
+    expect(leafFocusContains(tester, find.byType(SettingsScreen)), isTrue,
+        reason: 'focus must stay inside Settings at the end of the pane');
   });
 
   testWidgets('the touch-only swipe row is absent on TV, present on phone',

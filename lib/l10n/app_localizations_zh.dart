@@ -1948,4 +1948,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsResetToDefault => '恢复默认值';
+
+  @override
+  String get exitAppTitle => '退出 DreamPlayer？';
+
+  @override
+  String get exitAppBody => '确定要退出应用吗？';
+
+  @override
+  String get exitAppConfirm => '退出';
 }

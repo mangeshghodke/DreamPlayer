@@ -2405,5 +2405,8 @@
   "homeClearLibraryDesc": "Удалить все карточки папок с главного экрана",
   "homeClearLibraryTitle": "Очистить библиотеку?",
   "settingsMpvNormalizeDownmix": "Нормализовать микширование MPV",
-  "settingsMpvNormalizeDownmixDesc": "Избегает искажений при сведении MPV в стерео"
+  "settingsMpvNormalizeDownmixDesc": "Избегает искажений при сведении MPV в стерео",
+  "exitAppTitle": "Выйти из DreamPlayer?",
+  "exitAppBody": "Вы уверены, что хотите выйти из приложения?",
+  "exitAppConfirm": "Выйти"
 }

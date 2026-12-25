@@ -2515,5 +2515,17 @@
   "settingsTvdbConnected": "TheTVDB connection succeeded.",
   "settingsTvdbSaveError": "Could not save TheTVDB credentials securely.",
   "settingsDownloadFolderPathHelp": "Enter the full path for downloaded files.",
-  "settingsResetToDefault": "Reset to default"
+  "settingsResetToDefault": "Reset to default",
+  "exitAppTitle": "Exit DreamPlayer?",
+  "@exitAppTitle": {
+    "description": "exit confirmation dialog"
+  },
+  "exitAppBody": "Are you sure you want to exit the app?",
+  "@exitAppBody": {
+    "description": "exit confirmation dialog"
+  },
+  "exitAppConfirm": "Exit",
+  "@exitAppConfirm": {
+    "description": "exit confirmation dialog"
+  }
 }

@@ -2005,4 +2005,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsResetToDefault => 'Rétablir la valeur par défaut';
+
+  @override
+  String get exitAppTitle => 'Quitter DreamPlayer ?';
+
+  @override
+  String get exitAppBody => 'Voulez-vous vraiment quitter l\'application ?';
+
+  @override
+  String get exitAppConfirm => 'Quitter';
 }

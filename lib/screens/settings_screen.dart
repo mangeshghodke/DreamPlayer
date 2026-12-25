@@ -71,31 +71,21 @@ import 'credential_dialogs.dart';
 import 'paywall_sheet.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, this.onFocusBottomNav});
+  const SettingsScreen({super.key});
 
-  /// Focuses one of the app shell's bottom tabs, by index.
-  ///
-  /// Used by the TV escape sentinels: DOWN past the end of the left rail goes
-  /// to the Library tab, DOWN past the end of the right pane to the Settings
-  /// tab - the tab below the pane the user was in, so UP brings them back.
-  final void Function(int tabIndex)? onFocusBottomNav;
-
-  /// The node focused immediately before the current one, recorded by the
-  /// State's focus listener. Only the node is kept synchronously - the
-  /// ancestor question below is answered lazily, because walking the tree
-  /// during a focus notification is unsafe (elements deactivate mid-change).
-  static FocusNode? _focusBeforeLast;
-
-  /// Whether the node focused just before the current one was inside this
-  /// screen - lets the escape sentinels tell "the user walked DOWN this
-  /// column" from "the user came back UP from the app's bottom bar". The two
-  /// need opposite destinations.
-  static bool get cameFromInsideSettings {
-    final ctx = _focusBeforeLast?.context;
-    // A deactivated element (the pane rebuilt under focus) has no safe
-    // ancestors to walk - read it as "outside".
-    if (ctx == null || !ctx.mounted) return false;
-    return ctx.findAncestorWidgetOfExactType<SettingsScreen>() != null;
+  /// Full-screen route opened from the gear button on Home (the bottom
+  /// Library / Settings tabs were removed 2026-12-25). The AppBar supplies the
+  /// touch back button; the system back inside the TV two-pane walks focus
+  /// from the right pane to the left rail first (see [_SettingsScreenState._handleBack]).
+  static Route<void> route() {
+    return MaterialPageRoute<void>(
+      builder: (ctx) => Scaffold(
+        appBar: AppBar(
+          title: Text(AppLocalizations.of(ctx).navSettings),
+        ),
+        body: const SettingsScreen(),
+      ),
+    );
   }
 
   @override
@@ -227,52 +217,11 @@ Widget _premiumStatePill(String label) {
   );
 }
 
-/// A zero-height focusable at the end of a TV settings pane.
-///
-/// DOWN past the last row lands here, and focus is handed to the app's bottom
-/// navigation - specifically [tabIndex], the tab below THIS pane - so the
-/// D-pad never wraps back to the other pane half-way up the screen, and UP
-/// from the bottom bar returns the user where they came from.
-class _SettingsExitSentinel extends StatelessWidget {
-  const _SettingsExitSentinel({
-    required this.onArriveFromInside,
-    required this.onArriveFromOutside,
-  });
-
-  /// The user walked DOWN this column and wants to leave the screen.
-  final VoidCallback onArriveFromInside;
-
-  /// The user came back UP from the app's bottom bar and wants in.
-  final VoidCallback onArriveFromOutside;
-
-  @override
-  Widget build(BuildContext context) {
-    return Focus(
-      canRequestFocus: true,
-      onFocusChange: (hasFocus) {
-        if (!hasFocus) return;
-        // Decide after the frame settles: the tree can be unstable while a
-        // focus notification is being dispatched, and the decision walks it.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!context.mounted) return;
-          if (SettingsScreen.cameFromInsideSettings) {
-            onArriveFromInside();
-          } else {
-            onArriveFromOutside();
-          }
-        });
-      },
-      child: const SizedBox(height: 1),
-    );
-  }
-}
-
 class _SettingsScreenState extends State<SettingsScreen> {
   int _diskBytes = 0;
   int _imageCacheBytes = 0;
-  /// The TV rail's selected destination label. State-only: the shell's
-  /// IndexedStack keeps the screen alive across tab switches, which is the
-  /// only lifetime this needs (it is not persisted across sessions).
+  /// The TV rail's selected destination label. State-only: the route keeps
+  /// the screen alive for its lifetime (it is not persisted across sessions).
   String _selectedCategoryLabel = 'General';
 
   /// Focus targets for the TV two-pane layout. Focus is requested explicitly
@@ -281,21 +230,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// race to the scrollable it sits in.
   final GlobalKey _selectedDestinationKey = GlobalKey();
 
-  /// The last rail entry and the last right-pane row - where focus returns
-  /// when the user comes back UP from the app's bottom navigation bar.
-  final GlobalKey _railLastRowKey = GlobalKey();
-  final GlobalKey _paneLastRowKey = GlobalKey();
-
   /// The right pane's rows, focused (at its first focusable row) once a
   /// destination is selected.
   final GlobalKey _paneRowsKey = GlobalKey();
 
+  /// Whether keyboard focus is currently somewhere inside the TV right pane
+  /// (a section's submenu). Back from there returns focus to the left rail
+  /// instead of leaving Settings (issue #78 follow-up).
+  bool _paneHasFocus = false;
+
   /// Arms the one-time "selected category holds focus" request.
   bool _railFocusArmed = false;
-
-  /// The node focused immediately before the current one (for
-  /// [_trackFocus]).
-  FocusNode? _lastFocusNode;
   bool _otherVideos = false;
   bool _cleared = false;
   bool _passthrough = false;
@@ -368,10 +313,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    // Track where focus moves so the escape sentinels can tell "the user
-    // walked DOWN this column" from "the user came back UP from the app's
-    // bottom bar" - the two need opposite destinations.
-    FocusManager.instance.addListener(_trackFocus);
     unawaited(HideSpoilersStore.instance.load());
     _refreshDiskSize();
     _loadPassthrough();
@@ -404,17 +345,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
-    FocusManager.instance.removeListener(_trackFocus);
     super.dispose();
   }
 
-  /// Remembers the node focused just before the current one - the sentinels
-  /// read it to decide where focus should go.
-  void _trackFocus() {
-    final now = FocusManager.instance.primaryFocus;
-    if (now == _lastFocusNode) return;
-    SettingsScreen._focusBeforeLast = _lastFocusNode;
-    _lastFocusNode = now;
+  /// Back button inside Settings.
+  ///
+  /// On the TV two-pane layout the right pane is a section's submenu: back
+  /// there returns focus to the selected category on the left rail instead
+  /// of leaving Settings (or exiting the app). From the rail (or on the
+  /// accordion / touch layouts) back pops the Settings route to Home.
+  void _handleBack() {
+    if (isTvMode(context) && _paneHasFocus) {
+      final railNode = _focusNodeUnder(_selectedDestinationKey);
+      if (railNode != null) {
+        railNode.requestFocus();
+        return;
+      }
+    }
+    final nav = Navigator.of(context);
+    if (nav.canPop()) nav.pop();
   }
 
   Future<void> _loadMetadataCheck() async {
@@ -1496,7 +1445,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _refreshDiskSize());
 
     final isTv = isTvMode(context) || isWideScreen(context);
-    return SafeArea(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBack();
+      },
+      child: SafeArea(
       child: TvOverscan(
         child: Theme(
           // Material 3 ExpansionTile paints a bright rule at the section
@@ -1625,6 +1580,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           ),
       ),
+      ),
     );
   }
 
@@ -1746,15 +1702,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   trailing: null,
                   onTap: () => _selectCategory(dest.label),
                 ),
-              // End of the rail: DOWN here goes to the Library tab (the
-              // bottom tab nearest this column); UP back from it returns to
-              // the last rail entry.
-              _SettingsExitSentinel(
-                onArriveFromInside: () =>
-                    widget.onFocusBottomNav?.call(0),
-                onArriveFromOutside: () =>
-                    _focusNodeUnder(_railLastRowKey)?.requestFocus(),
-              ),
             ],
           ),
         ),
@@ -1766,6 +1713,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // The key resets the scroll offset when the category changes, so a
           // long section never opens scrolled to where the last one ended.
           child: Focus(
+            onFocusChange: (hasFocus) => _paneHasFocus = hasFocus,
             // LEFT inside the settings must land on the category the user is
             // reading, not on whichever rail row happens to sit at a similar
             // height - the default directional traversal only knows geometry.
@@ -1789,28 +1737,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             key: ValueKey(selected.label),
             padding: const EdgeInsets.only(bottom: 24),
             children: [
-              // All rows but the last, then the last one keyed - the sentinel
-              // returns focus here when the user comes back UP from the
-              // bottom bar.
-              if (selected.rows().isNotEmpty)
-                ...selected.rows().take(selected.rows().length - 1),
-              if (selected.rows().isNotEmpty)
-                KeyedSubtree(
-                  key: _paneLastRowKey,
-                  child: selected.rows().last,
-                ),
+              ...selected.rows(),
               // Attribution footer - About only (user report 2026-12-10: it
               // repeated at the bottom of every pane).
               if (selected.label == 'About') _settingsFooter(),
-              // Sentinel at the very bottom: DOWN past the last row lands
-              // here, and focus is handed out of the screen (to the Settings
-              // tab) instead of wrapping back to the left rail.
-              _SettingsExitSentinel(
-                onArriveFromInside: () =>
-                    widget.onFocusBottomNav?.call(1),
-                onArriveFromOutside: () =>
-                    _focusNodeUnder(_paneLastRowKey)?.requestFocus(),
-              ),
             ],
           ),
           ),

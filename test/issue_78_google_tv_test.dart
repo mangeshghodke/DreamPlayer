@@ -51,7 +51,7 @@ void main() {
 
       expect(find.text('No downloads yet'), findsNothing,
           reason: 'back must close the drawer');
-      expect(find.text('Press back again to exit'), findsNothing,
+      expect(find.text('Exit DreamPlayer?'), findsNothing,
           reason: 'closing the drawer is not an exit press');
     });
 
@@ -83,11 +83,11 @@ void main() {
 
       expect(find.textContaining('selected'), findsNothing,
           reason: 'back must leave the selection');
-      expect(find.text('Press back again to exit'), findsNothing,
+      expect(find.text('Exit DreamPlayer?'), findsNothing,
           reason: 'leaving the selection is not an exit press');
     });
 
-    testWidgets('back on the root without the drawer keeps the double-back prompt',
+    testWidgets('back on the root shows an exit confirmation popup',
         (tester) async {
       setPhoneViewport(tester);
       addTearDown(() => resetViewport(tester));
@@ -99,8 +99,32 @@ void main() {
       await tester.pumpAndSettle();
 
       await systemBack(tester);
+      expect(find.text('Exit DreamPlayer?'), findsOneWidget);
+      expect(
+        find.text('Are you sure you want to exit the app?'),
+        findsOneWidget,
+      );
 
-      expect(find.text('Press back again to exit'), findsOneWidget);
+      // Cancel closes the dialog and keeps the app open.
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Exit DreamPlayer?'), findsNothing);
+
+      // Confirm exits through SystemNavigator.pop.
+      var popCalls = 0;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemNavigator.pop') popCalls++;
+          return null;
+        },
+      );
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await systemBack(tester);
+      await tester.tap(find.text('Exit'));
+      await tester.pumpAndSettle();
+      expect(popCalls, 1);
     });
   });
 

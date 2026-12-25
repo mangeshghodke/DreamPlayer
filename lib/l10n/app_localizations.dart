@@ -3781,6 +3781,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset to default'**
   String get settingsResetToDefault;
+
+  /// exit confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Exit DreamPlayer?'**
+  String get exitAppTitle;
+
+  /// exit confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to exit the app?'**
+  String get exitAppBody;
+
+  /// exit confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get exitAppConfirm;
 }
 
 class _AppLocalizationsDelegate

@@ -67,11 +67,15 @@ bool get _inTests =>
     WidgetsBinding.instance.runtimeType.toString().contains('Test');
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.refreshTick});
+  const HomeScreen({super.key, this.refreshTick, this.onOpenSettings});
 
   /// Notifies the screen that it became visible again (e.g. the Library tab
   /// was re-selected) so it can reload its continue-watching list.
   final Listenable? refreshTick;
+
+  /// Opens the Settings screen (the gear button below the + button; the
+  /// bottom Library / Settings tabs were removed 2026-12-25).
+  final VoidCallback? onOpenSettings;
 
   @override
   State<HomeScreen> createState() => HomeScreenState();
@@ -1953,10 +1957,29 @@ class HomeScreenState extends State<HomeScreen>
       ),
       floatingActionButton: _inSelectionMode
           ? null
-          : FloatingActionButton(
-              onPressed: _showAddMenu,
-              tooltip: 'Add a source',
-              child: const Icon(Icons.add),
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                FloatingActionButton(
+                  key: const ValueKey('home_add_fab'),
+                  heroTag: 'home_add_fab',
+                  onPressed: _showAddMenu,
+                  tooltip: AppLocalizations.of(context).homeAddSource,
+                  child: const Icon(Icons.add),
+                ),
+                const SizedBox(height: 12),
+                // Settings gear below the + button (bottom tabs removed
+                // 2026-12-25): opens Settings as a route, so back returns to
+                // Home instead of exiting the app.
+                FloatingActionButton.small(
+                  key: const ValueKey('home_settings_fab'),
+                  heroTag: 'home_settings_fab',
+                  onPressed: widget.onOpenSettings,
+                  tooltip: AppLocalizations.of(context).navSettings,
+                  child: const Icon(Icons.settings),
+                ),
+              ],
             ),
     );
   }

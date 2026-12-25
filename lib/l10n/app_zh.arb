@@ -2405,5 +2405,8 @@
   "homeClearLibraryDesc": "从主屏幕移除所有文件夹卡片",
   "homeClearLibraryTitle": "清除媒体库？",
   "settingsMpvNormalizeDownmix": "标准化 MPV 混音",
-  "settingsMpvNormalizeDownmixDesc": "避免 MPV 混为立体声时产生失真"
+  "settingsMpvNormalizeDownmixDesc": "避免 MPV 混为立体声时产生失真",
+  "exitAppTitle": "退出 DreamPlayer？",
+  "exitAppBody": "确定要退出应用吗？",
+  "exitAppConfirm": "退出"
 }
