@@ -22,11 +22,13 @@ void main() {
   group('control buttons carry stable keys', () {
     test('the transport row is keyed per button', () {
       for (final key in const [
+        'transport_prev_episode',
         'transport_prev_chapter',
         'transport_seek_back',
         'transport_play_pause',
         'transport_seek_forward',
         'transport_next_chapter',
+        'transport_next_episode',
       ]) {
         expect(src.contains("ValueKey('$key')"), isTrue,
             reason: 'missing $key');
@@ -55,6 +57,14 @@ void main() {
 
     test('_TvControlButton forwards the key', () {
       expect(src.contains('const _TvControlButton({\n    super.key,'), isTrue);
+    });
+
+    test('_episodeButton accepts and forwards a key', () {
+      expect(src.contains('Widget _episodeButton({\n    Key? key,'), isTrue);
+      // Both branches (TV and touch) must carry the key.
+      final start = src.indexOf('Widget _episodeButton(');
+      final body = src.substring(start, src.indexOf('/// Number of playable siblings', start));
+      expect(RegExp(r'key: key,').allMatches(body).length >= 2, isTrue);
     });
 
     test('_chapterButton accepts and forwards a key', () {

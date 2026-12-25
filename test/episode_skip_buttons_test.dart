@@ -94,4 +94,34 @@ void main() {
     expect(btn.contains('Focus('), isFalse);
     expect(btn.contains('IconButton'), isFalse);
   });
+
+  test('the mpv reload path refreshes the snapshot too', () {
+    // _playSibling routes mpv switches through _reloadMpv, which never
+    // runs _openCurrent - the snapshot must reload there or the episode
+    // buttons keep the previous file's dim/enabled state for the rest of
+    // the session (review finding, 2026-12-25).
+    final start = player.indexOf('Future<void> _reloadMpv(');
+    final end = player.indexOf('/// The file/stream URL handed to libmpv', start);
+    expect(start, greaterThan(-1));
+    expect(end, greaterThan(start));
+    final body = player.substring(start, end);
+    expect(body.contains('_loadSiblingSnapshot();'), isTrue);
+  });
+
+  test('the snapshot reset is atomic so stale buttons never linger', () {
+    // The reset must be a setState, not two bare field writes, or the UI
+    // keeps rendering the previous file's button states until the listing
+    // answers (review finding, 2026-12-25).
+    final start = player.indexOf('void _loadSiblingSnapshot()');
+    final stop = player.indexOf('unawaited(', start);
+    expect(start, greaterThan(-1));
+    expect(stop, greaterThan(start));
+    final body = player.substring(start, stop);
+    expect(
+      body.contains(
+        'setState(() {\n      _siblingCount = null;\n      _siblingsIndex = null;\n    });',
+      ),
+      isTrue,
+    );
+  });
 }

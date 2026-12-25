@@ -3719,6 +3719,10 @@ Future<void> _offerVc1Mpv() async {
           await AudioTrackStore.load(_resumeKey, engine: 'mpv');
     }
     await _loadSeriesTrackPrefs(video);
+    // MPV open/switch never runs _openCurrent, so refresh the episode-button
+    // snapshot here too - otherwise the buttons keep this file's dim/enabled
+    // state until the next Media3 open (review finding, 2026-12-25).
+    _loadSiblingSnapshot();
     _mpvAudioDefaultApplied = false;
     _mpvAudioPinInFlight = false;
     await _mpvOpen(p, video, startMs);
@@ -5676,8 +5680,11 @@ Future<void> _offerVc1Mpv() async {
   /// order. Fire-and-forget - a slow or dead listing must never delay
   /// playback; the buttons simply stay hidden until it answers.
   void _loadSiblingSnapshot() {
-    _siblingCount = null;
-    _siblingsIndex = null;
+    if (!mounted) return;
+    setState(() {
+      _siblingCount = null;
+      _siblingsIndex = null;
+    });
     unawaited(_orderedSiblings().then((s) {
       if (!mounted) return;
       final cur = _current;
