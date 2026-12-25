@@ -28,6 +28,7 @@ import '../widgets/season_progress_ring.dart';
 import '../widgets/server_form_kit.dart';
 import '../widgets/tv_overscan.dart';
 import '../widgets/tv_text_field.dart';
+import '../l10n/app_localizations.dart';
 import '../utils/tv_helper.dart';
 import '../widgets/episode_row.dart';
 import '../widgets/tv_tile.dart';
@@ -304,8 +305,8 @@ class _SmbScreenState extends State<SmbScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Bookmarked $folderName to Home \u2014 ${expanded.length} '
-              'items (SMB \u00b7 ${server.name})',
+              AppLocalizations.of(context)
+                  .smbBookmarkedExpanded(folderName, expanded.length, server.name),
             ),
           ),
         );
@@ -318,7 +319,11 @@ class _SmbScreenState extends State<SmbScreen> {
     await LibraryFoldersStore.add(folder);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Bookmarked $folderName to Home (SMB · ${server.name})')),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).smbBookmarkAdded(folderName, server.name),
+          ),
+        ),
       );
     }
   }
@@ -328,7 +333,7 @@ class _SmbScreenState extends State<SmbScreen> {
     if (!client.isConfigured) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('SIMKL not configured')),
+          SnackBar(content: Text(AppLocalizations.of(context).folderSimklNotConfigured)),
         );
       }
       return;
@@ -336,7 +341,7 @@ class _SmbScreenState extends State<SmbScreen> {
     if (!await client.isAuthenticated()) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sign in to SIMKL first')),
+          SnackBar(content: Text(AppLocalizations.of(context).folderSimklSignInFirst)),
         );
       }
       return;
@@ -363,13 +368,23 @@ class _SmbScreenState extends State<SmbScreen> {
       await _refreshWatched();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(marked > 0 ? 'Marked $marked as watched from SIMKL' : 'Nothing new from SIMKL')),
+          SnackBar(
+            content: Text(
+              marked > 0
+                  ? AppLocalizations.of(context).folderSimklMarked(marked)
+                  : AppLocalizations.of(context).detailsNothingNewSimkl,
+            ),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('SIMKL sync failed: $e')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).folderSimklSyncFailed('$e'),
+            ),
+          ),
         );
       }
     } finally {
@@ -838,7 +853,11 @@ class _SmbScreenState extends State<SmbScreen> {
     if (!mounted) return;
     if (videoUrl == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open ${entry.name}')),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).smbCouldNotOpen(entry.name),
+          ),
+        ),
       );
       return;
     }
@@ -968,7 +987,13 @@ class _SmbScreenState extends State<SmbScreen> {
     await ServerAltStore.removeFor('smb', server.id);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Removed ${server.name}')));
+        .showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).folderRemoved(server.name),
+            ),
+          ),
+        );
     _loadServers();
   }
 
@@ -1105,13 +1130,13 @@ class _SmbScreenState extends State<SmbScreen> {
             children: [
               const Icon(Icons.cloud_off_outlined, size: 64),
               const SizedBox(height: 16),
-              Text('Error: $_error',
+              Text(AppLocalizations.of(context).genericError(_error!),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Theme.of(context).colorScheme.error)),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _retry,
-                child: const Text('Retry'),
+                child: Text(AppLocalizations.of(context).commonRetryAction),
               ),
             ],
           ),
@@ -1134,9 +1159,8 @@ class _SmbScreenState extends State<SmbScreen> {
                   padding: const EdgeInsets.all(24),
                   child: Text(
                     _share.isEmpty
-                        ? 'No shares found. Check your NAS share settings '
-                            'and make sure shares are visible to the network.'
-                        : 'Nothing here',
+                        ? AppLocalizations.of(context).smbNoShares
+                        : AppLocalizations.of(context).commonNothingHere,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
@@ -2550,7 +2574,7 @@ class _SearchDialogState extends State<_SearchDialog> {
       setState(() => _results = results);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Search failed: $e');
+      setState(() => _error = AppLocalizations.of(context).smbSearchFailed('$e'));
     } finally {
       if (mounted) setState(() => _searching = false);
     }
@@ -2743,8 +2767,10 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
     setState(() {
       _testing = false;
       _resultSuccess = result.ok;
-      _resultMessage =
-          result.ok ? 'Connected' : 'Failed: ${result.error ?? 'unknown error'}';
+      _resultMessage = result.ok
+          ? AppLocalizations.of(context).smbConnected
+          : AppLocalizations.of(context).smbTestFailed(
+              result.error ?? AppLocalizations.of(context).smbUnknownError);
     });
   }
 
@@ -2805,8 +2831,8 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       textInputAction: TextInputAction.next,
                       decoration: serverFieldDecoration(
                         context,
-                        label: 'Name',
-                        hint: 'e.g. Living room NAS',
+                        label: AppLocalizations.of(context).smbName,
+                        hint: AppLocalizations.of(context).smbNameHint,
                         icon: Icons.badge_outlined,
                         optional: true,
                       ),
@@ -2824,8 +2850,8 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                             textInputAction: TextInputAction.next,
                             decoration: serverFieldDecoration(
                               context,
-                              label: 'Host',
-                              hint: '192.168.1.10 or nas.local',
+                              label: AppLocalizations.of(context).smbHost,
+                              hint: AppLocalizations.of(context).smbHostHint,
                               icon: Icons.lan_outlined,
                             ),
                           ),
@@ -2840,7 +2866,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                                 _guest ? TextInputAction.done : TextInputAction.next,
                             decoration: serverFieldDecoration(
                               context,
-                              label: 'Port',
+                              label: AppLocalizations.of(context).smbPort,
                               hint: '445',
                               icon: Icons.settings_ethernet,
                             ),
@@ -2856,8 +2882,8 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       textInputAction: TextInputAction.next,
                       decoration: serverFieldDecoration(
                         context,
-                        label: 'Alternate address',
-                        hint: 'e.g. public IP or 2nd hostname:port',
+                        label: AppLocalizations.of(context).serverAlternateUrl,
+                        hint: AppLocalizations.of(context).smbAltHint,
                         icon: Icons.swap_horiz_outlined,
                         optional: true,
                       ),

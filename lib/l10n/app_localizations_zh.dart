@@ -2763,4 +2763,152 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get movieTrailer => '预告片';
+
+  @override
+  String get serverAlternateUrl => '备用地址';
+
+  @override
+  String get serverAltUrlHint => '例如 https://public.example.com:8443/dav';
+
+  @override
+  String get serverHttpsInsecure => 'HTTP 会不安全地发送密码。通过互联网连接时请使用 HTTPS。';
+
+  @override
+  String get serverTrustSelfSigned => '信任没有 CA 证书的 HTTPS 服务器（NAS、Nextcloud 等）';
+
+  @override
+  String get serverCustomHeaders => '自定义请求头';
+
+  @override
+  String get serverCustomHeadersHint =>
+      'CF-Access-Client-Id: abc123\nCF-Access-Client-Secret: 456def';
+
+  @override
+  String get serverCustomHeadersDesc =>
+      '每行一个「名称: 值」，随发往此服务器的每个请求发送。除非使用代理或 Zero Trust 登录，否则留空。';
+
+  @override
+  String webdavBookmarkedExpanded(String folder, int count, String server) {
+    return '已将 $folder 收藏到主页 - $count 个项目（WebDAV · $server）';
+  }
+
+  @override
+  String get jellyfinSeasonLabel => '季度';
+
+  @override
+  String jellyfinSignedIn(String name) {
+    return '已登录 $name';
+  }
+
+  @override
+  String jellyfinConnectedDetail(String name, String version) {
+    return '已连接 - $name（$version）';
+  }
+
+  @override
+  String get jellyfinScanning => '正在扫描…';
+
+  @override
+  String get jellyfinNameHint => '例如 家中 Jellyfin';
+
+  @override
+  String get jellyfinUrlHint => 'http://192.168.1.16:8096';
+
+  @override
+  String get jellyfinAltUrlHint => '例如 https://public.example.com:8096';
+
+  @override
+  String smbBookmarkedExpanded(String folder, int count, String server) {
+    return '已将 $folder 收藏到主页 - $count 个项目（SMB · $server）';
+  }
+
+  @override
+  String smbCouldNotOpen(String name) {
+    return '无法打开 $name';
+  }
+
+  @override
+  String smbSearchFailed(String error) {
+    return '搜索失败：$error';
+  }
+
+  @override
+  String smbTestFailed(String error) {
+    return '失败：$error';
+  }
+
+  @override
+  String get smbUnknownError => '未知错误';
+
+  @override
+  String get smbNameHint => '例如 客厅 NAS';
+
+  @override
+  String get smbHostHint => '192.168.1.10 或 nas.local';
+
+  @override
+  String get smbAltHint => '例如 公网 IP 或第二个主机名:端口';
+
+  @override
+  String upnpSubtitleLabel(int n, String ext) {
+    return '字幕 $n · $ext';
+  }
+
+  @override
+  String get upnpIosSteps =>
+      '1. 弹出提示时允许本地网络（设置 → 隐私与安全 → 本地网络 → DreamPlayer）。\n2. iPad 与服务器必须连接同一 Wi-Fi。\n3. 授权后再次点击「发现」。';
+
+  @override
+  String get plexRemoveServer => '移除服务器';
+
+  @override
+  String plexRemoveServerBody(String name) {
+    return '要从 Plex 列表中移除 $name 吗？';
+  }
+
+  @override
+  String get plexConnectTitle => '连接到 Plex Media Server';
+
+  @override
+  String get plexConnectDesc => '通过本地网络浏览并播放 Plex 服务器上的电影和剧集。';
+
+  @override
+  String get plexLibraries => '媒体库';
+
+  @override
+  String get plexServerAddressRequired => '请输入服务器地址。';
+
+  @override
+  String get plexTesting => '正在测试…';
+
+  @override
+  String plexConnectedDetail(String name) {
+    return '已连接（$name）';
+  }
+
+  @override
+  String plexConnectedDetailVersion(String name, String version) {
+    return '已连接（$name · $version）';
+  }
+
+  @override
+  String get plexAddServer => '添加 Plex 服务器';
+
+  @override
+  String get plexEditServer => '编辑 Plex 服务器';
+
+  @override
+  String get plexNameHint => '例如 客厅 Plex';
+
+  @override
+  String get plexUrlHint => 'http://192.168.1.10:32400';
+
+  @override
+  String get plexUsername => 'Plex 用户名';
+
+  @override
+  String get plexSelfSigned => '允许自签名证书';
+
+  @override
+  String get plexAddServerShort => '添加服务器';
 }

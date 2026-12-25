@@ -5251,6 +5251,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Trailer'**
   String get movieTrailer;
+
+  /// serverAlternateUrl
+  ///
+  /// In en, this message translates to:
+  /// **'Alternate address'**
+  String get serverAlternateUrl;
+
+  /// serverAltUrlHint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. https://public.example.com:8443/dav'**
+  String get serverAltUrlHint;
+
+  /// serverHttpsInsecure
+  ///
+  /// In en, this message translates to:
+  /// **'HTTP sends the password insecurely. Use HTTPS when connecting over the internet.'**
+  String get serverHttpsInsecure;
+
+  /// serverTrustSelfSigned
+  ///
+  /// In en, this message translates to:
+  /// **'Trust HTTPS servers without a CA certificate (NAS, Nextcloud, etc.)'**
+  String get serverTrustSelfSigned;
+
+  /// serverCustomHeaders
+  ///
+  /// In en, this message translates to:
+  /// **'Custom headers'**
+  String get serverCustomHeaders;
+
+  /// serverCustomHeadersHint
+  ///
+  /// In en, this message translates to:
+  /// **'CF-Access-Client-Id: abc123\nCF-Access-Client-Secret: 456def'**
+  String get serverCustomHeadersHint;
+
+  /// serverCustomHeadersDesc
+  ///
+  /// In en, this message translates to:
+  /// **'One \"Name: value\" per line, sent on every request to this server. Leave empty unless you are behind a proxy or Zero Trust login.'**
+  String get serverCustomHeadersDesc;
+
+  /// webdavBookmarkedExpanded
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked {folder} to Home - {count} items (WebDAV · {server})'**
+  String webdavBookmarkedExpanded(String folder, int count, String server);
+
+  /// jellyfinSeasonLabel
+  ///
+  /// In en, this message translates to:
+  /// **'Season'**
+  String get jellyfinSeasonLabel;
+
+  /// jellyfinSignedIn
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in to {name}'**
+  String jellyfinSignedIn(String name);
+
+  /// jellyfinConnectedDetail
+  ///
+  /// In en, this message translates to:
+  /// **'Connected - {name} ({version})'**
+  String jellyfinConnectedDetail(String name, String version);
+
+  /// jellyfinScanning
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning…'**
+  String get jellyfinScanning;
+
+  /// jellyfinNameHint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Home Jellyfin'**
+  String get jellyfinNameHint;
+
+  /// jellyfinUrlHint
+  ///
+  /// In en, this message translates to:
+  /// **'http://192.168.1.16:8096'**
+  String get jellyfinUrlHint;
+
+  /// jellyfinAltUrlHint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. https://public.example.com:8096'**
+  String get jellyfinAltUrlHint;
+
+  /// smbBookmarkedExpanded
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked {folder} to Home - {count} items (SMB · {server})'**
+  String smbBookmarkedExpanded(String folder, int count, String server);
+
+  /// smbCouldNotOpen
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open {name}'**
+  String smbCouldNotOpen(String name);
+
+  /// smbSearchFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Search failed: {error}'**
+  String smbSearchFailed(String error);
+
+  /// smbTestFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Failed: {error}'**
+  String smbTestFailed(String error);
+
+  /// smbUnknownError
+  ///
+  /// In en, this message translates to:
+  /// **'unknown error'**
+  String get smbUnknownError;
+
+  /// smbNameHint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Living room NAS'**
+  String get smbNameHint;
+
+  /// smbHostHint
+  ///
+  /// In en, this message translates to:
+  /// **'192.168.1.10 or nas.local'**
+  String get smbHostHint;
+
+  /// smbAltHint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. public IP or 2nd hostname:port'**
+  String get smbAltHint;
+
+  /// upnpSubtitleLabel
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle {n} · {ext}'**
+  String upnpSubtitleLabel(int n, String ext);
+
+  /// upnpIosSteps
+  ///
+  /// In en, this message translates to:
+  /// **'1. Allow Local Network when prompted (Settings → Privacy & Security → Local Network → DreamPlayer).\n2. iPad and the server must be on the same Wi-Fi.\n3. Tap Discover again after granting.'**
+  String get upnpIosSteps;
+
+  /// plexRemoveServer
+  ///
+  /// In en, this message translates to:
+  /// **'Remove server'**
+  String get plexRemoveServer;
+
+  /// plexRemoveServerBody
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from your Plex list?'**
+  String plexRemoveServerBody(String name);
+
+  /// plexConnectTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a Plex Media Server'**
+  String get plexConnectTitle;
+
+  /// plexConnectDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Browse and play movies and shows on your Plex server over the local network.'**
+  String get plexConnectDesc;
+
+  /// plexLibraries
+  ///
+  /// In en, this message translates to:
+  /// **'Libraries'**
+  String get plexLibraries;
+
+  /// plexServerAddressRequired
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the server address.'**
+  String get plexServerAddressRequired;
+
+  /// plexTesting
+  ///
+  /// In en, this message translates to:
+  /// **'Testing…'**
+  String get plexTesting;
+
+  /// plexConnectedDetail
+  ///
+  /// In en, this message translates to:
+  /// **'Connected ({name})'**
+  String plexConnectedDetail(String name);
+
+  /// plexConnectedDetailVersion
+  ///
+  /// In en, this message translates to:
+  /// **'Connected ({name} · {version})'**
+  String plexConnectedDetailVersion(String name, String version);
+
+  /// plexAddServer
+  ///
+  /// In en, this message translates to:
+  /// **'Add Plex server'**
+  String get plexAddServer;
+
+  /// plexEditServer
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Plex server'**
+  String get plexEditServer;
+
+  /// plexNameHint
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Living room Plex'**
+  String get plexNameHint;
+
+  /// plexUrlHint
+  ///
+  /// In en, this message translates to:
+  /// **'http://192.168.1.10:32400'**
+  String get plexUrlHint;
+
+  /// plexUsername
+  ///
+  /// In en, this message translates to:
+  /// **'Plex username'**
+  String get plexUsername;
+
+  /// plexSelfSigned
+  ///
+  /// In en, this message translates to:
+  /// **'Allow self-signed certificates'**
+  String get plexSelfSigned;
+
+  /// plexAddServerShort
+  ///
+  /// In en, this message translates to:
+  /// **'Add server'**
+  String get plexAddServerShort;
 }
 
 class _AppLocalizationsDelegate

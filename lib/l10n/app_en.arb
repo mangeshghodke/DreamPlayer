@@ -3669,5 +3669,245 @@
   "movieTrailer": "Trailer",
   "@movieTrailer": {
     "description": "movieTrailer"
+  },
+  "serverAlternateUrl": "Alternate address",
+  "@serverAlternateUrl": {
+    "description": "serverAlternateUrl"
+  },
+  "serverAltUrlHint": "e.g. https://public.example.com:8443/dav",
+  "@serverAltUrlHint": {
+    "description": "serverAltUrlHint"
+  },
+  "serverHttpsInsecure": "HTTP sends the password insecurely. Use HTTPS when connecting over the internet.",
+  "@serverHttpsInsecure": {
+    "description": "serverHttpsInsecure"
+  },
+  "serverTrustSelfSigned": "Trust HTTPS servers without a CA certificate (NAS, Nextcloud, etc.)",
+  "@serverTrustSelfSigned": {
+    "description": "serverTrustSelfSigned"
+  },
+  "serverCustomHeaders": "Custom headers",
+  "@serverCustomHeaders": {
+    "description": "serverCustomHeaders"
+  },
+  "serverCustomHeadersHint": "CF-Access-Client-Id: abc123\nCF-Access-Client-Secret: 456def",
+  "@serverCustomHeadersHint": {
+    "description": "serverCustomHeadersHint"
+  },
+  "serverCustomHeadersDesc": "One \"Name: value\" per line, sent on every request to this server. Leave empty unless you are behind a proxy or Zero Trust login.",
+  "@serverCustomHeadersDesc": {
+    "description": "serverCustomHeadersDesc"
+  },
+  "webdavBookmarkedExpanded": "Bookmarked {folder} to Home - {count} items (WebDAV · {server})",
+  "@webdavBookmarkedExpanded": {
+    "description": "webdavBookmarkedExpanded",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinSeasonLabel": "Season",
+  "@jellyfinSeasonLabel": {
+    "description": "jellyfinSeasonLabel"
+  },
+  "jellyfinSignedIn": "Signed in to {name}",
+  "@jellyfinSignedIn": {
+    "description": "jellyfinSignedIn",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinConnectedDetail": "Connected - {name} ({version})",
+  "@jellyfinConnectedDetail": {
+    "description": "jellyfinConnectedDetail",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinScanning": "Scanning…",
+  "@jellyfinScanning": {
+    "description": "jellyfinScanning"
+  },
+  "jellyfinNameHint": "e.g. Home Jellyfin",
+  "@jellyfinNameHint": {
+    "description": "jellyfinNameHint"
+  },
+  "jellyfinUrlHint": "http://192.168.1.16:8096",
+  "@jellyfinUrlHint": {
+    "description": "jellyfinUrlHint"
+  },
+  "jellyfinAltUrlHint": "e.g. https://public.example.com:8096",
+  "@jellyfinAltUrlHint": {
+    "description": "jellyfinAltUrlHint"
+  },
+  "smbBookmarkedExpanded": "Bookmarked {folder} to Home - {count} items (SMB · {server})",
+  "@smbBookmarkedExpanded": {
+    "description": "smbBookmarkedExpanded",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "smbCouldNotOpen": "Could not open {name}",
+  "@smbCouldNotOpen": {
+    "description": "smbCouldNotOpen",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "smbSearchFailed": "Search failed: {error}",
+  "@smbSearchFailed": {
+    "description": "smbSearchFailed",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "smbTestFailed": "Failed: {error}",
+  "@smbTestFailed": {
+    "description": "smbTestFailed",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "smbUnknownError": "unknown error",
+  "@smbUnknownError": {
+    "description": "smbUnknownError"
+  },
+  "smbNameHint": "e.g. Living room NAS",
+  "@smbNameHint": {
+    "description": "smbNameHint"
+  },
+  "smbHostHint": "192.168.1.10 or nas.local",
+  "@smbHostHint": {
+    "description": "smbHostHint"
+  },
+  "smbAltHint": "e.g. public IP or 2nd hostname:port",
+  "@smbAltHint": {
+    "description": "smbAltHint"
+  },
+  "upnpSubtitleLabel": "Subtitle {n} · {ext}",
+  "@upnpSubtitleLabel": {
+    "description": "upnpSubtitleLabel",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "ext": {
+        "type": "String"
+      }
+    }
+  },
+  "upnpIosSteps": "1. Allow Local Network when prompted (Settings → Privacy & Security → Local Network → DreamPlayer).\n2. iPad and the server must be on the same Wi-Fi.\n3. Tap Discover again after granting.",
+  "@upnpIosSteps": {
+    "description": "upnpIosSteps"
+  },
+  "plexRemoveServer": "Remove server",
+  "@plexRemoveServer": {
+    "description": "plexRemoveServer"
+  },
+  "plexRemoveServerBody": "Remove {name} from your Plex list?",
+  "@plexRemoveServerBody": {
+    "description": "plexRemoveServerBody",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plexConnectTitle": "Connect to a Plex Media Server",
+  "@plexConnectTitle": {
+    "description": "plexConnectTitle"
+  },
+  "plexConnectDesc": "Browse and play movies and shows on your Plex server over the local network.",
+  "@plexConnectDesc": {
+    "description": "plexConnectDesc"
+  },
+  "plexLibraries": "Libraries",
+  "@plexLibraries": {
+    "description": "plexLibraries"
+  },
+  "plexServerAddressRequired": "Enter the server address.",
+  "@plexServerAddressRequired": {
+    "description": "plexServerAddressRequired"
+  },
+  "plexTesting": "Testing…",
+  "@plexTesting": {
+    "description": "plexTesting"
+  },
+  "plexConnectedDetail": "Connected ({name})",
+  "@plexConnectedDetail": {
+    "description": "plexConnectedDetail",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plexConnectedDetailVersion": "Connected ({name} · {version})",
+  "@plexConnectedDetailVersion": {
+    "description": "plexConnectedDetailVersion",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "plexAddServer": "Add Plex server",
+  "@plexAddServer": {
+    "description": "plexAddServer"
+  },
+  "plexEditServer": "Edit Plex server",
+  "@plexEditServer": {
+    "description": "plexEditServer"
+  },
+  "plexNameHint": "e.g. Living room Plex",
+  "@plexNameHint": {
+    "description": "plexNameHint"
+  },
+  "plexUrlHint": "http://192.168.1.10:32400",
+  "@plexUrlHint": {
+    "description": "plexUrlHint"
+  },
+  "plexUsername": "Plex username",
+  "@plexUsername": {
+    "description": "plexUsername"
+  },
+  "plexSelfSigned": "Allow self-signed certificates",
+  "@plexSelfSigned": {
+    "description": "plexSelfSigned"
+  },
+  "plexAddServerShort": "Add server",
+  "@plexAddServerShort": {
+    "description": "plexAddServerShort"
   }
 }

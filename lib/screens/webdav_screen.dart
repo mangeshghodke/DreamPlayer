@@ -462,7 +462,12 @@ class _WebDavScreenState extends State<WebDavScreen> {
         await LibraryFoldersStore.saveScanRoot(rootFolder);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Bookmarked $folderName to Home - ${expanded.length} items (WebDAV · ${server.name})')),
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context).webdavBookmarkedExpanded(
+                    folderName, expanded.length, server.name),
+              ),
+            ),
           );
         }
         return;
@@ -486,7 +491,12 @@ class _WebDavScreenState extends State<WebDavScreen> {
     await LibraryFoldersStore.add(folder);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Bookmarked $folderName to Home (WebDAV · ${server.name})')),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context)
+                .webdavBookmarkAdded(folderName, server.name),
+          ),
+        ),
       );
     }
   }
@@ -501,7 +511,13 @@ class _WebDavScreenState extends State<WebDavScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Removed ${server.name}')));
+    ).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context).folderRemoved(server.name),
+        ),
+      ),
+    );
     _loadServers();
   }
 
@@ -596,7 +612,7 @@ class _WebDavScreenState extends State<WebDavScreen> {
               const Icon(Icons.cloud_off_outlined, size: 64),
               SizedBox(height: 16),
               Text(
-                'Error: $_error',
+                AppLocalizations.of(context).genericError(_error!),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
@@ -1264,8 +1280,8 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       textInputAction: TextInputAction.next,
                       decoration: serverFieldDecoration(
                         context,
-                        label: 'Alternate URL',
-                        hint: 'e.g. https://public.example.com:8443/dav',
+                        label: AppLocalizations.of(context).serverAlternateUrl,
+                        hint: AppLocalizations.of(context).serverAltUrlHint,
                         icon: Icons.swap_horiz_outlined,
                         optional: true,
                       ),
@@ -1288,7 +1304,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       icon: Icons.lock_outline,
                       controller: _password,
                       label: widget.existing?.hasPassword ?? false
-                          ? 'Password (leave empty to keep)'
+                          ? AppLocalizations.of(context).webdavPasswordKeep
                           : AppLocalizations.of(context).webdavPassword,
                       hint: '••••••••',
                     ),
@@ -1298,8 +1314,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       ServerResultBanner(
                         success: false,
                         margin: const EdgeInsets.only(top: 10),
-                        message: 'HTTP sends the password insecurely. Use '
-                            'HTTPS when connecting over the internet.',
+                        message: AppLocalizations.of(context).serverHttpsInsecure,
                       ),
                     if (_isHttps)
                       SwitchListTile(
@@ -1311,8 +1326,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
               AppLocalizations.of(context).webdavSelfSigned,
                             style: TextStyle(fontSize: 14)),
                         subtitle: Text(
-                          'Trust HTTPS servers without a CA certificate '
-                          '(NAS, Nextcloud, etc.)',
+                          AppLocalizations.of(context).serverTrustSelfSigned,
                           style: TextStyle(fontSize: 12),
                         ),
                         value: _allowSelfSigned,
@@ -1326,8 +1340,8 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                           controller: _headers,
                           decoration: serverFieldDecoration(
                             context,
-                            label: 'Custom headers',
-                            hint: 'CF-Access-Client-Id: abc123\nCF-Access-Client-Secret: 456def',
+                            label: AppLocalizations.of(context).serverCustomHeaders,
+                            hint: AppLocalizations.of(context).serverCustomHeadersHint,
                             icon: Icons.shield_outlined,
                             optional: true,
                           ),
@@ -1336,9 +1350,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       Padding(
                         padding: const EdgeInsets.only(left: 12, top: 4),
                         child: Text(
-                          'One "Name: value" per line, sent on every request to '
-                          'this server. Leave empty unless you are behind a proxy '
-                          'or Zero Trust login.',
+                          AppLocalizations.of(context).serverCustomHeadersDesc,
                           style: TextStyle(
                             fontSize: 12,
                             color: Theme.of(context)

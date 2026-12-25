@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 import '../services/plex_client.dart';
 import '../widgets/episode_row.dart';
@@ -219,8 +220,9 @@ class _PlexScreenState extends State<PlexScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Remove server'),
-        content: Text('Remove ${server.name.isEmpty ? server.url : server.name} from your Plex list?'),
+        title: Text(AppLocalizations.of(dialogContext).plexRemoveServer),
+        content: Text(AppLocalizations.of(dialogContext).plexRemoveServerBody(
+            server.name.isEmpty ? server.url : server.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -228,7 +230,7 @@ class _PlexScreenState extends State<PlexScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Remove'),
+            child: Text(AppLocalizations.of(dialogContext).commonRemove),
           ),
         ],
       ),
@@ -278,7 +280,7 @@ class _PlexScreenState extends State<PlexScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.add_link),
-            tooltip: 'Add server',
+            tooltip: AppLocalizations.of(context).plexAddServerShort,
             onPressed: _addServer,
           ),
         ],
@@ -287,7 +289,7 @@ class _PlexScreenState extends State<PlexScreen> {
           ? FloatingActionButton.extended(
               onPressed: _addServer,
               icon: const Icon(Icons.add),
-              label: const Text('Add server'),
+              label: Text(AppLocalizations.of(context).plexAddServerShort),
             )
           : null,
       body: _loading
@@ -318,11 +320,11 @@ class _PlexScreenState extends State<PlexScreen> {
             Icon(Icons.perm_media_outlined,
                 size: 64, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(height: 16),
-            const Text('Connect to a Plex Media Server',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+            Text(AppLocalizations.of(context).plexConnectTitle,
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Text(
-              'Browse and play movies and shows on your Plex server over the local network.',
+              AppLocalizations.of(context).plexConnectDesc,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -369,7 +371,7 @@ class _PlexScreenState extends State<PlexScreen> {
                             setState(() => _crumbs = const []);
                             _loadLevel();
                           },
-                          child: const Text('Libraries'),
+                          child: Text(AppLocalizations.of(context).plexLibraries),
                         ),
                         for (final crumb in _crumbs) ...[
                           const Icon(Icons.chevron_right, size: 18),
@@ -612,13 +614,14 @@ class _PlexServerFormDialogState extends State<_PlexServerFormDialog> {
     if (url.isEmpty) {
       setState(() {
         _resultSuccess = false;
-        _resultMessage = 'Enter the server address.';
+        _resultMessage =
+            AppLocalizations.of(context).plexServerAddressRequired;
       });
       return;
     }
     setState(() {
       _busy = true;
-      _resultMessage = 'Testing…';
+      _resultMessage = AppLocalizations.of(context).plexTesting;
       _resultSuccess = false;
     });
     try {
@@ -630,8 +633,10 @@ class _PlexServerFormDialogState extends State<_PlexServerFormDialog> {
       setState(() {
         _busy = false;
         _resultSuccess = true;
-        _resultMessage =
-            'Connected (${info.displayName}${info.version == null ? '' : ' · ${info.version}'})';
+        _resultMessage = info.version == null
+            ? AppLocalizations.of(context).plexConnectedDetail(info.displayName)
+            : AppLocalizations.of(context)
+                .plexConnectedDetailVersion(info.displayName, info.version!);
       });
     } catch (e) {
       if (!mounted) return;
@@ -648,7 +653,8 @@ class _PlexServerFormDialogState extends State<_PlexServerFormDialog> {
     if (url.isEmpty) {
       setState(() {
         _resultSuccess = false;
-        _resultMessage = 'Enter the server address.';
+        _resultMessage =
+            AppLocalizations.of(context).plexServerAddressRequired;
       });
       return;
     }
@@ -677,7 +683,9 @@ class _PlexServerFormDialogState extends State<_PlexServerFormDialog> {
     return serverDialog(
       title: ServerDialogTitle(
         icon: _existing == null ? Icons.add_link : Icons.dns_outlined,
-        title: _existing == null ? 'Add Plex server' : 'Edit Plex server',
+        title: _existing == null
+            ? AppLocalizations.of(context).plexAddServer
+            : AppLocalizations.of(context).plexEditServer,
       ),
       content: SizedBox(
         width: 440,
@@ -695,8 +703,8 @@ class _PlexServerFormDialogState extends State<_PlexServerFormDialog> {
                       textInputAction: TextInputAction.next,
                       decoration: serverFieldDecoration(
                         context,
-                        label: 'Server name',
-                        hint: 'e.g. Living room Plex',
+                        label: AppLocalizations.of(context).webdavServerName,
+                        hint: AppLocalizations.of(context).plexNameHint,
                         icon: Icons.badge_outlined,
                         optional: true,
                       ),
@@ -711,8 +719,8 @@ class _PlexServerFormDialogState extends State<_PlexServerFormDialog> {
                       textInputAction: TextInputAction.next,
                       decoration: serverFieldDecoration(
                         context,
-                        label: 'Server address',
-                        hint: 'http://192.168.1.10:32400',
+                        label: AppLocalizations.of(context).jellyfinServerAddress,
+                        hint: AppLocalizations.of(context).plexUrlHint,
                         icon: Icons.lan_outlined,
                       ),
                     ),
@@ -723,7 +731,7 @@ class _PlexServerFormDialogState extends State<_PlexServerFormDialog> {
                       textInputAction: TextInputAction.next,
                       decoration: serverFieldDecoration(
                         context,
-                        label: 'Plex username',
+                        label: AppLocalizations.of(context).plexUsername,
                         hint: 'example@domain.com',
                         icon: Icons.person_outline,
                         optional: true,
@@ -733,7 +741,7 @@ class _PlexServerFormDialogState extends State<_PlexServerFormDialog> {
                     ServerPasswordField(
                       icon: Icons.lock_outline,
                       controller: _password,
-                      label: 'Password',
+                      label: AppLocalizations.of(context).smbPassword,
                       hint: '••••••••',
                     ),
                     SwitchListTile(
@@ -741,8 +749,8 @@ class _PlexServerFormDialogState extends State<_PlexServerFormDialog> {
                       controlAffinity: ListTileControlAffinity.leading,
                       dense: true,
                       activeThumbColor: theme.colorScheme.primary,
-                      title: const Text('Allow self-signed certificates',
-                          style: TextStyle(fontSize: 14)),
+                      title: Text(AppLocalizations.of(context).plexSelfSigned,
+                          style: const TextStyle(fontSize: 14)),
                       value: _selfSigned,
                       onChanged: (v) => setState(() => _selfSigned = v),
                     ),

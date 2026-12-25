@@ -2826,4 +2826,155 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get movieTrailer => 'Trailer';
+
+  @override
+  String get serverAlternateUrl => 'Alternate address';
+
+  @override
+  String get serverAltUrlHint => 'e.g. https://public.example.com:8443/dav';
+
+  @override
+  String get serverHttpsInsecure =>
+      'HTTP sends the password insecurely. Use HTTPS when connecting over the internet.';
+
+  @override
+  String get serverTrustSelfSigned =>
+      'Trust HTTPS servers without a CA certificate (NAS, Nextcloud, etc.)';
+
+  @override
+  String get serverCustomHeaders => 'Custom headers';
+
+  @override
+  String get serverCustomHeadersHint =>
+      'CF-Access-Client-Id: abc123\nCF-Access-Client-Secret: 456def';
+
+  @override
+  String get serverCustomHeadersDesc =>
+      'One \"Name: value\" per line, sent on every request to this server. Leave empty unless you are behind a proxy or Zero Trust login.';
+
+  @override
+  String webdavBookmarkedExpanded(String folder, int count, String server) {
+    return 'Bookmarked $folder to Home - $count items (WebDAV · $server)';
+  }
+
+  @override
+  String get jellyfinSeasonLabel => 'Season';
+
+  @override
+  String jellyfinSignedIn(String name) {
+    return 'Signed in to $name';
+  }
+
+  @override
+  String jellyfinConnectedDetail(String name, String version) {
+    return 'Connected - $name ($version)';
+  }
+
+  @override
+  String get jellyfinScanning => 'Scanning…';
+
+  @override
+  String get jellyfinNameHint => 'e.g. Home Jellyfin';
+
+  @override
+  String get jellyfinUrlHint => 'http://192.168.1.16:8096';
+
+  @override
+  String get jellyfinAltUrlHint => 'e.g. https://public.example.com:8096';
+
+  @override
+  String smbBookmarkedExpanded(String folder, int count, String server) {
+    return 'Bookmarked $folder to Home - $count items (SMB · $server)';
+  }
+
+  @override
+  String smbCouldNotOpen(String name) {
+    return 'Could not open $name';
+  }
+
+  @override
+  String smbSearchFailed(String error) {
+    return 'Search failed: $error';
+  }
+
+  @override
+  String smbTestFailed(String error) {
+    return 'Failed: $error';
+  }
+
+  @override
+  String get smbUnknownError => 'unknown error';
+
+  @override
+  String get smbNameHint => 'e.g. Living room NAS';
+
+  @override
+  String get smbHostHint => '192.168.1.10 or nas.local';
+
+  @override
+  String get smbAltHint => 'e.g. public IP or 2nd hostname:port';
+
+  @override
+  String upnpSubtitleLabel(int n, String ext) {
+    return 'Subtitle $n · $ext';
+  }
+
+  @override
+  String get upnpIosSteps =>
+      '1. Allow Local Network when prompted (Settings → Privacy & Security → Local Network → DreamPlayer).\n2. iPad and the server must be on the same Wi-Fi.\n3. Tap Discover again after granting.';
+
+  @override
+  String get plexRemoveServer => 'Remove server';
+
+  @override
+  String plexRemoveServerBody(String name) {
+    return 'Remove $name from your Plex list?';
+  }
+
+  @override
+  String get plexConnectTitle => 'Connect to a Plex Media Server';
+
+  @override
+  String get plexConnectDesc =>
+      'Browse and play movies and shows on your Plex server over the local network.';
+
+  @override
+  String get plexLibraries => 'Libraries';
+
+  @override
+  String get plexServerAddressRequired => 'Enter the server address.';
+
+  @override
+  String get plexTesting => 'Testing…';
+
+  @override
+  String plexConnectedDetail(String name) {
+    return 'Connected ($name)';
+  }
+
+  @override
+  String plexConnectedDetailVersion(String name, String version) {
+    return 'Connected ($name · $version)';
+  }
+
+  @override
+  String get plexAddServer => 'Add Plex server';
+
+  @override
+  String get plexEditServer => 'Edit Plex server';
+
+  @override
+  String get plexNameHint => 'e.g. Living room Plex';
+
+  @override
+  String get plexUrlHint => 'http://192.168.1.10:32400';
+
+  @override
+  String get plexUsername => 'Plex username';
+
+  @override
+  String get plexSelfSigned => 'Allow self-signed certificates';
+
+  @override
+  String get plexAddServerShort => 'Add server';
 }

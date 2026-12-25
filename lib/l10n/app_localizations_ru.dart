@@ -2846,4 +2846,156 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get movieTrailer => 'Трейлер';
+
+  @override
+  String get serverAlternateUrl => 'Альтернативный адрес';
+
+  @override
+  String get serverAltUrlHint =>
+      'например, https://public.example.com:8443/dav';
+
+  @override
+  String get serverHttpsInsecure =>
+      'HTTP передаёт пароль незашифрованным. Используйте HTTPS при подключении через интернет.';
+
+  @override
+  String get serverTrustSelfSigned =>
+      'Доверять HTTPS-серверам без сертификата CA (NAS, Nextcloud и т. п.)';
+
+  @override
+  String get serverCustomHeaders => 'Свои заголовки';
+
+  @override
+  String get serverCustomHeadersHint =>
+      'CF-Access-Client-Id: abc123\nCF-Access-Client-Secret: 456def';
+
+  @override
+  String get serverCustomHeadersDesc =>
+      'Одна строка «Имя: значение» на каждый запрос к этому серверу. Оставьте пустым, если нет прокси или входа Zero Trust.';
+
+  @override
+  String webdavBookmarkedExpanded(String folder, int count, String server) {
+    return '$folder добавлено на главную - элементов: $count (WebDAV · $server)';
+  }
+
+  @override
+  String get jellyfinSeasonLabel => 'Сезон';
+
+  @override
+  String jellyfinSignedIn(String name) {
+    return 'Вход выполнен: $name';
+  }
+
+  @override
+  String jellyfinConnectedDetail(String name, String version) {
+    return 'Подключено - $name ($version)';
+  }
+
+  @override
+  String get jellyfinScanning => 'Сканирование…';
+
+  @override
+  String get jellyfinNameHint => 'например, Домашний Jellyfin';
+
+  @override
+  String get jellyfinUrlHint => 'http://192.168.1.16:8096';
+
+  @override
+  String get jellyfinAltUrlHint => 'например, https://public.example.com:8096';
+
+  @override
+  String smbBookmarkedExpanded(String folder, int count, String server) {
+    return '$folder добавлено на главную - элементов: $count (SMB · $server)';
+  }
+
+  @override
+  String smbCouldNotOpen(String name) {
+    return 'Не удалось открыть $name';
+  }
+
+  @override
+  String smbSearchFailed(String error) {
+    return 'Ошибка поиска: $error';
+  }
+
+  @override
+  String smbTestFailed(String error) {
+    return 'Ошибка: $error';
+  }
+
+  @override
+  String get smbUnknownError => 'неизвестная ошибка';
+
+  @override
+  String get smbNameHint => 'например, NAS в гостиной';
+
+  @override
+  String get smbHostHint => '192.168.1.10 или nas.local';
+
+  @override
+  String get smbAltHint => 'например, публичный IP или второй хост:порт';
+
+  @override
+  String upnpSubtitleLabel(int n, String ext) {
+    return 'Субтитры $n · $ext';
+  }
+
+  @override
+  String get upnpIosSteps =>
+      '1. Разрешите «Локальную сеть» по запросу (Настройки → Конфиденциальность и безопасность → Локальная сеть → DreamPlayer).\n2. iPad и сервер должны быть в одной сети Wi-Fi.\n3. Нажмите «Найти снова» после разрешения.';
+
+  @override
+  String get plexRemoveServer => 'Удалить сервер';
+
+  @override
+  String plexRemoveServerBody(String name) {
+    return 'Удалить $name из списка Plex?';
+  }
+
+  @override
+  String get plexConnectTitle => 'Подключение к Plex Media Server';
+
+  @override
+  String get plexConnectDesc =>
+      'Просматривайте и воспроизводите фильмы и сериалы с сервера Plex по локальной сети.';
+
+  @override
+  String get plexLibraries => 'Библиотеки';
+
+  @override
+  String get plexServerAddressRequired => 'Введите адрес сервера.';
+
+  @override
+  String get plexTesting => 'Проверка…';
+
+  @override
+  String plexConnectedDetail(String name) {
+    return 'Подключено ($name)';
+  }
+
+  @override
+  String plexConnectedDetailVersion(String name, String version) {
+    return 'Подключено ($name · $version)';
+  }
+
+  @override
+  String get plexAddServer => 'Добавить сервер Plex';
+
+  @override
+  String get plexEditServer => 'Изменить сервер Plex';
+
+  @override
+  String get plexNameHint => 'например, Plex в гостиной';
+
+  @override
+  String get plexUrlHint => 'http://192.168.1.10:32400';
+
+  @override
+  String get plexUsername => 'Имя пользователя Plex';
+
+  @override
+  String get plexSelfSigned => 'Разрешать самоподписанные сертификаты';
+
+  @override
+  String get plexAddServerShort => 'Добавить сервер';
 }

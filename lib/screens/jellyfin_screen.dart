@@ -440,7 +440,11 @@ class _JellyfinScreenState extends State<JellyfinScreen> {
       await _replaceServer(authed);
       if (!mounted) return null;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Signed in to ${authed.name}')),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).jellyfinSignedIn(authed.name),
+          ),
+        ),
       );
       return authed;
     } on Exception catch (e) {
@@ -471,7 +475,13 @@ class _JellyfinScreenState extends State<JellyfinScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text('Removed ${server.name}')));
+    ).showSnackBar(
+      SnackBar(
+        content: Text(
+          AppLocalizations.of(context).folderRemoved(server.name),
+        ),
+      ),
+    );
   }
 
   void _addServer() => _showServerDialog();
@@ -583,7 +593,7 @@ class _JellyfinScreenState extends State<JellyfinScreen> {
                 const Icon(Icons.cloud_off_outlined, size: 64),
                 SizedBox(height: 16),
                 Text(
-                  'Error: $_error',
+                  AppLocalizations.of(context).genericError(_error!),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
@@ -795,11 +805,13 @@ class _JellyfinScreenState extends State<JellyfinScreen> {
               onTap: () => _openServer(server),
             ),
           if (_servers.isNotEmpty || _discovered.isNotEmpty)
-            _SectionHeader('On this network'),
+            _SectionHeader(AppLocalizations.of(context).jellyfinOnThisNetwork),
           TvTile(
             dense: true,
             leading: const Icon(Icons.wifi_find, size: 20),
-            title: Text(_scanning ? 'Scanning\u2026' : 'Scan local network'),
+            title: Text(_scanning
+                ? AppLocalizations.of(context).jellyfinScanning
+                : AppLocalizations.of(context).jellyfinScanLocal),
             trailing: _scanning
                 ? SizedBox(
                     width: 16,
@@ -1110,8 +1122,8 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
       setState(() {
         _testing = false;
         _resultSuccess = true;
-        _resultMessage =
-            'Connected - ${info.serverName} (${info.version})';
+        _resultMessage = AppLocalizations.of(context)
+            .jellyfinConnectedDetail(info.serverName, info.version);
       });
     } on Exception catch (e) {
       if (!mounted) return;
@@ -1213,7 +1225,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       decoration: serverFieldDecoration(
                         context,
                         label: AppLocalizations.of(context).jellyfinServerName,
-                        hint: 'e.g. Home Jellyfin',
+                        hint: AppLocalizations.of(context).jellyfinNameHint,
                         icon: Icons.badge_outlined,
                         optional: true,
                       ),
@@ -1228,7 +1240,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       decoration: serverFieldDecoration(
                         context,
                         label: AppLocalizations.of(context).jellyfinServerAddress,
-                        hint: 'http://192.168.1.16:8096',
+                        hint: AppLocalizations.of(context).jellyfinUrlHint,
                         icon: Icons.lan_outlined,
                       ),
                     ),
@@ -1241,8 +1253,8 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                       textInputAction: TextInputAction.next,
                       decoration: serverFieldDecoration(
                         context,
-                        label: 'Alternate address',
-                        hint: 'e.g. https://public.example.com:8096',
+                        label: AppLocalizations.of(context).serverAlternateUrl,
+                        hint: AppLocalizations.of(context).jellyfinAltUrlHint,
                         icon: Icons.swap_horiz_outlined,
                         optional: true,
                       ),
@@ -1291,8 +1303,8 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                         controller: _headers,
                         decoration: serverFieldDecoration(
                           context,
-                          label: 'Custom headers',
-                          hint: 'CF-Access-Client-Id: abc123\nCF-Access-Client-Secret: 456def',
+                          label: AppLocalizations.of(context).serverCustomHeaders,
+                          hint: AppLocalizations.of(context).serverCustomHeadersHint,
                           icon: Icons.shield_outlined,
                           optional: true,
                         ),
@@ -1301,9 +1313,7 @@ class _ServerFormDialogState extends State<_ServerFormDialog> {
                     Padding(
                       padding: const EdgeInsets.only(left: 12, top: 4),
                       child: Text(
-                        'One "Name: value" per line, sent on every request to '
-                        'this server. Leave empty unless you are behind a proxy '
-                        'or Zero Trust login.',
+                        AppLocalizations.of(context).serverCustomHeadersDesc,
                         style: TextStyle(
                           fontSize: 12,
                           color: theme.colorScheme.onSurface.withValues(alpha: 0.6),

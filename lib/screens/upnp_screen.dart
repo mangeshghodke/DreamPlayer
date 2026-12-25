@@ -373,8 +373,8 @@ class _UpnpScreenState extends State<UpnpScreen> {
             .entries
             .map((e) => VideoExternalSub(
                   uri: e.value.url,
-                  label:
-                      'Subtitle ${e.key + 1} · ${e.value.extension.toUpperCase()}',
+                  label: AppLocalizations.of(context)
+                      .upnpSubtitleLabel(e.key + 1, e.value.extension.toUpperCase()),
                   mimeType: e.value.mimeType,
                 ))
             .toList(),
@@ -486,14 +486,12 @@ class _UpnpScreenState extends State<UpnpScreen> {
               AppLocalizations.of(context).upnpNoServers, style: TextStyle(fontWeight: FontWeight.w600)),
             SizedBox(height: 8),
             Text(
-              '1. Allow Local Network when prompted (Settings → Privacy & Security → Local Network → DreamPlayer).\n'
-              '2. iPad and the server must be on the same Wi-Fi.\n'
-              '3. Tap Discover again after granting.',
+              AppLocalizations.of(context).upnpIosSteps,
               textAlign: TextAlign.center,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13),
             ),
             SizedBox(height: 16),
-            FilledButton.icon(onPressed: _discover, icon: const Icon(Icons.refresh), label: Text('Discover again')),
+            FilledButton.icon(onPressed: _discover, icon: const Icon(Icons.refresh), label: Text(AppLocalizations.of(context).upnpDiscoverAgain)),
             if (_diag.isNotEmpty) ...[
               SizedBox(height: 20),
               Align(alignment: Alignment.centerLeft, child: Text(AppLocalizations.of(context).upnpDiagnostics, style: Theme.of(context).textTheme.titleSmall)),
