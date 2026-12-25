@@ -3004,4 +3004,167 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get plexAddServerShort => 'Añadir servidor';
+
+  @override
+  String get commonUp => 'Subir';
+
+  @override
+  String fbCouldNotStart(String name) {
+    return 'No se pudo iniciar: $name';
+  }
+
+  @override
+  String get fbDeleteOneTitle => '¿Eliminar 1 elemento?';
+
+  @override
+  String fbDeleteManyTitle(int count) {
+    return '¿Eliminar $count elementos?';
+  }
+
+  @override
+  String get fbDeleteFolderBody =>
+      'Esto elimina permanentemente del dispositivo los elementos seleccionados, INCLUIDO el contenido de cualquier carpeta. No se puede deshacer.';
+
+  @override
+  String get fbDeleteFilesBody =>
+      'Esto elimina permanentemente los archivos seleccionados del dispositivo. No se puede deshacer.';
+
+  @override
+  String fbRenamedTo(String name) {
+    return 'Renombrado a $name';
+  }
+
+  @override
+  String get fbMoveFailed => 'No se pudieron mover los archivos';
+
+  @override
+  String get fbCreateFolderFailed => 'No se pudo crear la carpeta';
+
+  @override
+  String fbCreated(String name) {
+    return '$name creado';
+  }
+
+  @override
+  String get fbCancelSelection => 'Cancelar selección';
+
+  @override
+  String get fbAddToLibrary => 'Añadir esta carpeta a la biblioteca';
+
+  @override
+  String get fbSelectionActions => 'Acciones de selección';
+
+  @override
+  String get fbRescanDrives => 'Volver a escanear unidades';
+
+  @override
+  String get fbRescanDrivesDesc => 'Detectar unidades USB recién conectadas';
+
+  @override
+  String get fbRemoveFolder => 'Quitar carpeta';
+
+  @override
+  String get fbScanningFolders => 'Analizando carpetas…';
+
+  @override
+  String get fbOneFolderChecked => '1 carpeta comprobada';
+
+  @override
+  String fbFoldersChecked(int count) {
+    return '$count carpetas comprobadas';
+  }
+
+  @override
+  String get fbOneFolderUnreadable => '1 carpeta no se pudo leer';
+
+  @override
+  String fbFoldersUnreadable(int count) {
+    return '$count carpetas no se pudieron leer';
+  }
+
+  @override
+  String get fbLargeDrives => 'Las unidades grandes pueden tardar un rato.';
+
+  @override
+  String get fbAllFilesAccessNeeded =>
+      'Se necesita acceso a todos los archivos para explorar tu almacenamiento';
+
+  @override
+  String fbSelectedCount(int count) {
+    return '$count seleccionado(s)';
+  }
+
+  @override
+  String get fbDownloadingOne => 'Descargando 1 archivo a Download/DreamPlayer';
+
+  @override
+  String fbDownloadingFiles(int count) {
+    return 'Descargando $count archivos a Download/DreamPlayer';
+  }
+
+  @override
+  String get fbSkippedOneFolder => '1 carpeta omitida';
+
+  @override
+  String fbSkippedFolders(int count) {
+    return '$count carpetas omitidas';
+  }
+
+  @override
+  String get ssChangeArtworkSeason => 'Cambiar el arte de esta temporada';
+
+  @override
+  String get ssRemoveSeason => 'Quitar temporada';
+
+  @override
+  String ssRemoveSeasonBodyReal(String name) {
+    return '«$name» se quitará de tu biblioteca. Los archivos permanecen en tu dispositivo.';
+  }
+
+  @override
+  String ssRemoveSeasonBodyView(String name) {
+    return '«$name» ya no aparecerá en esta vista de serie. Las demás temporadas y la serie permanecen en tu biblioteca.';
+  }
+
+  @override
+  String get subDelayHint =>
+      'Los valores positivos muestran los subtítulos más tarde de lo previsto: úsalo para corregir archivos desincronizados.';
+
+  @override
+  String get subFontTitle => 'Fuente de subtítulos';
+
+  @override
+  String get subPickFromDevice =>
+      'Elegir un archivo de fuente de este dispositivo…';
+
+  @override
+  String get subPickFromDeviceDesc =>
+      '.ttf / .otf / .ttc - tarjeta SD, Descargas, Archivos';
+
+  @override
+  String get subCustomFontFile => 'Archivo de fuente personalizado';
+
+  @override
+  String get subRemoveCustomFont => 'Quitar fuente personalizada';
+
+  @override
+  String get subFromDevice => 'Desde el dispositivo';
+
+  @override
+  String get subBuiltIn => 'Integrada';
+
+  @override
+  String get detailsCouldNotListSmb => 'No se pudo listar la carpeta SMB';
+
+  @override
+  String get detailsCouldNotListWebdav => 'No se pudo listar la carpeta WebDAV';
+
+  @override
+  String get detailsCouldNotListFtp => 'No se pudo listar la carpeta FTP';
+
+  @override
+  String get detailsCouldNotListDlna => 'No se pudo listar la carpeta DLNA';
+
+  @override
+  String get detailsChangeArtwork => 'Cambiar arte';
 }

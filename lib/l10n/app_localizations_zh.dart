@@ -2911,4 +2911,161 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get plexAddServerShort => '添加服务器';
+
+  @override
+  String get commonUp => '上一级';
+
+  @override
+  String fbCouldNotStart(String name) {
+    return '无法开始：$name';
+  }
+
+  @override
+  String get fbDeleteOneTitle => '删除 1 个项目？';
+
+  @override
+  String fbDeleteManyTitle(int count) {
+    return '删除 $count 个项目？';
+  }
+
+  @override
+  String get fbDeleteFolderBody => '这将从设备上永久删除所选项目，包括任何文件夹内的内容。无法撤销。';
+
+  @override
+  String get fbDeleteFilesBody => '这将从设备上永久删除所选文件。无法撤销。';
+
+  @override
+  String fbRenamedTo(String name) {
+    return '已重命名为 $name';
+  }
+
+  @override
+  String get fbMoveFailed => '无法移动文件';
+
+  @override
+  String get fbCreateFolderFailed => '无法创建文件夹';
+
+  @override
+  String fbCreated(String name) {
+    return '已创建 $name';
+  }
+
+  @override
+  String get fbCancelSelection => '取消选择';
+
+  @override
+  String get fbAddToLibrary => '将此文件夹添加到媒体库';
+
+  @override
+  String get fbSelectionActions => '选择操作';
+
+  @override
+  String get fbRescanDrives => '重新扫描驱动器';
+
+  @override
+  String get fbRescanDrivesDesc => '检测新连接的 USB 驱动器';
+
+  @override
+  String get fbRemoveFolder => '移除文件夹';
+
+  @override
+  String get fbScanningFolders => '正在扫描文件夹…';
+
+  @override
+  String get fbOneFolderChecked => '已检查 1 个文件夹';
+
+  @override
+  String fbFoldersChecked(int count) {
+    return '已检查 $count 个文件夹';
+  }
+
+  @override
+  String get fbOneFolderUnreadable => '1 个文件夹无法读取';
+
+  @override
+  String fbFoldersUnreadable(int count) {
+    return '$count 个文件夹无法读取';
+  }
+
+  @override
+  String get fbLargeDrives => '大容量驱动器可能需要一些时间。';
+
+  @override
+  String get fbAllFilesAccessNeeded => '需要访问所有文件权限才能浏览存储';
+
+  @override
+  String fbSelectedCount(int count) {
+    return '已选择 $count 个';
+  }
+
+  @override
+  String get fbDownloadingOne => '正在下载 1 个文件到 Download/DreamPlayer';
+
+  @override
+  String fbDownloadingFiles(int count) {
+    return '正在下载 $count 个文件到 Download/DreamPlayer';
+  }
+
+  @override
+  String get fbSkippedOneFolder => '已跳过 1 个文件夹';
+
+  @override
+  String fbSkippedFolders(int count) {
+    return '已跳过 $count 个文件夹';
+  }
+
+  @override
+  String get ssChangeArtworkSeason => '更改本季美术图';
+
+  @override
+  String get ssRemoveSeason => '移除季度';
+
+  @override
+  String ssRemoveSeasonBodyReal(String name) {
+    return '「$name」将从媒体库中移除。文件仍保留在您的设备上。';
+  }
+
+  @override
+  String ssRemoveSeasonBodyView(String name) {
+    return '「$name」将不再显示在此剧集视图中。其他季度和剧集仍保留在媒体库中。';
+  }
+
+  @override
+  String get subDelayHint => '正值会让字幕比原始时间更晚显示 - 用于修正不同步的文件。';
+
+  @override
+  String get subFontTitle => '字幕字体';
+
+  @override
+  String get subPickFromDevice => '从此设备选择字体文件…';
+
+  @override
+  String get subPickFromDeviceDesc => '.ttf / .otf / .ttc - SD 卡、下载、文件';
+
+  @override
+  String get subCustomFontFile => '自定义字体文件';
+
+  @override
+  String get subRemoveCustomFont => '移除自定义字体';
+
+  @override
+  String get subFromDevice => '来自设备';
+
+  @override
+  String get subBuiltIn => '内置';
+
+  @override
+  String get detailsCouldNotListSmb => '无法列出 SMB 文件夹';
+
+  @override
+  String get detailsCouldNotListWebdav => '无法列出 WebDAV 文件夹';
+
+  @override
+  String get detailsCouldNotListFtp => '无法列出 FTP 文件夹';
+
+  @override
+  String get detailsCouldNotListDlna => '无法列出 DLNA 文件夹';
+
+  @override
+  String get detailsChangeArtwork => '更改美术图';
 }

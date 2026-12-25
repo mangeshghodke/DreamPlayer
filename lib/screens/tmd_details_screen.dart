@@ -571,7 +571,11 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('SIMKL sync failed: $e')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).folderSimklSyncFailed('$e'),
+            ),
+          ),
         );
       }
     } finally {
@@ -898,7 +902,8 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
       } on PlatformException catch (e) {
         if (!mounted) return;
         setState(() {
-          _folderError = e.message ?? 'Could not list SMB folder';
+          _folderError =
+              e.message ?? AppLocalizations.of(context).detailsCouldNotListSmb;
         });
       }
       return;
@@ -931,7 +936,8 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
       } on PlatformException catch (e) {
         if (!mounted) return;
         setState(() {
-          _folderError = e.message ?? 'Could not list WebDAV folder';
+          _folderError = e.message ??
+              AppLocalizations.of(context).detailsCouldNotListWebdav;
         });
       }
       return;
@@ -964,7 +970,8 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
       } on PlatformException catch (e) {
         if (!mounted) return;
         setState(() {
-          _folderError = e.message ?? 'Could not list FTP folder';
+          _folderError =
+              e.message ?? AppLocalizations.of(context).detailsCouldNotListFtp;
         });
       }
       return;
@@ -997,7 +1004,8 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
       } on PlatformException catch (e) {
         if (!mounted) return;
         setState(() {
-          _folderError = e.message ?? 'Could not list DLNA folder';
+          _folderError =
+              e.message ?? AppLocalizations.of(context).detailsCouldNotListDlna;
         });
       }
       return;
@@ -1779,7 +1787,9 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
         setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Downloading: ${video.title}'),
+            content: Text(
+              AppLocalizations.of(context).playerDownloadingTitle(video.title),
+            ),
             duration: const Duration(seconds: 3),
           ),
         );
@@ -1788,7 +1798,9 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Download failed: $e'),
+            content: Text(
+              AppLocalizations.of(context).playerDownloadFailed('$e'),
+            ),
             duration: const Duration(seconds: 3),
           ),
         );
@@ -1814,7 +1826,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
   List<Widget> _mpvButton({required Duration? resume}) {
     final hasResume = resume != null;
     final label = hasResume
-        ? 'Resume from ${_formatClock(resume)} (MPV)'
+        ? AppLocalizations.of(context).detailsResumeFrom('${_formatClock(resume)} (MPV)')
         : 'Play with MPV';
     final icon = const Icon(Icons.video_settings_outlined);
     return [
@@ -2246,7 +2258,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                                     ),
                                     icon: const Icon(Icons.play_arrow),
                                     label: Text(
-                                      'Resume from ${_formatClock(bestResume)}$_engineSuffix',
+                                      AppLocalizations.of(context).detailsResumeFrom('${_formatClock(bestResume)}$_engineSuffix'),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ))),
@@ -2273,7 +2285,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                                 minimumSize: const Size.fromHeight(52),
                               ),
                               icon: const Icon(Icons.play_arrow),
-                              label: Text('Play$_engineSuffix'),
+                              label: Text(AppLocalizations.of(context).detailsPlayEngine(_engineSuffix)),
                             ))),
                           ],
                           if (showMpvOption)
@@ -2304,7 +2316,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                               minimumSize: const Size.fromHeight(52),
                             ),
                             icon: const Icon(Icons.play_arrow),
-                            label: Text('Play$_engineSuffix'),
+                            label: Text(AppLocalizations.of(context).detailsPlayEngine(_engineSuffix)),
                           ))),
                           if (showMpvOption) ..._mpvButton(resume: null),
                           if (_isNetworkSource)
@@ -2361,7 +2373,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                             ),
                             icon: const Icon(Icons.play_arrow),
                             label: Text(
-                              'Resume from ${_formatClock(bestResume)}$_engineSuffix',
+                              AppLocalizations.of(context).detailsResumeFrom('${_formatClock(bestResume)}$_engineSuffix'),
                               overflow: TextOverflow.ellipsis,
                             ),
                           )),
@@ -2388,7 +2400,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                         minimumSize: const Size.fromHeight(52),
                       ),
                       icon: const Icon(Icons.play_arrow),
-                      label: Text('Play$_engineSuffix'),
+                      label: Text(AppLocalizations.of(context).detailsPlayEngine(_engineSuffix)),
                     )),
                 ],
               )
@@ -2402,7 +2414,7 @@ class _TmdDetailsScreenState extends State<TmdDetailsScreen> {
                       minimumSize: const Size.fromHeight(52),
                     ),
                     icon: const Icon(Icons.play_arrow),
-                    label: Text('Play$_engineSuffix'),
+                    label: Text(AppLocalizations.of(context).detailsPlayEngine(_engineSuffix)),
                   )),
                 ],
               ),
@@ -4275,7 +4287,7 @@ class _FolderEntryTile extends StatelessWidget {
     final artworkButton = artworkKey == null
         ? null
         : IconButton(
-            tooltip: 'Change artwork',
+            tooltip: AppLocalizations.of(context).detailsChangeArtwork,
             iconSize: 18,
             visualDensity: VisualDensity.compact,
             icon: const Icon(Icons.image_outlined),

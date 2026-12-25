@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dream_player/l10n/app_localizations.dart';
 import 'package:dream_player/screens/subtitle_settings_screen.dart';
 import 'package:dream_player/services/subtitle_style.dart';
 import 'package:flutter/material.dart';
@@ -161,7 +162,7 @@ void main() {
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const MaterialApp(home: SubtitleSettingsScreen()));
+      await tester.pumpWidget(MaterialApp(locale: const Locale('en'), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: const SubtitleSettingsScreen()));
       await tester.pumpAndSettle();
 
       expect(find.text('Sample subtitle line'), findsOneWidget);
@@ -186,7 +187,7 @@ void main() {
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const MaterialApp(home: SubtitleSettingsScreen()));
+      await tester.pumpWidget(MaterialApp(locale: const Locale('en'), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: const SubtitleSettingsScreen()));
       await tester.pumpAndSettle();
 
       // The font row opens the picker sheet (built-ins, offline families,
@@ -212,7 +213,7 @@ void main() {
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const MaterialApp(home: SubtitleSettingsScreen()));
+      await tester.pumpWidget(MaterialApp(locale: const Locale('en'), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: const SubtitleSettingsScreen()));
       await tester.pumpAndSettle();
 
       // Regression: the stored color is RGB + a separate opacity. Comparing
@@ -252,7 +253,7 @@ void main() {
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const MaterialApp(home: SubtitleSettingsScreen()));
+      await tester.pumpWidget(MaterialApp(locale: const Locale('en'), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: const SubtitleSettingsScreen()));
       await tester.pumpAndSettle();
 
       final sliders = find.byType(Slider);
@@ -285,7 +286,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
-      await tester.pumpWidget(const MaterialApp(home: SubtitleSettingsScreen()));
+      await tester.pumpWidget(MaterialApp(locale: const Locale('en'), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: const SubtitleSettingsScreen()));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
@@ -299,7 +300,7 @@ void main() {
       tester.view.physicalSize = const Size(800, 360);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const MaterialApp(home: SubtitleSettingsScreen()));
+      await tester.pumpWidget(MaterialApp(locale: const Locale('en'), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: const SubtitleSettingsScreen()));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

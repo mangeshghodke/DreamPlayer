@@ -443,17 +443,25 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start: ${entry.name}')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).fbCouldNotStart(entry.name),
+            ),
+          ),
         );
       }
     }
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final parts = <String>[
-      if (queued > 0) 'Downloading ${queued == 1 ? '1 file' : '$queued files'}'
-          ' to Download/DreamPlayer',
-      if (skipped > 0) 'skipped $skipped '
-          '${skipped == 1 ? 'folder' : 'folders'}',
+      if (queued > 0)
+        queued == 1
+            ? AppLocalizations.of(context).fbDownloadingOne
+            : AppLocalizations.of(context).fbDownloadingFiles(queued),
+      if (skipped > 0)
+        skipped == 1
+            ? AppLocalizations.of(context).fbSkippedOneFolder
+            : AppLocalizations.of(context).fbSkippedFolders(skipped),
     ];
     messenger.showSnackBar(SnackBar(content: Text(parts.join(' · '))));
   }
@@ -469,25 +477,24 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('Delete ${paths.length} '
-            '${paths.length == 1 ? 'item' : 'items'}?'),
+        title: Text(paths.length == 1
+            ? AppLocalizations.of(dialogContext).fbDeleteOneTitle
+            : AppLocalizations.of(dialogContext)
+                .fbDeleteManyTitle(paths.length)),
         content: Text(
           _containsFolder
-              ? 'This permanently deletes the selected items, INCLUDING the '
-                  'contents of any folder, from the device. It cannot be '
-                  'undone.'
-              : 'This permanently deletes the selected files from the device. '
-                  'It cannot be undone.',
+              ? AppLocalizations.of(dialogContext).fbDeleteFolderBody
+              : AppLocalizations.of(dialogContext).fbDeleteFilesBody,
           style: const TextStyle(height: 1.35),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(dialogContext).commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
+            child: Text(AppLocalizations.of(dialogContext).commonDelete),
           ),
         ],
       ),
@@ -616,7 +623,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
     }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Renamed to $newName')),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).fbRenamedTo(newName)),
+      ),
     );
   }
 
@@ -651,7 +660,11 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
     } on PlatformException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? 'Could not move the files')),
+        SnackBar(
+          content: Text(
+            e.message ?? AppLocalizations.of(context).fbMoveFailed,
+          ),
+        ),
       );
       return;
     }
@@ -721,7 +734,11 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
     } on PlatformException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? 'Could not create the folder')),
+        SnackBar(
+          content: Text(
+            e.message ?? AppLocalizations.of(context).fbCreateFolderFailed,
+          ),
+        ),
       );
       return;
     }
@@ -729,7 +746,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
     await _load(_currentPath!);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Created $name')),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).fbCreated(name)),
+      ),
     );
   }
 
@@ -860,7 +879,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
             ? 'Browse files'
             : (_currentPath?.split('/').lastOrNull ?? 'Files')),
         leading: IconButton(
-          tooltip: _selectionActive ? 'Cancel selection' : 'Up',
+          tooltip: _selectionActive
+              ? AppLocalizations.of(context).fbCancelSelection
+              : AppLocalizations.of(context).commonUp,
           icon: Icon(_selectionActive ? Icons.close : Icons.arrow_back),
           onPressed: _selectionActive ? _clearSelection : _goUp,
         ),
@@ -871,7 +892,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
           if (!_selectionActive && !_atRoot)
             IconButton(
               key: const ValueKey('addCurrentFolderToLibrary'),
-              tooltip: 'Add this folder to library',
+              tooltip: AppLocalizations.of(context).fbAddToLibrary,
               icon: _addingToLibrary
                   ? const SizedBox(
                       width: 20,
@@ -894,7 +915,9 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: Center(
-                child: Text('${_selected.length} selected'),
+                child: Text(
+                  AppLocalizations.of(context).fbSelectedCount(_selected.length),
+                ),
               ),
             ),
             // The overflow the user asked for: select by long-press, then act
@@ -902,7 +925,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
             PopupMenuButton<String>(
               key: ValueKey('fileSelectionMenu'),
               icon: const Icon(Icons.more_vert),
-              tooltip: 'Selection actions',
+              tooltip: AppLocalizations.of(context).fbSelectionActions,
               onSelected: (value) {
                 if (value == 'delete') _confirmDeleteSelection();
                 if (value == 'download') _copySelectionToDownloads();
@@ -910,12 +933,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
                 if (value == 'move') _moveSelection();
               },
               itemBuilder: (context) => [
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'download',
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.download_outlined),
-                    title: Text('Download to device'),
+                    leading: const Icon(Icons.download_outlined),
+                    title: Text(AppLocalizations.of(context).detailsDownloadToDevice),
                   ),
                 ),
                 // Rename / move (quick win #20). Local files only - the
@@ -984,7 +1007,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
     if (_loading) return Center(child: CircularProgressIndicator());
     if (_error != null) {
       return Center(
-        child: Text('Error: $_error',
+        child: Text(AppLocalizations.of(context).genericError(_error!),
             style: TextStyle(color: Theme.of(context).colorScheme.error)),
       );
     }
@@ -998,14 +1021,14 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
               const Icon(Icons.folder_off_outlined, size: 64),
               SizedBox(height: 16),
               Text(
-                'All files access is needed to browse your storage',
+                AppLocalizations.of(context).fbAllFilesAccessNeeded,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               SizedBox(height: 16),
               FilledButton(
                 onPressed: _grantAccess,
-                child: Text('Grant access'),
+                child: Text(AppLocalizations.of(context).fileBrowseGrant),
               ),
             ],
           ),
@@ -1056,8 +1079,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
       items.add(
         ListTile(
           leading: const Icon(Icons.refresh),
-          title: const Text('Rescan drives'),
-          subtitle: const Text('Pick up newly connected USB drives'),
+          title: Text(AppLocalizations.of(context).fbRescanDrives),
+          subtitle: Text(AppLocalizations.of(context).fbRescanDrivesDesc),
           onTap: () {
             if (_currentPath == null) {
               _loadRoots();
@@ -1130,7 +1153,7 @@ class _FileTile extends StatelessWidget {
             if (onRemove != null)
               IconButton(
                 icon: const Icon(Icons.delete_outline),
-                tooltip: 'Remove folder',
+                tooltip: AppLocalizations.of(context).fbRemoveFolder,
                 onPressed: onRemove,
               )
             else
@@ -1268,13 +1291,13 @@ class _FileTile extends StatelessWidget {
           if (onRemove != null)
             IconButton(
               icon: const Icon(Icons.delete_outline),
-              tooltip: 'Remove folder',
+              tooltip: AppLocalizations.of(context).fbRemoveFolder,
               onPressed: onRemove,
             ),
           if (onDownload != null)
             IconButton(
               icon: const Icon(Icons.download_outlined),
-              tooltip: 'Download to device',
+              tooltip: AppLocalizations.of(context).detailsDownloadToDevice,
               onPressed: () => onDownload!(entry),
             ),
         ],
@@ -1344,31 +1367,33 @@ class _ScanProgressOverlayState extends State<_ScanProgressOverlay> {
                     child: CircularProgressIndicator(strokeWidth: 3),
                   ),
                   const SizedBox(height: 16),
-                  const Text('Scanning folders…'),
+                  Text(AppLocalizations.of(context).fbScanningFolders),
                   const SizedBox(height: 6),
                   Text(
-                    scanned == 1 ? '1 folder checked' : '$scanned folders checked',
+                    scanned == 1
+                        ? AppLocalizations.of(context).fbOneFolderChecked
+                        : AppLocalizations.of(context).fbFoldersChecked(scanned),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   if (failed > 0) ...[
                     const SizedBox(height: 4),
                     Text(
                       failed == 1
-                          ? '1 folder could not be read'
-                          : '$failed folders could not be read',
+                          ? AppLocalizations.of(context).fbOneFolderUnreadable
+                          : AppLocalizations.of(context).fbFoldersUnreadable(failed),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                   const SizedBox(height: 10),
                   Text(
-                    'Large drives can take a while.',
+                    AppLocalizations.of(context).fbLargeDrives,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
                   TextButton(
                     key: const ValueKey('cancelLibraryScan'),
                     onPressed: () => widget.scanner.cancel = true,
-                    child: const Text('Cancel'),
+                    child: Text(AppLocalizations.of(context).commonCancel),
                   ),
                 ],
               ),

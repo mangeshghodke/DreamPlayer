@@ -5497,6 +5497,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add server'**
   String get plexAddServerShort;
+
+  /// commonUp
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get commonUp;
+
+  /// fbCouldNotStart
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start: {name}'**
+  String fbCouldNotStart(String name);
+
+  /// fbDeleteOneTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Delete 1 item?'**
+  String get fbDeleteOneTitle;
+
+  /// fbDeleteManyTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count} items?'**
+  String fbDeleteManyTitle(int count);
+
+  /// fbDeleteFolderBody
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes the selected items, INCLUDING the contents of any folder, from the device. It cannot be undone.'**
+  String get fbDeleteFolderBody;
+
+  /// fbDeleteFilesBody
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes the selected files from the device. It cannot be undone.'**
+  String get fbDeleteFilesBody;
+
+  /// fbRenamedTo
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed to {name}'**
+  String fbRenamedTo(String name);
+
+  /// fbMoveFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not move the files'**
+  String get fbMoveFailed;
+
+  /// fbCreateFolderFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the folder'**
+  String get fbCreateFolderFailed;
+
+  /// fbCreated
+  ///
+  /// In en, this message translates to:
+  /// **'Created {name}'**
+  String fbCreated(String name);
+
+  /// fbCancelSelection
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel selection'**
+  String get fbCancelSelection;
+
+  /// fbAddToLibrary
+  ///
+  /// In en, this message translates to:
+  /// **'Add this folder to library'**
+  String get fbAddToLibrary;
+
+  /// fbSelectionActions
+  ///
+  /// In en, this message translates to:
+  /// **'Selection actions'**
+  String get fbSelectionActions;
+
+  /// fbRescanDrives
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan drives'**
+  String get fbRescanDrives;
+
+  /// fbRescanDrivesDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up newly connected USB drives'**
+  String get fbRescanDrivesDesc;
+
+  /// fbRemoveFolder
+  ///
+  /// In en, this message translates to:
+  /// **'Remove folder'**
+  String get fbRemoveFolder;
+
+  /// fbScanningFolders
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning folders…'**
+  String get fbScanningFolders;
+
+  /// fbOneFolderChecked
+  ///
+  /// In en, this message translates to:
+  /// **'1 folder checked'**
+  String get fbOneFolderChecked;
+
+  /// fbFoldersChecked
+  ///
+  /// In en, this message translates to:
+  /// **'{count} folders checked'**
+  String fbFoldersChecked(int count);
+
+  /// fbOneFolderUnreadable
+  ///
+  /// In en, this message translates to:
+  /// **'1 folder could not be read'**
+  String get fbOneFolderUnreadable;
+
+  /// fbFoldersUnreadable
+  ///
+  /// In en, this message translates to:
+  /// **'{count} folders could not be read'**
+  String fbFoldersUnreadable(int count);
+
+  /// fbLargeDrives
+  ///
+  /// In en, this message translates to:
+  /// **'Large drives can take a while.'**
+  String get fbLargeDrives;
+
+  /// fbAllFilesAccessNeeded
+  ///
+  /// In en, this message translates to:
+  /// **'All files access is needed to browse your storage'**
+  String get fbAllFilesAccessNeeded;
+
+  /// fbSelectedCount
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String fbSelectedCount(int count);
+
+  /// fbDownloadingOne
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading 1 file to Download/DreamPlayer'**
+  String get fbDownloadingOne;
+
+  /// fbDownloadingFiles
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {count} files to Download/DreamPlayer'**
+  String fbDownloadingFiles(int count);
+
+  /// fbSkippedOneFolder
+  ///
+  /// In en, this message translates to:
+  /// **'skipped 1 folder'**
+  String get fbSkippedOneFolder;
+
+  /// fbSkippedFolders
+  ///
+  /// In en, this message translates to:
+  /// **'skipped {count} folders'**
+  String fbSkippedFolders(int count);
+
+  /// ssChangeArtworkSeason
+  ///
+  /// In en, this message translates to:
+  /// **'Change artwork for this season'**
+  String get ssChangeArtworkSeason;
+
+  /// ssRemoveSeason
+  ///
+  /// In en, this message translates to:
+  /// **'Remove season'**
+  String get ssRemoveSeason;
+
+  /// ssRemoveSeasonBodyReal
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" will be removed from your library. The files stay on your device.'**
+  String ssRemoveSeasonBodyReal(String name);
+
+  /// ssRemoveSeasonBodyView
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" will no longer appear in this series view. The other seasons and the show stay in your library.'**
+  String ssRemoveSeasonBodyView(String name);
+
+  /// subDelayHint
+  ///
+  /// In en, this message translates to:
+  /// **'Positive values show subtitles later than authored - use it to fix out-of-sync files.'**
+  String get subDelayHint;
+
+  /// subFontTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle font'**
+  String get subFontTitle;
+
+  /// subPickFromDevice
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a font file from this device…'**
+  String get subPickFromDevice;
+
+  /// subPickFromDeviceDesc
+  ///
+  /// In en, this message translates to:
+  /// **'.ttf / .otf / .ttc - SD card, Downloads, Files'**
+  String get subPickFromDeviceDesc;
+
+  /// subCustomFontFile
+  ///
+  /// In en, this message translates to:
+  /// **'Custom font file'**
+  String get subCustomFontFile;
+
+  /// subRemoveCustomFont
+  ///
+  /// In en, this message translates to:
+  /// **'Remove custom font'**
+  String get subRemoveCustomFont;
+
+  /// subFromDevice
+  ///
+  /// In en, this message translates to:
+  /// **'From device'**
+  String get subFromDevice;
+
+  /// subBuiltIn
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in'**
+  String get subBuiltIn;
+
+  /// detailsCouldNotListSmb
+  ///
+  /// In en, this message translates to:
+  /// **'Could not list SMB folder'**
+  String get detailsCouldNotListSmb;
+
+  /// detailsCouldNotListWebdav
+  ///
+  /// In en, this message translates to:
+  /// **'Could not list WebDAV folder'**
+  String get detailsCouldNotListWebdav;
+
+  /// detailsCouldNotListFtp
+  ///
+  /// In en, this message translates to:
+  /// **'Could not list FTP folder'**
+  String get detailsCouldNotListFtp;
+
+  /// detailsCouldNotListDlna
+  ///
+  /// In en, this message translates to:
+  /// **'Could not list DLNA folder'**
+  String get detailsCouldNotListDlna;
+
+  /// detailsChangeArtwork
+  ///
+  /// In en, this message translates to:
+  /// **'Change artwork'**
+  String get detailsChangeArtwork;
 }
 
 class _AppLocalizationsDelegate

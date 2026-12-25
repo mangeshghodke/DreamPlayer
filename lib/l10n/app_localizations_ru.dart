@@ -2998,4 +2998,166 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get plexAddServerShort => 'Добавить сервер';
+
+  @override
+  String get commonUp => 'Вверх';
+
+  @override
+  String fbCouldNotStart(String name) {
+    return 'Не удалось начать: $name';
+  }
+
+  @override
+  String get fbDeleteOneTitle => 'Удалить 1 элемент?';
+
+  @override
+  String fbDeleteManyTitle(int count) {
+    return 'Удалить элементов: $count?';
+  }
+
+  @override
+  String get fbDeleteFolderBody =>
+      'Это навсегда удалит с устройства выбранные элементы, ВКЛЮЧАЯ содержимое папок. Действие необратимо.';
+
+  @override
+  String get fbDeleteFilesBody =>
+      'Это навсегда удалит выбранные файлы с устройства. Действие необратимо.';
+
+  @override
+  String fbRenamedTo(String name) {
+    return 'Переименовано в $name';
+  }
+
+  @override
+  String get fbMoveFailed => 'Не удалось переместить файлы';
+
+  @override
+  String get fbCreateFolderFailed => 'Не удалось создать папку';
+
+  @override
+  String fbCreated(String name) {
+    return 'Создано: $name';
+  }
+
+  @override
+  String get fbCancelSelection => 'Отменить выделение';
+
+  @override
+  String get fbAddToLibrary => 'Добавить эту папку в библиотеку';
+
+  @override
+  String get fbSelectionActions => 'Действия с выделением';
+
+  @override
+  String get fbRescanDrives => 'Пересканировать накопители';
+
+  @override
+  String get fbRescanDrivesDesc => 'Обнаружить новые USB-накопители';
+
+  @override
+  String get fbRemoveFolder => 'Удалить папку';
+
+  @override
+  String get fbScanningFolders => 'Сканирование папок…';
+
+  @override
+  String get fbOneFolderChecked => 'Проверена 1 папка';
+
+  @override
+  String fbFoldersChecked(int count) {
+    return 'Проверено папок: $count';
+  }
+
+  @override
+  String get fbOneFolderUnreadable => '1 папку не удалось прочитать';
+
+  @override
+  String fbFoldersUnreadable(int count) {
+    return 'Не удалось прочитать папок: $count';
+  }
+
+  @override
+  String get fbLargeDrives => 'Большие накопители могут обрабатываться долго.';
+
+  @override
+  String get fbAllFilesAccessNeeded =>
+      'Для просмотра хранилища нужен доступ ко всем файлам';
+
+  @override
+  String fbSelectedCount(int count) {
+    return 'Выбрано: $count';
+  }
+
+  @override
+  String get fbDownloadingOne => 'Загрузка 1 файла в Download/DreamPlayer';
+
+  @override
+  String fbDownloadingFiles(int count) {
+    return 'Загрузка файлов ($count) в Download/DreamPlayer';
+  }
+
+  @override
+  String get fbSkippedOneFolder => 'пропущена 1 папка';
+
+  @override
+  String fbSkippedFolders(int count) {
+    return 'пропущено папок: $count';
+  }
+
+  @override
+  String get ssChangeArtworkSeason => 'Изменить обложку этого сезона';
+
+  @override
+  String get ssRemoveSeason => 'Удалить сезон';
+
+  @override
+  String ssRemoveSeasonBodyReal(String name) {
+    return '«$name» будет удалён из библиотеки. Файлы остаются на вашем устройстве.';
+  }
+
+  @override
+  String ssRemoveSeasonBodyView(String name) {
+    return '«$name» больше не будет отображаться в этом списке. Остальные сезоны и сериал остаются в библиотеке.';
+  }
+
+  @override
+  String get subDelayHint =>
+      'Положительные значения показывают субтитры позже - помогает исправить рассинхрон.';
+
+  @override
+  String get subFontTitle => 'Шрифт субтитров';
+
+  @override
+  String get subPickFromDevice => 'Выбрать файл шрифта на этом устройстве…';
+
+  @override
+  String get subPickFromDeviceDesc =>
+      '.ttf / .otf / .ttc - SD-карта, Загрузки, Файлы';
+
+  @override
+  String get subCustomFontFile => 'Пользовательский файл шрифта';
+
+  @override
+  String get subRemoveCustomFont => 'Удалить пользовательский шрифт';
+
+  @override
+  String get subFromDevice => 'С устройства';
+
+  @override
+  String get subBuiltIn => 'Встроенный';
+
+  @override
+  String get detailsCouldNotListSmb => 'Не удалось прочитать папку SMB';
+
+  @override
+  String get detailsCouldNotListWebdav => 'Не удалось прочитать папку WebDAV';
+
+  @override
+  String get detailsCouldNotListFtp => 'Не удалось прочитать папку FTP';
+
+  @override
+  String get detailsCouldNotListDlna => 'Не удалось прочитать папку DLNA';
+
+  @override
+  String get detailsChangeArtwork => 'Изменить обложку';
 }

@@ -3909,5 +3909,240 @@
   "plexAddServerShort": "Add server",
   "@plexAddServerShort": {
     "description": "plexAddServerShort"
+  },
+  "commonUp": "Up",
+  "@commonUp": {
+    "description": "commonUp"
+  },
+  "fbCouldNotStart": "Could not start: {name}",
+  "@fbCouldNotStart": {
+    "description": "fbCouldNotStart",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fbDeleteOneTitle": "Delete 1 item?",
+  "@fbDeleteOneTitle": {
+    "description": "fbDeleteOneTitle"
+  },
+  "fbDeleteManyTitle": "Delete {count} items?",
+  "@fbDeleteManyTitle": {
+    "description": "fbDeleteManyTitle",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fbDeleteFolderBody": "This permanently deletes the selected items, INCLUDING the contents of any folder, from the device. It cannot be undone.",
+  "@fbDeleteFolderBody": {
+    "description": "fbDeleteFolderBody"
+  },
+  "fbDeleteFilesBody": "This permanently deletes the selected files from the device. It cannot be undone.",
+  "@fbDeleteFilesBody": {
+    "description": "fbDeleteFilesBody"
+  },
+  "fbRenamedTo": "Renamed to {name}",
+  "@fbRenamedTo": {
+    "description": "fbRenamedTo",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fbMoveFailed": "Could not move the files",
+  "@fbMoveFailed": {
+    "description": "fbMoveFailed"
+  },
+  "fbCreateFolderFailed": "Could not create the folder",
+  "@fbCreateFolderFailed": {
+    "description": "fbCreateFolderFailed"
+  },
+  "fbCreated": "Created {name}",
+  "@fbCreated": {
+    "description": "fbCreated",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fbCancelSelection": "Cancel selection",
+  "@fbCancelSelection": {
+    "description": "fbCancelSelection"
+  },
+  "fbAddToLibrary": "Add this folder to library",
+  "@fbAddToLibrary": {
+    "description": "fbAddToLibrary"
+  },
+  "fbSelectionActions": "Selection actions",
+  "@fbSelectionActions": {
+    "description": "fbSelectionActions"
+  },
+  "fbRescanDrives": "Rescan drives",
+  "@fbRescanDrives": {
+    "description": "fbRescanDrives"
+  },
+  "fbRescanDrivesDesc": "Pick up newly connected USB drives",
+  "@fbRescanDrivesDesc": {
+    "description": "fbRescanDrivesDesc"
+  },
+  "fbRemoveFolder": "Remove folder",
+  "@fbRemoveFolder": {
+    "description": "fbRemoveFolder"
+  },
+  "fbScanningFolders": "Scanning folders…",
+  "@fbScanningFolders": {
+    "description": "fbScanningFolders"
+  },
+  "fbOneFolderChecked": "1 folder checked",
+  "@fbOneFolderChecked": {
+    "description": "fbOneFolderChecked"
+  },
+  "fbFoldersChecked": "{count} folders checked",
+  "@fbFoldersChecked": {
+    "description": "fbFoldersChecked",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fbOneFolderUnreadable": "1 folder could not be read",
+  "@fbOneFolderUnreadable": {
+    "description": "fbOneFolderUnreadable"
+  },
+  "fbFoldersUnreadable": "{count} folders could not be read",
+  "@fbFoldersUnreadable": {
+    "description": "fbFoldersUnreadable",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fbLargeDrives": "Large drives can take a while.",
+  "@fbLargeDrives": {
+    "description": "fbLargeDrives"
+  },
+  "fbAllFilesAccessNeeded": "All files access is needed to browse your storage",
+  "@fbAllFilesAccessNeeded": {
+    "description": "fbAllFilesAccessNeeded"
+  },
+  "fbSelectedCount": "{count} selected",
+  "@fbSelectedCount": {
+    "description": "fbSelectedCount",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fbDownloadingOne": "Downloading 1 file to Download/DreamPlayer",
+  "@fbDownloadingOne": {
+    "description": "fbDownloadingOne"
+  },
+  "fbDownloadingFiles": "Downloading {count} files to Download/DreamPlayer",
+  "@fbDownloadingFiles": {
+    "description": "fbDownloadingFiles",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fbSkippedOneFolder": "skipped 1 folder",
+  "@fbSkippedOneFolder": {
+    "description": "fbSkippedOneFolder"
+  },
+  "fbSkippedFolders": "skipped {count} folders",
+  "@fbSkippedFolders": {
+    "description": "fbSkippedFolders",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ssChangeArtworkSeason": "Change artwork for this season",
+  "@ssChangeArtworkSeason": {
+    "description": "ssChangeArtworkSeason"
+  },
+  "ssRemoveSeason": "Remove season",
+  "@ssRemoveSeason": {
+    "description": "ssRemoveSeason"
+  },
+  "ssRemoveSeasonBodyReal": "\"{name}\" will be removed from your library. The files stay on your device.",
+  "@ssRemoveSeasonBodyReal": {
+    "description": "ssRemoveSeasonBodyReal",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ssRemoveSeasonBodyView": "\"{name}\" will no longer appear in this series view. The other seasons and the show stay in your library.",
+  "@ssRemoveSeasonBodyView": {
+    "description": "ssRemoveSeasonBodyView",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "subDelayHint": "Positive values show subtitles later than authored - use it to fix out-of-sync files.",
+  "@subDelayHint": {
+    "description": "subDelayHint"
+  },
+  "subFontTitle": "Subtitle font",
+  "@subFontTitle": {
+    "description": "subFontTitle"
+  },
+  "subPickFromDevice": "Pick a font file from this device…",
+  "@subPickFromDevice": {
+    "description": "subPickFromDevice"
+  },
+  "subPickFromDeviceDesc": ".ttf / .otf / .ttc - SD card, Downloads, Files",
+  "@subPickFromDeviceDesc": {
+    "description": "subPickFromDeviceDesc"
+  },
+  "subCustomFontFile": "Custom font file",
+  "@subCustomFontFile": {
+    "description": "subCustomFontFile"
+  },
+  "subRemoveCustomFont": "Remove custom font",
+  "@subRemoveCustomFont": {
+    "description": "subRemoveCustomFont"
+  },
+  "subFromDevice": "From device",
+  "@subFromDevice": {
+    "description": "subFromDevice"
+  },
+  "subBuiltIn": "Built-in",
+  "@subBuiltIn": {
+    "description": "subBuiltIn"
+  },
+  "detailsCouldNotListSmb": "Could not list SMB folder",
+  "@detailsCouldNotListSmb": {
+    "description": "detailsCouldNotListSmb"
+  },
+  "detailsCouldNotListWebdav": "Could not list WebDAV folder",
+  "@detailsCouldNotListWebdav": {
+    "description": "detailsCouldNotListWebdav"
+  },
+  "detailsCouldNotListFtp": "Could not list FTP folder",
+  "@detailsCouldNotListFtp": {
+    "description": "detailsCouldNotListFtp"
+  },
+  "detailsCouldNotListDlna": "Could not list DLNA folder",
+  "@detailsCouldNotListDlna": {
+    "description": "detailsCouldNotListDlna"
+  },
+  "detailsChangeArtwork": "Change artwork",
+  "@detailsChangeArtwork": {
+    "description": "detailsChangeArtwork"
   }
 }

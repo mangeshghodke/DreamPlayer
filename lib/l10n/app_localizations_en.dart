@@ -2977,4 +2977,166 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get plexAddServerShort => 'Add server';
+
+  @override
+  String get commonUp => 'Up';
+
+  @override
+  String fbCouldNotStart(String name) {
+    return 'Could not start: $name';
+  }
+
+  @override
+  String get fbDeleteOneTitle => 'Delete 1 item?';
+
+  @override
+  String fbDeleteManyTitle(int count) {
+    return 'Delete $count items?';
+  }
+
+  @override
+  String get fbDeleteFolderBody =>
+      'This permanently deletes the selected items, INCLUDING the contents of any folder, from the device. It cannot be undone.';
+
+  @override
+  String get fbDeleteFilesBody =>
+      'This permanently deletes the selected files from the device. It cannot be undone.';
+
+  @override
+  String fbRenamedTo(String name) {
+    return 'Renamed to $name';
+  }
+
+  @override
+  String get fbMoveFailed => 'Could not move the files';
+
+  @override
+  String get fbCreateFolderFailed => 'Could not create the folder';
+
+  @override
+  String fbCreated(String name) {
+    return 'Created $name';
+  }
+
+  @override
+  String get fbCancelSelection => 'Cancel selection';
+
+  @override
+  String get fbAddToLibrary => 'Add this folder to library';
+
+  @override
+  String get fbSelectionActions => 'Selection actions';
+
+  @override
+  String get fbRescanDrives => 'Rescan drives';
+
+  @override
+  String get fbRescanDrivesDesc => 'Pick up newly connected USB drives';
+
+  @override
+  String get fbRemoveFolder => 'Remove folder';
+
+  @override
+  String get fbScanningFolders => 'Scanning folders…';
+
+  @override
+  String get fbOneFolderChecked => '1 folder checked';
+
+  @override
+  String fbFoldersChecked(int count) {
+    return '$count folders checked';
+  }
+
+  @override
+  String get fbOneFolderUnreadable => '1 folder could not be read';
+
+  @override
+  String fbFoldersUnreadable(int count) {
+    return '$count folders could not be read';
+  }
+
+  @override
+  String get fbLargeDrives => 'Large drives can take a while.';
+
+  @override
+  String get fbAllFilesAccessNeeded =>
+      'All files access is needed to browse your storage';
+
+  @override
+  String fbSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get fbDownloadingOne => 'Downloading 1 file to Download/DreamPlayer';
+
+  @override
+  String fbDownloadingFiles(int count) {
+    return 'Downloading $count files to Download/DreamPlayer';
+  }
+
+  @override
+  String get fbSkippedOneFolder => 'skipped 1 folder';
+
+  @override
+  String fbSkippedFolders(int count) {
+    return 'skipped $count folders';
+  }
+
+  @override
+  String get ssChangeArtworkSeason => 'Change artwork for this season';
+
+  @override
+  String get ssRemoveSeason => 'Remove season';
+
+  @override
+  String ssRemoveSeasonBodyReal(String name) {
+    return '\"$name\" will be removed from your library. The files stay on your device.';
+  }
+
+  @override
+  String ssRemoveSeasonBodyView(String name) {
+    return '\"$name\" will no longer appear in this series view. The other seasons and the show stay in your library.';
+  }
+
+  @override
+  String get subDelayHint =>
+      'Positive values show subtitles later than authored - use it to fix out-of-sync files.';
+
+  @override
+  String get subFontTitle => 'Subtitle font';
+
+  @override
+  String get subPickFromDevice => 'Pick a font file from this device…';
+
+  @override
+  String get subPickFromDeviceDesc =>
+      '.ttf / .otf / .ttc - SD card, Downloads, Files';
+
+  @override
+  String get subCustomFontFile => 'Custom font file';
+
+  @override
+  String get subRemoveCustomFont => 'Remove custom font';
+
+  @override
+  String get subFromDevice => 'From device';
+
+  @override
+  String get subBuiltIn => 'Built-in';
+
+  @override
+  String get detailsCouldNotListSmb => 'Could not list SMB folder';
+
+  @override
+  String get detailsCouldNotListWebdav => 'Could not list WebDAV folder';
+
+  @override
+  String get detailsCouldNotListFtp => 'Could not list FTP folder';
+
+  @override
+  String get detailsCouldNotListDlna => 'Could not list DLNA folder';
+
+  @override
+  String get detailsChangeArtwork => 'Change artwork';
 }

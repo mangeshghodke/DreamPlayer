@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../l10n/app_localizations.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -857,7 +858,7 @@ class _SeriesSeasonsScreenState extends State<SeriesSeasonsScreen> {
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Text('Error: $_error'),
+                  child: Text(AppLocalizations.of(context).genericError(_error!)),
                 ),
               ),
             )
@@ -1189,7 +1190,8 @@ class _SeriesSeasonsScreenState extends State<SeriesSeasonsScreen> {
                     // keeps the show's default (issue #33).
                     if (_folderKeyForSeason(s) != null)
                       IconButton(
-                        tooltip: 'Change artwork for this season',
+                        tooltip:
+                            AppLocalizations.of(context).ssChangeArtworkSeason,
                         iconSize: 18,
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.image_outlined),
@@ -1330,13 +1332,11 @@ class _SeriesSeasonsScreenState extends State<SeriesSeasonsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(isReal ? 'Remove season' : 'Remove season'),
+        title: Text(AppLocalizations.of(context).ssRemoveSeason),
         content: Text(
           isReal
-              ? '"${folder.name}" will be removed from your library. '
-                  'The files stay on your device.'
-              : '"${folder.name}" will no longer appear in this series view. '
-                  'The other seasons and the show stay in your library.',
+              ? AppLocalizations.of(context).ssRemoveSeasonBodyReal(folder.name)
+              : AppLocalizations.of(context).ssRemoveSeasonBodyView(folder.name),
         ),
         actions: [
           TextButton(

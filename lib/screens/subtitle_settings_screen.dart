@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import '../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -142,9 +143,9 @@ class _SubtitleSettingsScreenState extends State<SubtitleSettingsScreen> {
                     ),
                     subtitle: Text(
                       _style.hasCustomFontFile
-                          ? 'From device'
+                          ? AppLocalizations.of(context).subFromDevice
                           : _style.googleFont == null
-                              ? 'Built-in'
+                              ? AppLocalizations.of(context).subBuiltIn
                               : 'Google Fonts',
                     ),
                     trailing: const Icon(Icons.chevron_right),
@@ -257,8 +258,7 @@ class _SubtitleSettingsScreenState extends State<SubtitleSettingsScreen> {
                   onChanged: (seconds) => _update(
                     _style.copyWith(delayMs: (seconds * 1000).round()),
                   ),
-                  hint: 'Positive values show subtitles later than authored - '
-                      'use it to fix out-of-sync files.',
+                  hint: AppLocalizations.of(context).subDelayHint,
                 ),
               ],
             ),
@@ -600,7 +600,8 @@ class _SubtitleFontSheetState extends State<_SubtitleFontSheet> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Row(
               children: [
-                Text('Subtitle font', style: theme.textTheme.titleMedium),
+                Text(AppLocalizations.of(context).subFontTitle,
+                    style: theme.textTheme.titleMedium),
                 const Spacer(),
                 IconButton(
                   tooltip: 'Close',
@@ -645,8 +646,12 @@ class _SubtitleFontSheetState extends State<_SubtitleFontSheet> {
                       if (entry.pickFromDevice) {
                         return ListTile(
                           leading: const Icon(Icons.folder_open_outlined),
-                          title: const Text('Pick a font file from this device…'),
-                          subtitle: const Text('.ttf / .otf / .ttc - SD card, Downloads, Files'),
+                          title: Text(
+                            AppLocalizations.of(context).subPickFromDevice,
+                          ),
+                          subtitle: Text(
+                            AppLocalizations.of(context).subPickFromDeviceDesc,
+                          ),
                           onTap: () => Navigator.of(context).pop(
                             const _PickFontFromDevice(),
                           ),
@@ -678,14 +683,17 @@ class _SubtitleFontSheetState extends State<_SubtitleFontSheet> {
                       return ListTile(
                         title: Text(label, style: style),
                         subtitle: custom != null
-                            ? const Text('Custom font file')
+                            ? Text(
+                                AppLocalizations.of(context).subCustomFontFile,
+                              )
                             : null,
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (custom != null && selected)
                               IconButton(
-                                tooltip: 'Remove custom font',
+                                tooltip: AppLocalizations.of(context)
+                                    .subRemoveCustomFont,
                                 icon: const Icon(Icons.delete_outline, size: 20),
                                 onPressed: () => Navigator.of(context).pop(
                                   const _ClearCustomFont(),
