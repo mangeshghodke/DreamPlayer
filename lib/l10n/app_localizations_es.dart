@@ -3167,4 +3167,110 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get detailsChangeArtwork => 'Cambiar arte';
+
+  @override
+  String get artworkChangePoster => 'Cambiar póster';
+
+  @override
+  String get artworkChangeBackdrop => 'Cambiar fondo';
+
+  @override
+  String get artworkNoPosters => 'No hay pósters disponibles para este título.';
+
+  @override
+  String get artworkNoBackdrops =>
+      'No hay fondos disponibles para este título.';
+
+  @override
+  String opensubFallbackTitle(String id) {
+    return 'Subtítulo $id';
+  }
+
+  @override
+  String opensubResultMeta(int downloads, String rating) {
+    return '$downloads descargas · ★ $rating';
+  }
+
+  @override
+  String get ac3AllChannels => 'Todos los canales (amplificación)';
+
+  @override
+  String get ac3Front => 'Frontal (I / D)';
+
+  @override
+  String get ac3Center => 'Central (diálogo)';
+
+  @override
+  String get ac3Surround => 'Surround (SI / SD)';
+
+  @override
+  String ac3Mute(String label) {
+    return 'Silenciar $label';
+  }
+
+  @override
+  String ac3Unmute(String label) {
+    return 'Activar $label';
+  }
+
+  @override
+  String get crashWhatHappened => '¿Qué ocurrió? (opcional)';
+
+  @override
+  String get crashUseShareSheet => 'Usar hoja de compartir';
+
+  @override
+  String get crashSubmit => 'Enviar';
+
+  @override
+  String get crashAppCrashed => '¿La app se cerró?';
+
+  @override
+  String get crashNoteSubtitle =>
+      '¿Se congeló o cerró? Pulsa para enviar los registros de depuración al desarrollador';
+
+  @override
+  String get groupPosterTitle => 'Elegir póster';
+
+  @override
+  String get groupPosterSearchHint => 'Buscar…';
+
+  @override
+  String get commonSkip => 'Omitir';
+
+  @override
+  String get groupPosterPrompt => 'Busca para elegir un póster';
+
+  @override
+  String get groupPosterTv => 'TV';
+
+  @override
+  String get thetvdbAboutTooltip => 'Acerca de estos metadatos';
+
+  @override
+  String get fixWholeSeries => 'Serie completa';
+
+  @override
+  String get fixNoSpecificSeason => 'Sin temporada concreta';
+
+  @override
+  String get updateInstallerFailed => 'No se pudo abrir el instalador.';
+
+  @override
+  String get updateCurrent => 'Actual';
+
+  @override
+  String get updateNew => 'Nueva';
+
+  @override
+  String get updateFullChangelog => 'Registro de cambios completo';
+
+  @override
+  String get updateDownloadInstall => 'Descargar e instalar';
+
+  @override
+  String get commonLater => 'Más tarde';
+
+  @override
+  String get commonTryAgain => 'Reintentar';
 }

@@ -3160,4 +3160,109 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get detailsChangeArtwork => 'Изменить обложку';
+
+  @override
+  String get artworkChangePoster => 'Изменить постер';
+
+  @override
+  String get artworkChangeBackdrop => 'Изменить фон';
+
+  @override
+  String get artworkNoPosters => 'Для этого названия нет постеров.';
+
+  @override
+  String get artworkNoBackdrops => 'Для этого названия нет фонов.';
+
+  @override
+  String opensubFallbackTitle(String id) {
+    return 'Субтитры $id';
+  }
+
+  @override
+  String opensubResultMeta(int downloads, String rating) {
+    return 'Загрузок: $downloads · ★ $rating';
+  }
+
+  @override
+  String get ac3AllChannels => 'Все каналы (усиление)';
+
+  @override
+  String get ac3Front => 'Фронт (Л / П)';
+
+  @override
+  String get ac3Center => 'Центр (диалоги)';
+
+  @override
+  String get ac3Surround => 'Тыл (Л / П)';
+
+  @override
+  String ac3Mute(String label) {
+    return 'Выключить $label';
+  }
+
+  @override
+  String ac3Unmute(String label) {
+    return 'Включить $label';
+  }
+
+  @override
+  String get crashWhatHappened => 'Что произошло? (необязательно)';
+
+  @override
+  String get crashUseShareSheet => 'Использовать меню «Поделиться»';
+
+  @override
+  String get crashSubmit => 'Отправить';
+
+  @override
+  String get crashAppCrashed => 'Приложение вылетело?';
+
+  @override
+  String get crashNoteSubtitle =>
+      'Зависло или вылетело? Нажмите, чтобы отправить журналы разработчику';
+
+  @override
+  String get groupPosterTitle => 'Выбрать постер';
+
+  @override
+  String get groupPosterSearchHint => 'Поиск…';
+
+  @override
+  String get commonSkip => 'Пропустить';
+
+  @override
+  String get groupPosterPrompt => 'Найдите, чтобы выбрать постер';
+
+  @override
+  String get groupPosterTv => 'ТВ';
+
+  @override
+  String get thetvdbAboutTooltip => 'Об этих метаданных';
+
+  @override
+  String get fixWholeSeries => 'Весь сериал';
+
+  @override
+  String get fixNoSpecificSeason => 'Без конкретного сезона';
+
+  @override
+  String get updateInstallerFailed => 'Не удалось открыть установщик.';
+
+  @override
+  String get updateCurrent => 'Текущая';
+
+  @override
+  String get updateNew => 'Новая';
+
+  @override
+  String get updateFullChangelog => 'Полный список изменений';
+
+  @override
+  String get updateDownloadInstall => 'Скачать и установить';
+
+  @override
+  String get commonLater => 'Позже';
+
+  @override
+  String get commonTryAgain => 'Повторить';
 }

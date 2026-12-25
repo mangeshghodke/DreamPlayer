@@ -3188,4 +3188,109 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get detailsChangeArtwork => 'Modifier l’illustration';
+
+  @override
+  String get artworkChangePoster => 'Changer l’affiche';
+
+  @override
+  String get artworkChangeBackdrop => 'Changer la bannière';
+
+  @override
+  String get artworkNoPosters => 'Aucune affiche disponible pour ce titre.';
+
+  @override
+  String get artworkNoBackdrops => 'Aucune bannière disponible pour ce titre.';
+
+  @override
+  String opensubFallbackTitle(String id) {
+    return 'Sous-titre $id';
+  }
+
+  @override
+  String opensubResultMeta(int downloads, String rating) {
+    return '$downloads téléchargements · ★ $rating';
+  }
+
+  @override
+  String get ac3AllChannels => 'Tous les canaux (amplification)';
+
+  @override
+  String get ac3Front => 'Avant (G / D)';
+
+  @override
+  String get ac3Center => 'Centre (dialogues)';
+
+  @override
+  String get ac3Surround => 'Surround (SL / SR)';
+
+  @override
+  String ac3Mute(String label) {
+    return 'Couper $label';
+  }
+
+  @override
+  String ac3Unmute(String label) {
+    return 'Réactiver $label';
+  }
+
+  @override
+  String get crashWhatHappened => 'Que s’est-il passé ? (facultatif)';
+
+  @override
+  String get crashUseShareSheet => 'Utiliser le partage';
+
+  @override
+  String get crashSubmit => 'Envoyer';
+
+  @override
+  String get crashAppCrashed => 'L’application a planté ?';
+
+  @override
+  String get crashNoteSubtitle =>
+      'Bloqué ou planté ? Cliquez pour envoyer les journaux de débogage au développeur';
+
+  @override
+  String get groupPosterTitle => 'Choisir une affiche';
+
+  @override
+  String get groupPosterSearchHint => 'Rechercher…';
+
+  @override
+  String get commonSkip => 'Ignorer';
+
+  @override
+  String get groupPosterPrompt => 'Recherchez pour choisir une affiche';
+
+  @override
+  String get groupPosterTv => 'Série';
+
+  @override
+  String get thetvdbAboutTooltip => 'À propos de ces métadonnées';
+
+  @override
+  String get fixWholeSeries => 'Toute la série';
+
+  @override
+  String get fixNoSpecificSeason => 'Aucune saison précise';
+
+  @override
+  String get updateInstallerFailed => 'Impossible d’ouvrir l’installateur.';
+
+  @override
+  String get updateCurrent => 'Actuelle';
+
+  @override
+  String get updateNew => 'Nouvelle';
+
+  @override
+  String get updateFullChangelog => 'Journal des modifications complet';
+
+  @override
+  String get updateDownloadInstall => 'Télécharger et installer';
+
+  @override
+  String get commonLater => 'Plus tard';
+
+  @override
+  String get commonTryAgain => 'Réessayer';
 }

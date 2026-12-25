@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
 import '../services/crash_log_share.dart';
@@ -69,10 +70,11 @@ class CrashReportNote extends StatelessWidget {
         Icons.bug_report,
         color: theme.colorScheme.onSurfaceVariant,
       ),
-      title: const Text('App crashed?', style: TextStyle(fontSize: 14)),
-      subtitle: const Text(
-        'Froze or crashed? Click to send debug logs to developer',
+      title: Text(
+        AppLocalizations.of(context).crashAppCrashed,
+        style: const TextStyle(fontSize: 14),
       ),
+      subtitle: Text(AppLocalizations.of(context).crashNoteSubtitle),
       isThreeLine: true,
       onTap: () => _send(context),
     );

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
 import '../services/app_updater.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -99,7 +100,8 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       if (mounted) {
         setState(() {
           _phase = _Phase.error;
-          _error = e.message ?? 'The installer could not be opened.';
+          _error = e.message ??
+              AppLocalizations.of(context).updateInstallerFailed;
         });
       }
     }
@@ -211,7 +213,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         children: [
           Flexible(
             child: _VersionChip(
-              label: 'Current',
+              label: AppLocalizations.of(context).updateCurrent,
               version: widget.update.installedVersion,
             ),
           ),
@@ -224,7 +226,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           const SizedBox(width: 12),
           Flexible(
             child: _VersionChip(
-              label: 'New',
+              label: AppLocalizations.of(context).updateNew,
               version: widget.update.version,
               isNew: true,
             ),
@@ -306,7 +308,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               mode: LaunchMode.externalApplication,
             ),
             icon: const Icon(Icons.open_in_new, size: 18),
-            label: const Text('Full changelog'),
+            label: Text(AppLocalizations.of(context).updateFullChangelog),
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(
@@ -397,7 +399,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             child: FilledButton.icon(
               onPressed: _startDownload,
               icon: const Icon(Icons.download_rounded, size: 20),
-              label: const Text('Download & install'),
+              label: Text(AppLocalizations.of(context).updateDownloadInstall),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
@@ -437,7 +439,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text('Later'),
+                  child: Text(AppLocalizations.of(context).commonLater),
                 ),
               ),
             ],
@@ -482,7 +484,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                   style: FilledButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  child: const Text('Try again'),
+                  child: Text(AppLocalizations.of(context).commonTryAgain),
                 ),
               ),
             ],

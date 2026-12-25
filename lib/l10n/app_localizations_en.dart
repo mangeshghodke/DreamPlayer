@@ -3139,4 +3139,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get detailsChangeArtwork => 'Change artwork';
+
+  @override
+  String get artworkChangePoster => 'Change poster';
+
+  @override
+  String get artworkChangeBackdrop => 'Change backdrop';
+
+  @override
+  String get artworkNoPosters => 'No posters available for this title.';
+
+  @override
+  String get artworkNoBackdrops => 'No backdrops available for this title.';
+
+  @override
+  String opensubFallbackTitle(String id) {
+    return 'Subtitle $id';
+  }
+
+  @override
+  String opensubResultMeta(int downloads, String rating) {
+    return '$downloads downloads · ★ $rating';
+  }
+
+  @override
+  String get ac3AllChannels => 'All Channels (Amplification)';
+
+  @override
+  String get ac3Front => 'Front (L / R)';
+
+  @override
+  String get ac3Center => 'Center (Dialogue)';
+
+  @override
+  String get ac3Surround => 'Surround (SL / SR)';
+
+  @override
+  String ac3Mute(String label) {
+    return 'Mute $label';
+  }
+
+  @override
+  String ac3Unmute(String label) {
+    return 'Unmute $label';
+  }
+
+  @override
+  String get crashWhatHappened => 'What happened? (optional)';
+
+  @override
+  String get crashUseShareSheet => 'Use share sheet';
+
+  @override
+  String get crashSubmit => 'Submit';
+
+  @override
+  String get crashAppCrashed => 'App crashed?';
+
+  @override
+  String get crashNoteSubtitle =>
+      'Froze or crashed? Click to send debug logs to developer';
+
+  @override
+  String get groupPosterTitle => 'Choose poster';
+
+  @override
+  String get groupPosterSearchHint => 'Search…';
+
+  @override
+  String get commonSkip => 'Skip';
+
+  @override
+  String get groupPosterPrompt => 'Search to pick a poster';
+
+  @override
+  String get groupPosterTv => 'TV';
+
+  @override
+  String get thetvdbAboutTooltip => 'About this metadata';
+
+  @override
+  String get fixWholeSeries => 'Whole series';
+
+  @override
+  String get fixNoSpecificSeason => 'No specific season';
+
+  @override
+  String get updateInstallerFailed => 'The installer could not be opened.';
+
+  @override
+  String get updateCurrent => 'Current';
+
+  @override
+  String get updateNew => 'New';
+
+  @override
+  String get updateFullChangelog => 'Full changelog';
+
+  @override
+  String get updateDownloadInstall => 'Download & install';
+
+  @override
+  String get commonLater => 'Later';
+
+  @override
+  String get commonTryAgain => 'Try again';
 }

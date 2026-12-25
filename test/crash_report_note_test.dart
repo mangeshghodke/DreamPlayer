@@ -132,7 +132,7 @@ void main() {
       seedLogs(const ['app_debug.log', 'iap_debug.log']);
 
       await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: CrashReportNote())),
+        MaterialApp(locale: const Locale('en'), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: const Scaffold(body: CrashReportNote())),
       );
       await tester.pumpAndSettle();
 
@@ -184,7 +184,7 @@ void main() {
     });
 
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: CrashReportNote())),
+      MaterialApp(locale: const Locale('en'), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: const Scaffold(body: CrashReportNote())),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('App crashed?'));

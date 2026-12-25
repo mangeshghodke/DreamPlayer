@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 /// Compact (i) affordance shown on TheTVDB-sourced titles.
 ///
@@ -33,7 +34,7 @@ class TheTvdbInfoButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: 'About this metadata',
+      tooltip: AppLocalizations.of(context).thetvdbAboutTooltip,
       iconSize: 14,
       visualDensity: VisualDensity.compact,
       padding: EdgeInsets.zero,

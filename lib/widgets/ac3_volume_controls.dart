@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 
 import '../services/audio_transcode_store.dart';
@@ -49,7 +50,7 @@ class Ac3VolumeControls extends StatelessWidget {
             ),
           ),
         _ChannelSliderRow(
-          label: 'All Channels (Amplification)',
+          label: AppLocalizations.of(context).ac3AllChannels,
           db: config.allDb,
           minDb: Ac3VolumeConfig.minAllDb,
           maxDb: Ac3VolumeConfig.maxAllDb,
@@ -62,7 +63,7 @@ class Ac3VolumeControls extends StatelessWidget {
               onChanged(config.copyWith(allMuted: !config.allMuted)),
         ),
         _ChannelSliderRow(
-          label: 'Front (L / R)',
+          label: AppLocalizations.of(context).ac3Front,
           db: config.frontDb,
           minDb: Ac3VolumeConfig.minChannelDb,
           maxDb: Ac3VolumeConfig.maxChannelDb,
@@ -75,7 +76,7 @@ class Ac3VolumeControls extends StatelessWidget {
               onChanged(config.copyWith(frontMuted: !config.frontMuted)),
         ),
         _ChannelSliderRow(
-          label: 'Center (Dialogue)',
+          label: AppLocalizations.of(context).ac3Center,
           db: config.centerDb,
           minDb: Ac3VolumeConfig.minChannelDb,
           maxDb: Ac3VolumeConfig.maxChannelDb,
@@ -88,7 +89,7 @@ class Ac3VolumeControls extends StatelessWidget {
               onChanged(config.copyWith(centerMuted: !config.centerMuted)),
         ),
         _ChannelSliderRow(
-          label: 'Surround (SL / SR)',
+          label: AppLocalizations.of(context).ac3Surround,
           db: config.surroundDb,
           minDb: Ac3VolumeConfig.minChannelDb,
           maxDb: Ac3VolumeConfig.maxChannelDb,
@@ -188,7 +189,9 @@ class _ChannelSliderRow extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               IconButton(
-                tooltip: muted ? 'Unmute $label' : 'Mute $label',
+                tooltip: muted
+                    ? AppLocalizations.of(context).ac3Unmute(label)
+                    : AppLocalizations.of(context).ac3Mute(label),
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 padding: EdgeInsets.zero,
                 style: IconButton.styleFrom(

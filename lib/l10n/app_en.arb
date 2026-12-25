@@ -4144,5 +4144,156 @@
   "detailsChangeArtwork": "Change artwork",
   "@detailsChangeArtwork": {
     "description": "detailsChangeArtwork"
+  },
+  "artworkChangePoster": "Change poster",
+  "@artworkChangePoster": {
+    "description": "artworkChangePoster"
+  },
+  "artworkChangeBackdrop": "Change backdrop",
+  "@artworkChangeBackdrop": {
+    "description": "artworkChangeBackdrop"
+  },
+  "artworkNoPosters": "No posters available for this title.",
+  "@artworkNoPosters": {
+    "description": "artworkNoPosters"
+  },
+  "artworkNoBackdrops": "No backdrops available for this title.",
+  "@artworkNoBackdrops": {
+    "description": "artworkNoBackdrops"
+  },
+  "opensubFallbackTitle": "Subtitle {id}",
+  "@opensubFallbackTitle": {
+    "description": "opensubFallbackTitle",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "opensubResultMeta": "{downloads} downloads · ★ {rating}",
+  "@opensubResultMeta": {
+    "description": "opensubResultMeta",
+    "placeholders": {
+      "downloads": {
+        "type": "int"
+      },
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "ac3AllChannels": "All Channels (Amplification)",
+  "@ac3AllChannels": {
+    "description": "ac3AllChannels"
+  },
+  "ac3Front": "Front (L / R)",
+  "@ac3Front": {
+    "description": "ac3Front"
+  },
+  "ac3Center": "Center (Dialogue)",
+  "@ac3Center": {
+    "description": "ac3Center"
+  },
+  "ac3Surround": "Surround (SL / SR)",
+  "@ac3Surround": {
+    "description": "ac3Surround"
+  },
+  "ac3Mute": "Mute {label}",
+  "@ac3Mute": {
+    "description": "ac3Mute",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "ac3Unmute": "Unmute {label}",
+  "@ac3Unmute": {
+    "description": "ac3Unmute",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "crashWhatHappened": "What happened? (optional)",
+  "@crashWhatHappened": {
+    "description": "crashWhatHappened"
+  },
+  "crashUseShareSheet": "Use share sheet",
+  "@crashUseShareSheet": {
+    "description": "crashUseShareSheet"
+  },
+  "crashSubmit": "Submit",
+  "@crashSubmit": {
+    "description": "crashSubmit"
+  },
+  "crashAppCrashed": "App crashed?",
+  "@crashAppCrashed": {
+    "description": "crashAppCrashed"
+  },
+  "crashNoteSubtitle": "Froze or crashed? Click to send debug logs to developer",
+  "@crashNoteSubtitle": {
+    "description": "crashNoteSubtitle"
+  },
+  "groupPosterTitle": "Choose poster",
+  "@groupPosterTitle": {
+    "description": "groupPosterTitle"
+  },
+  "groupPosterSearchHint": "Search…",
+  "@groupPosterSearchHint": {
+    "description": "groupPosterSearchHint"
+  },
+  "commonSkip": "Skip",
+  "@commonSkip": {
+    "description": "commonSkip"
+  },
+  "groupPosterPrompt": "Search to pick a poster",
+  "@groupPosterPrompt": {
+    "description": "groupPosterPrompt"
+  },
+  "groupPosterTv": "TV",
+  "@groupPosterTv": {
+    "description": "groupPosterTv"
+  },
+  "thetvdbAboutTooltip": "About this metadata",
+  "@thetvdbAboutTooltip": {
+    "description": "thetvdbAboutTooltip"
+  },
+  "fixWholeSeries": "Whole series",
+  "@fixWholeSeries": {
+    "description": "fixWholeSeries"
+  },
+  "fixNoSpecificSeason": "No specific season",
+  "@fixNoSpecificSeason": {
+    "description": "fixNoSpecificSeason"
+  },
+  "updateInstallerFailed": "The installer could not be opened.",
+  "@updateInstallerFailed": {
+    "description": "updateInstallerFailed"
+  },
+  "updateCurrent": "Current",
+  "@updateCurrent": {
+    "description": "updateCurrent"
+  },
+  "updateNew": "New",
+  "@updateNew": {
+    "description": "updateNew"
+  },
+  "updateFullChangelog": "Full changelog",
+  "@updateFullChangelog": {
+    "description": "updateFullChangelog"
+  },
+  "updateDownloadInstall": "Download & install",
+  "@updateDownloadInstall": {
+    "description": "updateDownloadInstall"
+  },
+  "commonLater": "Later",
+  "@commonLater": {
+    "description": "commonLater"
+  },
+  "commonTryAgain": "Try again",
+  "@commonTryAgain": {
+    "description": "commonTryAgain"
   }
 }

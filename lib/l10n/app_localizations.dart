@@ -5767,6 +5767,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change artwork'**
   String get detailsChangeArtwork;
+
+  /// artworkChangePoster
+  ///
+  /// In en, this message translates to:
+  /// **'Change poster'**
+  String get artworkChangePoster;
+
+  /// artworkChangeBackdrop
+  ///
+  /// In en, this message translates to:
+  /// **'Change backdrop'**
+  String get artworkChangeBackdrop;
+
+  /// artworkNoPosters
+  ///
+  /// In en, this message translates to:
+  /// **'No posters available for this title.'**
+  String get artworkNoPosters;
+
+  /// artworkNoBackdrops
+  ///
+  /// In en, this message translates to:
+  /// **'No backdrops available for this title.'**
+  String get artworkNoBackdrops;
+
+  /// opensubFallbackTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle {id}'**
+  String opensubFallbackTitle(String id);
+
+  /// opensubResultMeta
+  ///
+  /// In en, this message translates to:
+  /// **'{downloads} downloads · ★ {rating}'**
+  String opensubResultMeta(int downloads, String rating);
+
+  /// ac3AllChannels
+  ///
+  /// In en, this message translates to:
+  /// **'All Channels (Amplification)'**
+  String get ac3AllChannels;
+
+  /// ac3Front
+  ///
+  /// In en, this message translates to:
+  /// **'Front (L / R)'**
+  String get ac3Front;
+
+  /// ac3Center
+  ///
+  /// In en, this message translates to:
+  /// **'Center (Dialogue)'**
+  String get ac3Center;
+
+  /// ac3Surround
+  ///
+  /// In en, this message translates to:
+  /// **'Surround (SL / SR)'**
+  String get ac3Surround;
+
+  /// ac3Mute
+  ///
+  /// In en, this message translates to:
+  /// **'Mute {label}'**
+  String ac3Mute(String label);
+
+  /// ac3Unmute
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute {label}'**
+  String ac3Unmute(String label);
+
+  /// crashWhatHappened
+  ///
+  /// In en, this message translates to:
+  /// **'What happened? (optional)'**
+  String get crashWhatHappened;
+
+  /// crashUseShareSheet
+  ///
+  /// In en, this message translates to:
+  /// **'Use share sheet'**
+  String get crashUseShareSheet;
+
+  /// crashSubmit
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get crashSubmit;
+
+  /// crashAppCrashed
+  ///
+  /// In en, this message translates to:
+  /// **'App crashed?'**
+  String get crashAppCrashed;
+
+  /// crashNoteSubtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Froze or crashed? Click to send debug logs to developer'**
+  String get crashNoteSubtitle;
+
+  /// groupPosterTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Choose poster'**
+  String get groupPosterTitle;
+
+  /// groupPosterSearchHint
+  ///
+  /// In en, this message translates to:
+  /// **'Search…'**
+  String get groupPosterSearchHint;
+
+  /// commonSkip
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get commonSkip;
+
+  /// groupPosterPrompt
+  ///
+  /// In en, this message translates to:
+  /// **'Search to pick a poster'**
+  String get groupPosterPrompt;
+
+  /// groupPosterTv
+  ///
+  /// In en, this message translates to:
+  /// **'TV'**
+  String get groupPosterTv;
+
+  /// thetvdbAboutTooltip
+  ///
+  /// In en, this message translates to:
+  /// **'About this metadata'**
+  String get thetvdbAboutTooltip;
+
+  /// fixWholeSeries
+  ///
+  /// In en, this message translates to:
+  /// **'Whole series'**
+  String get fixWholeSeries;
+
+  /// fixNoSpecificSeason
+  ///
+  /// In en, this message translates to:
+  /// **'No specific season'**
+  String get fixNoSpecificSeason;
+
+  /// updateInstallerFailed
+  ///
+  /// In en, this message translates to:
+  /// **'The installer could not be opened.'**
+  String get updateInstallerFailed;
+
+  /// updateCurrent
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get updateCurrent;
+
+  /// updateNew
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get updateNew;
+
+  /// updateFullChangelog
+  ///
+  /// In en, this message translates to:
+  /// **'Full changelog'**
+  String get updateFullChangelog;
+
+  /// updateDownloadInstall
+  ///
+  /// In en, this message translates to:
+  /// **'Download & install'**
+  String get updateDownloadInstall;
+
+  /// commonLater
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get commonLater;
+
+  /// commonTryAgain
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get commonTryAgain;
 }
 
 class _AppLocalizationsDelegate

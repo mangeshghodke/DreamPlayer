@@ -3068,4 +3068,108 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get detailsChangeArtwork => '更改美术图';
+
+  @override
+  String get artworkChangePoster => '更换海报';
+
+  @override
+  String get artworkChangeBackdrop => '更换背景图';
+
+  @override
+  String get artworkNoPosters => '此标题没有可用的海报。';
+
+  @override
+  String get artworkNoBackdrops => '此标题没有可用的背景图。';
+
+  @override
+  String opensubFallbackTitle(String id) {
+    return '字幕 $id';
+  }
+
+  @override
+  String opensubResultMeta(int downloads, String rating) {
+    return '$downloads 次下载 · ★ $rating';
+  }
+
+  @override
+  String get ac3AllChannels => '所有声道（放大）';
+
+  @override
+  String get ac3Front => '前置（左 / 右）';
+
+  @override
+  String get ac3Center => '中置（对白）';
+
+  @override
+  String get ac3Surround => '环绕（左 / 右）';
+
+  @override
+  String ac3Mute(String label) {
+    return '静音 $label';
+  }
+
+  @override
+  String ac3Unmute(String label) {
+    return '取消静音 $label';
+  }
+
+  @override
+  String get crashWhatHappened => '发生了什么？（可选）';
+
+  @override
+  String get crashUseShareSheet => '使用分享面板';
+
+  @override
+  String get crashSubmit => '提交';
+
+  @override
+  String get crashAppCrashed => '应用崩溃了？';
+
+  @override
+  String get crashNoteSubtitle => '卡死或崩溃？点击将调试日志发送给开发者';
+
+  @override
+  String get groupPosterTitle => '选择海报';
+
+  @override
+  String get groupPosterSearchHint => '搜索…';
+
+  @override
+  String get commonSkip => '跳过';
+
+  @override
+  String get groupPosterPrompt => '搜索以选择海报';
+
+  @override
+  String get groupPosterTv => '剧集';
+
+  @override
+  String get thetvdbAboutTooltip => '关于此元数据';
+
+  @override
+  String get fixWholeSeries => '整部剧集';
+
+  @override
+  String get fixNoSpecificSeason => '不指定季度';
+
+  @override
+  String get updateInstallerFailed => '无法打开安装程序。';
+
+  @override
+  String get updateCurrent => '当前';
+
+  @override
+  String get updateNew => '新版本';
+
+  @override
+  String get updateFullChangelog => '完整更新日志';
+
+  @override
+  String get updateDownloadInstall => '下载并安装';
+
+  @override
+  String get commonLater => '稍后';
+
+  @override
+  String get commonTryAgain => '重试';
 }

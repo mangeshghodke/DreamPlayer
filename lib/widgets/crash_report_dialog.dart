@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 
@@ -197,9 +198,9 @@ class _CrashReportDialogState extends State<_CrashReportDialog> {
                     controller: _messageController,
                     enabled: _state != _ReportState.sending,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      labelText: 'What happened? (optional)',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).crashWhatHappened,
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   if (_state == _ReportState.failed) ...[
@@ -241,7 +242,9 @@ class _CrashReportDialogState extends State<_CrashReportDialog> {
                         Expanded(
                           child: OutlinedButton(
                             onPressed: _fallbackToShareSheet,
-                            child: const Text('Use share sheet'),
+                            child: Text(
+                              AppLocalizations.of(context).crashUseShareSheet,
+                            ),
                           ),
                         ),
                       const SizedBox(width: 8),
@@ -262,7 +265,7 @@ class _CrashReportDialogState extends State<_CrashReportDialog> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text('Submit'),
+                              : Text(AppLocalizations.of(context).crashSubmit),
                         ),
                       ),
                     ],

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:dream_player/l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,7 +23,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: _Opener())),
+      MaterialApp(locale: const Locale('en'), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: const Scaffold(body: _Opener())),
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
@@ -61,7 +62,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: _Opener())),
+      MaterialApp(locale: const Locale('en'), localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: const Scaffold(body: _Opener())),
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();

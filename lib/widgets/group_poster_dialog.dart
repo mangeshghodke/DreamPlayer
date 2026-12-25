@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 import '../services/metadata_search.dart';
 import '../services/tmdb_client.dart';
@@ -89,7 +90,7 @@ class _GroupPosterDialogState extends State<GroupPosterDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Choose poster'),
+      title: Text(AppLocalizations.of(context).groupPosterTitle),
       content: SizedBox(
         width: double.maxFinite,
         height: 380,
@@ -99,7 +100,7 @@ class _GroupPosterDialogState extends State<GroupPosterDialog> {
             TvTextField(
               controller: _controller,
               decoration: InputDecoration(
-                hintText: 'Search…',
+                hintText: AppLocalizations.of(context).groupPosterSearchHint,
                 suffixIcon: IconButton(
                   icon: const Icon(Icons.search),
                   onPressed: _runSearch,
@@ -109,9 +110,15 @@ class _GroupPosterDialogState extends State<GroupPosterDialog> {
             ),
             const SizedBox(height: 8),
             SegmentedButton<TmdKind>(
-              segments: const [
-                ButtonSegment(value: TmdKind.movie, label: Text('Movie')),
-                ButtonSegment(value: TmdKind.tv, label: Text('TV')),
+              segments: [
+                ButtonSegment(
+                  value: TmdKind.movie,
+                  label: Text(AppLocalizations.of(context).detailsMovie),
+                ),
+                ButtonSegment(
+                  value: TmdKind.tv,
+                  label: Text(AppLocalizations.of(context).groupPosterTv),
+                ),
               ],
               selected: {_kind},
               onSelectionChanged: (s) {
@@ -129,7 +136,7 @@ class _GroupPosterDialogState extends State<GroupPosterDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Skip'),
+          child: Text(AppLocalizations.of(context).commonSkip),
         ),
       ],
     );
@@ -161,7 +168,9 @@ class _GroupPosterDialogState extends State<GroupPosterDialog> {
       );
     }
     if (_results == null) {
-      return const Center(child: Text('Search to pick a poster'));
+      return Center(
+        child: Text(AppLocalizations.of(context).groupPosterPrompt),
+      );
     }
     return ListView.separated(
       itemCount: _results!.length,

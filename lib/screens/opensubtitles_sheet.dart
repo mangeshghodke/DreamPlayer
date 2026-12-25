@@ -253,8 +253,22 @@ class _OpensubtitlesSheetState extends State<OpensubtitlesSheet> {
               final lang = r.language.isEmpty ? '?' : r.language.toUpperCase();
               return ListTile(
                 leading: CircleAvatar(backgroundColor: Colors.white12, child: Text(lang, style: const TextStyle(color: Colors.white, fontSize: 11))),
-                title: Text(r.fileName.isEmpty ? (r.release ?? 'Subtitle ${r.fileId}') : r.fileName, style: const TextStyle(color: Colors.white, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text('${r.downloads} downloads · ★ ${r.ratings.toStringAsFixed(1)}${r.release != null ? ' · ${r.release}' : ''}', style: const TextStyle(color: Colors.white54, fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+                title: Text(
+                  r.fileName.isEmpty
+                      ? (r.release ??
+                          AppLocalizations.of(context)
+                              .opensubFallbackTitle('${r.fileId}'))
+                      : r.fileName,
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  '${AppLocalizations.of(context).opensubResultMeta(r.downloads, r.ratings.toStringAsFixed(1))}${r.release != null ? ' · ${r.release}' : ''}',
+                  style: const TextStyle(color: Colors.white54, fontSize: 11),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 onTap: _downloading ? null : () => _download(r),
               );
             })),

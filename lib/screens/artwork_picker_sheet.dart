@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 import '../services/artwork_override.dart';
 import '../services/tmdb_client.dart';
@@ -53,7 +54,9 @@ class _ArtworkPickerSheetState extends State<ArtworkPickerSheet> {
 
   bool get _isPoster => _kind == ArtworkKind.poster;
 
-  String get _title => _isPoster ? 'Change poster' : 'Change backdrop';
+  String _title(BuildContext context) => _isPoster
+      ? AppLocalizations.of(context).artworkChangePoster
+      : AppLocalizations.of(context).artworkChangeBackdrop;
 
   Future<void> _pick(MetaImage image) async {
     await TmdService.instance.setArtwork(widget.identityKey, _kind, image);
@@ -97,7 +100,7 @@ class _ArtworkPickerSheetState extends State<ArtworkPickerSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      _title,
+                      _title(context),
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w600),
                     ),
@@ -129,8 +132,8 @@ class _ArtworkPickerSheetState extends State<ArtworkPickerSheet> {
                       padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
                       child: Text(
                         _isPoster
-                            ? 'No posters available for this title.'
-                            : 'No backdrops available for this title.',
+                            ? AppLocalizations.of(context).artworkNoPosters
+                            : AppLocalizations.of(context).artworkNoBackdrops,
                         style: theme.textTheme.bodyMedium
                             ?.copyWith(color: Colors.white70),
                         textAlign: TextAlign.center,

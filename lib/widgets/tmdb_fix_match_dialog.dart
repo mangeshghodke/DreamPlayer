@@ -232,8 +232,12 @@ class _TmdbFixMatchDialogState extends State<TmdbFixMatchDialog> {
                         return ListTile(
                           dense: true,
                           leading: const Icon(Icons.live_tv),
-                          title: const Text('Whole series'),
-                          subtitle: const Text('No specific season'),
+                          title: Text(
+                            AppLocalizations.of(context).fixWholeSeries,
+                          ),
+                          subtitle: Text(
+                            AppLocalizations.of(context).fixNoSpecificSeason,
+                          ),
                           onTap: () => Navigator.of(context).pop(
                             TmdbFixMatchPick(movie: _seasonFor!, season: null),
                           ),
@@ -276,9 +280,15 @@ class _TmdbFixMatchDialogState extends State<TmdbFixMatchDialog> {
                 ),
                 const SizedBox(height: 8),
                 SegmentedButton<TmdKind>(
-                  segments: const [
-                    ButtonSegment(value: TmdKind.tv, label: Text('TV Series')),
-                    ButtonSegment(value: TmdKind.movie, label: Text('Movie')),
+                  segments: [
+                    ButtonSegment(
+                      value: TmdKind.tv,
+                      label: Text(AppLocalizations.of(context).detailsTvSeries),
+                    ),
+                    ButtonSegment(
+                      value: TmdKind.movie,
+                      label: Text(AppLocalizations.of(context).detailsMovie),
+                    ),
                   ],
                   selected: {_kind},
                   onSelectionChanged: (sel) =>
