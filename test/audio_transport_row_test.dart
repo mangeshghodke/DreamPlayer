@@ -50,19 +50,27 @@ void main() {
 
     test('prev/next reuse the folder sibling listing, sequential + wrapping', () {
       expect(
-        player.contains('Future<VideoItem?> _pickSibling(int delta)'),
+        player.contains(
+          'Future<VideoItem?> _pickSibling(int delta, {bool wrap = true})',
+        ),
         isTrue,
       );
       // Manual skip is sequential (shuffle only affects auto-advance) and
       // wraps at both ends.
       expect(
+        player.contains('_pickSibling(delta, wrap: true)'),
+        isTrue,
+      );
+      expect(
         player.contains(
-          'nextPlaybackIndex(idx, siblings.length, wrap: true, shuffle: false)',
+          'nextPlaybackIndex(idx, siblings.length, wrap: wrap, shuffle: false)',
         ),
         isTrue,
       );
       expect(
-        player.contains('(idx - 1 < 0 ? siblings.length - 1 : idx - 1)'),
+        player.contains(
+          'idx - 1 < 0 ? (wrap ? siblings.length - 1 : null) : idx - 1',
+        ),
         isTrue,
       );
       expect(

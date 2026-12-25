@@ -1264,11 +1264,6 @@ class _PlayerScreenState extends State<PlayerScreen>
       }
     }));
     unawaited(_probeAudioFile(_current));
-    // Sibling count for the audio transport row's prev/next buttons.
-    _siblingCount = null;
-    unawaited(_orderedSiblings().then((s) {
-      if (mounted) setState(() => _siblingCount = s?.length);
-    }));
   }
 
   Future<void> _openCurrent() async {
@@ -1336,6 +1331,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     _showLyrics = false;
     _audioExtrasLoaded = false;
     if (!_hasVideoTrack) _loadAudioExtras();
+    // Sibling snapshot for the episode prev/next buttons (issue #77) -
+    // loaded for VIDEO and AUDIO alike, per open.
+    _loadSiblingSnapshot();
     // PiP is video-only: tell the native side so HOME-swipe auto-pip is
     // refused for audio (user request 2026-11-29).
     unawaited(_exo?.setAudioOnlyPip(!_hasVideoTrack));
@@ -1979,6 +1977,9 @@ Future<void> _offerVc1Mpv() async {
       _audioExtrasLoaded = false;
       _leaving = false;
       if (!_hasVideoTrack) _loadAudioExtras();
+      // Sibling snapshot for the episode prev/next buttons (issue #77) -
+      // this path never runs _openCurrent, so it loads here too.
+      _loadSiblingSnapshot();
       await _startMpvFallback(automatic: false);
     } catch (e) {
       if (mounted) {
@@ -5670,11 +5671,33 @@ Future<void> _offerVc1Mpv() async {
     return siblings[nextIdx];
   }
 
+  /// Loads the sibling snapshot the transport row's episode buttons read
+  /// (issue #77): total count plus the current file's index in playback
+  /// order. Fire-and-forget - a slow or dead listing must never delay
+  /// playback; the buttons simply stay hidden until it answers.
+  void _loadSiblingSnapshot() {
+    _siblingCount = null;
+    _siblingsIndex = null;
+    unawaited(_orderedSiblings().then((s) {
+      if (!mounted) return;
+      final cur = _current;
+      final idx = (s == null || s.length < 2)
+          ? -1
+          : s.indexWhere((v) => v.path == cur.path && v.uri == cur.uri);
+      setState(() {
+        _siblingCount = s?.length;
+        _siblingsIndex = idx >= 0 ? idx : null;
+      });
+    }));
+  }
+
   /// Manual previous/next TRACK (the audio-only transport row's skip
   /// buttons). Sequential in folder order, wrapping at
   /// both ends - shuffle only affects auto-advance, a manual skip is always
-  /// the neighbour. Returns null when there is nothing to move to.
-  Future<VideoItem?> _pickSibling(int delta) async {
+  /// the neighbour. Returns null when there is nothing to move to. Manual
+  /// EPISODE skips (issue #77) pass `wrap: false` so the ends dim instead
+  /// of looping.
+  Future<VideoItem?> _pickSibling(int delta, {bool wrap = true}) async {
     final siblings = await _orderedSiblings();
     if (siblings == null || siblings.length < 2) return null;
     final cur = _current;
@@ -5683,8 +5706,8 @@ Future<void> _offerVc1Mpv() async {
     );
     if (idx < 0) return null;
     final nextIdx = delta > 0
-        ? nextPlaybackIndex(idx, siblings.length, wrap: true, shuffle: false)
-        : (idx - 1 < 0 ? siblings.length - 1 : idx - 1);
+        ? nextPlaybackIndex(idx, siblings.length, wrap: wrap, shuffle: false)
+        : (idx - 1 < 0 ? (wrap ? siblings.length - 1 : null) : idx - 1);
     if (nextIdx == null || nextIdx == idx) return null;
     return siblings[nextIdx];
   }
@@ -9678,6 +9701,11 @@ if (mounted) setState(_applySwipeValue);
   /// row disables prev/next when there is only one track). Null while loading.
   int? _siblingCount;
 
+  /// 0-based position of the playing file inside the sibling listing
+  /// (issue #77 episode buttons). Null while loading, when the folder lists
+  /// fewer than two videos, or when the current file is not in the listing.
+  int? _siblingsIndex;
+
   /// Audio-only cover style (user request 2026-11-27): false = vinyl disc
   /// (default, scratchable), true = plain rounded cover-art card. Persisted
   /// via [AudioArtStyleStore]; toggled from the player top bar.
@@ -9778,10 +9806,11 @@ if (mounted) setState(_applySwipeValue);
   }
 
   /// Manual track skip from the audio transport row (delta = -1 previous,
-  /// +1 next). No-op when the folder holds a single file.
+  /// +1 next). No-op when the folder holds a single file. Wraps - the audio
+  /// row loops tracks, unlike the episode buttons.
   Future<void> _skipTrack(int delta) async {
     if (_touchLocked || !_backendReady) return;
-    final next = await _pickSibling(delta);
+    final next = await _pickSibling(delta, wrap: true);
     if (next == null || !mounted) return;
     await _playSibling(next);
   }
