@@ -95,11 +95,15 @@ class SettingsScreen extends StatefulWidget {
 /// A category in the TV Settings rail.
 class _SettingsDestination {
   _SettingsDestination({
+    required this.id,
     required this.label,
     required this.icon,
     required this.rows,
   });
 
+  /// Stable, untranslated identifier for the rail selection (the label is
+  /// localized, so matching on it would break on non-English locales).
+  final String id;
   final String label;
   final IconData icon;
 
@@ -463,18 +467,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  static String _skipModeLabel(SkipMode m) => switch (m) {
-        SkipMode.off => 'Off',
-        SkipMode.prompt => 'Show a skip button',
-        SkipMode.auto => 'Auto-skip',
+  String _skipModeLabel(SkipMode m) => switch (m) {
+        SkipMode.off => AppLocalizations.of(context).settingsSkipModeOff,
+        SkipMode.prompt => AppLocalizations.of(context).settingsSkipModePrompt,
+        SkipMode.auto => AppLocalizations.of(context).settingsSkipModeAuto,
       };
 
-  static String _skipModeDesc(SkipMode m) => switch (m) {
-        SkipMode.off => 'Never look up or offer skip segments',
+  String _skipModeDesc(SkipMode m) => switch (m) {
+        SkipMode.off => AppLocalizations.of(context).settingsSkipDescOff,
         SkipMode.prompt =>
-          'A "Skip intro / recap / credits" button appears near the segment '
-              '(embedded chapters or AniSkip, cached locally)',
-        SkipMode.auto => 'Jumps past intro, recap and credits by itself',
+          AppLocalizations.of(context).settingsSkipDescPrompt,
+        SkipMode.auto => AppLocalizations.of(context).settingsSkipDescAuto,
       };
 
   Future<void> _previewUpdateDialog() async {
@@ -503,19 +506,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _checkForUpdates() async {
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     try {
       final update = await AppUpdater.check();
       if (!mounted) return;
       if (update == null) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('DreamPlayer is up to date.')),
+          SnackBar(content: Text(l10n.settingsUpToDate)),
         );
         return;
       }
       await showAppUpdateDialog(context, update);
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not check for updates. Try again later.')),
+        SnackBar(content: Text(l10n.settingsUpdateFailed)),
       );
     }
   }
@@ -746,7 +750,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final picked = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isReading ? 'Subtitle reading language' : 'Download language'),
+        title: Text(
+          isReading
+              ? AppLocalizations.of(context).settingsSubReadingLang
+              : AppLocalizations.of(context).settingsSubDownloadLang,
+        ),
         content: SizedBox(
           width: double.maxFinite,
           height: 360,
@@ -790,7 +798,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (v) => Navigator.pop(ctx, v),
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Cancel'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context).commonCancel))],
       ),
     );
     if (picked != null) {
@@ -1126,21 +1134,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
         MetadataProviderChoice.external =>
           _externalAdapters.length == 1
               ? _externalAdapters.first.label
-              : 'External',
+              : AppLocalizations.of(context).settingsProviderExternal,
       };
 
   /// One-line explanation of what the selected provider actually does.
   String _providerHelpText() => switch (_metadataProvider) {
         MetadataProviderChoice.tmdb =>
-          'TMDB resolves everything. TheTVDB is used only as a fallback, if '
-              'you enable it below.',
+          AppLocalizations.of(context).settingsProviderHelpTmdb,
         MetadataProviderChoice.theTvdb =>
-          'TheTVDB resolves everything. TMDB is not queried.',
+          AppLocalizations.of(context).settingsProviderHelpTvdb,
         MetadataProviderChoice.external => _externalAdapters.isEmpty
-            ? 'No external provider is available.'
-            : '${_externalAdapters.map((a) => a.label).join(' and ')} '
-                'resolve everything first. TMDB is queried only if they '
-                'find nothing.',
+            ? AppLocalizations.of(context).settingsProviderHelpExternalNone
+            : AppLocalizations.of(context).settingsProviderHelpExternalList(
+                _externalAdapters.map((a) => a.label).join(' and '),
+              ),
       };
 
   /// Credential dialog for an external adapter (issue #46 part 2).
@@ -1489,7 +1496,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ExpansionTile(
               key: const ValueKey('settings_section_general'),
               leading: const Icon(Icons.settings),
-              title: Text('General'),
+              title: Text(AppLocalizations.of(context).settingsGeneral),
               childrenPadding: const EdgeInsets.only(bottom: 8),
               children: _sectionGeneral(),
             ),
@@ -1561,7 +1568,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 children: [
                   Text(
-                    'Made with ❤️ by Mangesh Ghodke',
+                    AppLocalizations.of(context).settingsMadeWith,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -1594,7 +1601,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final list = <_SettingsDestination>[
       if (Entitlements.instance.effectivePaywallEnabled)
         _SettingsDestination(
-          label: 'Premium',
+          id: 'Premium',
+          label: AppLocalizations.of(context).settingsPremium,
           icon: Icons.workspace_premium,
           // Premium's rows now INCLUDE Restore Purchases (it moves inside
           // Premium on iOS, matching the iPad request), so the rail has just
@@ -1603,53 +1611,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       if (defaultTargetPlatform != TargetPlatform.iOS)
         _SettingsDestination(
-          label: 'Support',
+          id: 'Support',
+          label: AppLocalizations.of(context).settingsSupport,
           icon: Icons.volunteer_activism,
           rows: _sectionSupport,
         ),
       _SettingsDestination(
-        label: 'General',
+        id: 'General',
+        label: AppLocalizations.of(context).settingsGeneral,
         icon: Icons.settings,
         rows: _sectionGeneral,
       ),
       _SettingsDestination(
-        label: 'Appearance',
+        id: 'Appearance',
+        label: AppLocalizations.of(context).settingsAppearance,
         icon: Icons.palette_outlined,
         rows: _sectionAppearance,
       ),
       _SettingsDestination(
-        label: 'Player',
+        id: 'Player',
+        label: AppLocalizations.of(context).settingsPlayer,
         icon: Icons.play_circle_outline,
         rows: _sectionPlayer,
       ),
       _SettingsDestination(
-        label: 'Audio',
+        id: 'Audio',
+        label: AppLocalizations.of(context).settingsAudio,
         icon: Icons.surround_sound,
         rows: _sectionAudio,
       ),
       _SettingsDestination(
-        label: 'Subtitles',
+        id: 'Subtitles',
+        label: AppLocalizations.of(context).settingsSubtitles,
         icon: Icons.subtitles,
         rows: _sectionSubtitles,
       ),
       _SettingsDestination(
-        label: 'Metadata',
+        id: 'Metadata',
+        label: AppLocalizations.of(context).settingsMetadata,
         icon: Icons.movie,
         rows: _sectionMetadata,
       ),
       if (simklClientId.isNotEmpty)
         _SettingsDestination(
+          id: 'SIMKL',
           label: 'SIMKL',
           icon: Icons.sync,
           rows: _sectionSimkl,
         ),
       _SettingsDestination(
-        label: 'About',
+        id: 'About',
+        label: AppLocalizations.of(context).settingsAbout,
         icon: Icons.info_outline,
         rows: _sectionAbout,
       ),
       _SettingsDestination(
-        label: 'Help',
+        id: 'Help',
+        label: AppLocalizations.of(context).settingsHelp,
         icon: Icons.help_outline,
         rows: _sectionHelp,
       ),
@@ -1666,7 +1684,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // Keep the selection valid when a conditional section disappears (SIMKL
     // only exists in some builds) - fall back to the first visible one.
     final selected = destinations.firstWhere(
-      (d) => d.label == _selectedCategoryLabel,
+      (d) => d.id == _selectedCategoryLabel,
       orElse: () => destinations.first,
     );
 
@@ -1695,12 +1713,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 TvTile(
                   leading: Icon(dest.icon),
                   title: Text(dest.label),
-                  selected: dest.label == selected.label,
-                  key: dest.label == selected.label
+                  selected: dest.id == selected.id,
+                  key: dest.id == selected.id
                       ? _selectedDestinationKey
                       : null,
                   trailing: null,
-                  onTap: () => _selectCategory(dest.label),
+                  onTap: () => _selectCategory(dest.id),
                 ),
             ],
           ),
@@ -1734,13 +1752,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             // to fall through to whichever row the traversal happens to pick.
             key: _paneRowsKey,
             child: ListView(
-            key: ValueKey(selected.label),
+            key: ValueKey(selected.id),
             padding: const EdgeInsets.only(bottom: 24),
             children: [
               ...selected.rows(),
               // Attribution footer - About only (user report 2026-12-10: it
               // repeated at the bottom of every pane).
-              if (selected.label == 'About') _settingsFooter(),
+              if (selected.id == 'About') _settingsFooter(),
             ],
           ),
           ),
@@ -1764,7 +1782,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(
         children: [
           Text(
-            'Made with ❤️ by Mangesh Ghodke',
+            AppLocalizations.of(context).settingsMadeWith,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -1853,8 +1871,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Selects a rail destination and hands focus to the right pane's first row,
   /// so the next D-pad press acts on the settings rather than staying on the
   /// rail.
-  void _selectCategory(String label) {
-    setState(() => _selectedCategoryLabel = label);
+  void _selectCategory(String id) {
+    setState(() => _selectedCategoryLabel = id);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final node = _focusNodeUnder(_paneRowsKey);
@@ -1910,7 +1928,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await client.markWatched(items);
       if (mounted) {
         setState(() => _simklLastSync = DateTime.now());
-        messenger.showSnackBar(SnackBar(content: Text('Synced ${items.length} item(s) to SIMKL')));
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)
+                .settingsSyncedCount(items.length)),
+          ),
+        );
       }
     } on SimklException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
@@ -2053,11 +2076,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     listenable: Entitlements.instance,
                     builder: (context, _) => SwitchListTile(
                       secondary: const Icon(Icons.bug_report, color: Colors.orange),
-                      title: const Text('Debug: simulate free user', style: TextStyle(color: Colors.orange)),
+                      title: Text(
+                        AppLocalizations.of(context).settingsDebugFreeUser,
+                        style: const TextStyle(color: Colors.orange),
+                      ),
                       subtitle: Text(
                         Entitlements.instance.debugFreeUser
-                            ? 'ON - paywall + gates active on Android'
-                            : 'OFF - Android = advanced (no paywall)',
+                            ? AppLocalizations.of(context).settingsDebugFreeUserOn
+                            : AppLocalizations.of(context).settingsDebugFreeUserOff,
                         style: const TextStyle(fontSize: 12),
                       ),
                       value: Entitlements.instance.debugFreeUser,
@@ -2069,17 +2095,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     builder: (context, _) {
                       final e = Entitlements.instance;
                       final sub = e.debugTrialExpired
-                          ? 'ON - trial expired, gates fire (7-day trial bypassed)'
+                          ? AppLocalizations.of(context).settingsDebugTrialExpiredOn
                           : e.trialActive
                               // Rounded UP: a fresh 168h trial reads "167h
                               // left" when Duration.inHours truncates the
                               // in-flight seconds, so the reset made it look
                               // like nothing happened (user report 2026-12-11).
-                              ? 'OFF - 7-day trial active, ${_hoursLeft(e.trialRemaining)}h left'
-                              : 'OFF - no active trial';
+                              ? AppLocalizations.of(context)
+                                  .settingsDebugTrialOffActive(
+                                      _hoursLeft(e.trialRemaining))
+                              : AppLocalizations.of(context).settingsDebugTrialOffNone;
                       return SwitchListTile(
                         secondary: const Icon(Icons.event_busy, color: Colors.orange),
-                        title: const Text('Debug: simulate trial expired', style: TextStyle(color: Colors.orange)),
+                        title: Text(
+                          AppLocalizations.of(context).settingsDebugTrialExpired,
+                          style: const TextStyle(color: Colors.orange),
+                        ),
                         subtitle: Text(sub, style: const TextStyle(fontSize: 12)),
                         value: e.debugTrialExpired,
                         onChanged: (v) => Entitlements.instance.setDebugTrialExpired(v),
@@ -2113,11 +2144,9 @@ List<Widget> _sectionPlayer() => [
                 if (isTvMode(context))
                   SwitchListTile(
                     secondary: const Icon(Icons.mouse_outlined),
-                    title: const Text('Mouse pointer (remote D-pad)'),
-                    subtitle: const Text(
-                      'Show a cursor you move with the remote D-pad and '
-                      'click with OK - for when D-pad focus is unreliable. '
-                      'On the player it hides with the auto-hiding controls.',
+                    title: Text(AppLocalizations.of(context).settingsMousePointer),
+                    subtitle: Text(
+                      AppLocalizations.of(context).settingsMousePointerDesc,
                     ),
                     value: _mousePointer,
                     onChanged: (value) async {
@@ -2145,10 +2174,9 @@ List<Widget> _sectionPlayer() => [
                     _iosUpscaleSupported)
                   SwitchListTile(
                     secondary: const Icon(Icons.auto_awesome),
-                    title: const Text('Video upscaling (MetalFX)'),
-                    subtitle: const Text(
-                      'Upscale SDR SD/720p/1080p video to the display - '
-                      'iOS 26+, Apple Silicon. 4K and HDR/DV stay native.',
+                    title: Text(AppLocalizations.of(context).settingsUpscaleTitle),
+                    subtitle: Text(
+                      AppLocalizations.of(context).settingsUpscaleDesc,
                     ),
                     value: _iosUpscale,
                     onChanged: (value) async {
@@ -2159,13 +2187,13 @@ List<Widget> _sectionPlayer() => [
                   ),
                 ListTile(
                   leading: const Icon(Icons.skip_next),
-                  title: const Text('Skip intro / recap / credits'),
+                  title: Text(AppLocalizations.of(context).settingsSkipSegments),
                   subtitle: Text(_skipModeLabel(_skipMode)),
                   onTap: () async {
                     final picked = await showDialog<SkipMode>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        title: const Text('Skip intro / recap / credits'),
+                        title: Text(AppLocalizations.of(context).settingsSkipSegments),
                         content: _OptionChooser<SkipMode>(
                           groupValue: _skipMode,
                           options: [
@@ -2234,9 +2262,9 @@ List<Widget> _sectionPlayer() => [
                 // row above it pushes it off the 360 px-tall test viewport.
                 SwitchListTile(
                   secondary: const Icon(Icons.timer_off_outlined),
-                  title: const Text('Auto-hide skip button after 5 s'),
-                  subtitle: const Text(
-                    'Off = keep the button for the whole segment',
+                  title: Text(AppLocalizations.of(context).settingsSkipPillAutoHide),
+                  subtitle: Text(
+                    AppLocalizations.of(context).settingsSkipPillAutoHideDesc,
                   ),
                   value: _skipPillAutoHide,
                   onChanged: (v) async {
@@ -2524,10 +2552,9 @@ List<Widget> _sectionPlayer() => [
                   if (defaultTargetPlatform == TargetPlatform.android)
                     SwitchListTile(
                       secondary: const Icon(Icons.cable_outlined),
-                      title: const Text('Transcode audio to AC3 (Dolby Digital)'),
-                      subtitle: const Text(
-                        'AC3-only HDMI receivers. Media3 re-encodes; MPV passes '
-                        'through. Android.',
+                      title: Text(AppLocalizations.of(context).settingsTranscodeAc3),
+                      subtitle: Text(
+                        AppLocalizations.of(context).settingsTranscodeAc3Desc,
                       ),
                       value: _audioTranscodeAc3,
                       onChanged: (value) async {
@@ -2538,11 +2565,12 @@ List<Widget> _sectionPlayer() => [
                   if (defaultTargetPlatform == TargetPlatform.android)
                     SwitchListTile(
                       secondary: const Icon(Icons.all_inclusive),
-                      title: const Text('Apply transcode to all formats'),
+                      title: Text(AppLocalizations.of(context).settingsTranscodeAll),
                       subtitle: Text(
                         _audioTranscodeAc3
-                            ? 'Also decode AC-3 & DTS/DTS-HD to PCM so Volume Amplification applies to all media.'
-                            : 'Enable "Transcode audio to AC3" above first.',
+                            ? AppLocalizations.of(context).settingsTranscodeAllDesc
+                            : AppLocalizations.of(context)
+                                .settingsTranscodeAllEnableFirst,
                       ),
                       value: _audioTranscodeAllFormats,
                       onChanged: _audioTranscodeAc3
@@ -2558,12 +2586,14 @@ List<Widget> _sectionPlayer() => [
                   if (defaultTargetPlatform == TargetPlatform.android)
                     isTvMode(context)
                         ? _flatSubSection(
-                            'AC-3 Volume Amplification & Channels',
+                            AppLocalizations.of(context).settingsAc3VolumeTitle,
                             _ac3VolumeBody(),
                           )
                         : ExpansionTile(
                       leading: const Icon(Icons.tune),
-                      title: const Text('AC-3 Volume Amplification & Channels'),
+                      title: Text(
+                        AppLocalizations.of(context).settingsAc3VolumeTitle,
+                      ),
                       subtitle: Text(_ac3Volume.summaryLabel()),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       children: _ac3VolumeBody(),
@@ -2607,7 +2637,9 @@ List<Widget> _sectionPlayer() => [
                       title: Text(
                         AppLocalizations.of(context).settingsVolumeBoost,
                       ),
-                      subtitle: const Text('Swipe past 100% for up to 200%'),
+                      subtitle: Text(
+                        AppLocalizations.of(context).settingsSwipePast100,
+                      ),
                       value: _volumeBoostEnabled,
                       onChanged: (v) async {
                         // Turning the DSP on is gated (iOS paywall);
@@ -2643,8 +2675,8 @@ List<Widget> _sectionPlayer() => [
                       title: Text(AppLocalizations.of(context).settingsAudioPassthrough),
                       subtitle: Text(
                         _passthrough
-                            ? 'Auto - passthrough when HDMI detected'
-                            : 'Off - decode to PCM (default)',
+                            ? AppLocalizations.of(context).settingsPassthroughAuto
+                            : AppLocalizations.of(context).settingsPassthroughOff,
                       ),
                       value: _passthrough,
                       onChanged: (value) async {
@@ -2720,10 +2752,9 @@ List<Widget> _sectionPlayer() => [
                  // online metadata lookup (poster/title/details page).
                  SwitchListTile(
                    secondary: const Icon(Icons.bolt_outlined),
-                   title: const Text('Check online metadata before playback'),
-                   subtitle: const Text(
-                     'Off: play video files directly, without waiting for the '
-                     'metadata lookup (no poster/details page).',
+                   title: Text(AppLocalizations.of(context).settingsMetadataCheck),
+                   subtitle: Text(
+                     AppLocalizations.of(context).settingsMetadataCheckDesc,
                    ),
                    value: _metadataCheck,
                    onChanged: (value) async {
@@ -2743,7 +2774,7 @@ List<Widget> _sectionPlayer() => [
                    child: Column(
                      crossAxisAlignment: CrossAxisAlignment.start,
                      children: [
-                       const Text('Metadata provider'),
+                       Text(AppLocalizations.of(context).settingsMetadataProvider),
                        const SizedBox(height: 8),
                        _ProviderTableBox(
                          choices: _providerChoices,
@@ -2770,16 +2801,18 @@ List<Widget> _sectionPlayer() => [
                      ),
                      subtitle: Text(
                        _tmdbKey.isEmpty
-                           ? 'Not set'
-                           : 'Set (${_tmdbKey.substring(0, 4)}…${_tmdbKey.substring(_tmdbKey.length - 4)})',
+                           ? AppLocalizations.of(context).settingsKeyNotSet
+                           : AppLocalizations.of(context).settingsKeySet(
+                               '${_tmdbKey.substring(0, 4)}…${_tmdbKey.substring(_tmdbKey.length - 4)}',
+                             ),
                      ),
                      onTap: _editTmdbKey,
                    ),
                    SwitchListTile(
                      secondary: const Icon(Icons.merge_type),
-                     title: const Text('Use TheTVDB as fallback'),
-                     subtitle: const Text(
-                       'Used when TMDB has no confident match',
+                     title: Text(AppLocalizations.of(context).settingsTvdbFallback),
+                     subtitle: Text(
+                       AppLocalizations.of(context).settingsTvdbFallbackDesc,
                      ),
                      value: _theTvdbFallback && _theTvdbKey.isNotEmpty,
                      onChanged: _theTvdbKey.isEmpty
@@ -2790,12 +2823,16 @@ List<Widget> _sectionPlayer() => [
                  if (_metadataProvider == MetadataProviderChoice.theTvdb)
                    TvTile(
                      leading: const Icon(Icons.travel_explore),
-                     title: const Text('TheTVDB API key'),
+                     title: Text(AppLocalizations.of(context).settingsTvdbApiKey),
                      subtitle: Text(
                        _theTvdbStorageError ??
                            (_theTvdbKey.isEmpty
-                               ? 'Not set'
-                               : 'Set${_theTvdbPin.isEmpty ? '' : ' · PIN set'}'),
+                               ? AppLocalizations.of(context).settingsKeyNotSet
+                               : _theTvdbPin.isEmpty
+                                   ? AppLocalizations.of(context).settingsKeySet(
+                                       '${_theTvdbKey.substring(0, 4)}…${_theTvdbKey.substring(_theTvdbKey.length - 4)}',
+                                     )
+                                   : '${AppLocalizations.of(context).settingsKeySet('${_theTvdbKey.substring(0, 4)}…${_theTvdbKey.substring(_theTvdbKey.length - 4)}')} · ${AppLocalizations.of(context).settingsPinSet}'),
                      ),
                      onTap: _editTheTvdbCredentials,
                    ),
@@ -2807,37 +2844,39 @@ List<Widget> _sectionPlayer() => [
                      if (adapter is AvdbAdapter)
                        SwitchListTile(
                          secondary: const Icon(Icons.extension),
-                         title: const Text('Enable AVDb'),
+                         title: Text(AppLocalizations.of(context).settingsEnableAvdb),
                          // Issue #49: the reporter could not get matches for
                          // adult titles and had no way to know why. Two
                          // reasons, and only one was ever visible: the switch
                          // is off by default, and AVDb is a Japanese adult
                          // video catalogue, so mainstream studio titles return
                          // nothing from it no matter how it is configured.
-                         subtitle: const Text(
-                             'No key needed · Japanese adult video · '
-                             'search by name, code or ID'),
+                         subtitle: Text(
+                             AppLocalizations.of(context).settingsAvdbDesc),
                          value: _avdbEnabled,
                          onChanged: _setAvdbEnabled,
                        )
                      else if (adapter is R18DevAdapter)
                        SwitchListTile(
                          secondary: const Icon(Icons.extension),
-                         title: const Text('Enable r18.dev'),
+                         title: Text(AppLocalizations.of(context).settingsEnableR18),
                          // r18.dev is keyed by the catalogue code in the file
                          // name (issue #52) and carries the studio, the cast
                          // and the uncensored title. It needs no key.
-                         subtitle: const Text(
-                             'No key needed · Japanese adult video · '
-                             'search by catalogue code'),
+                         subtitle: Text(
+                             AppLocalizations.of(context).settingsR18Desc),
                          value: _r18devEnabled,
                          onChanged: _setR18devEnabled,
                        )
                      else
                        TvTile(
                          leading: const Icon(Icons.extension),
-                         title: Text('${adapter.label} API key'),
-                         subtitle: const Text('Primary provider'),
+                         title: Text(
+                           '${adapter.label} ${AppLocalizations.of(context).apiKeyLabel}',
+                         ),
+                         subtitle: Text(
+                           AppLocalizations.of(context).settingsPrimaryProvider,
+                         ),
                          onTap: () => _editExternalAdapter(adapter),
                        ),
                  // Adult metadata (issue #46 part 1). TMDB is asked
@@ -2846,8 +2885,10 @@ List<Widget> _sectionPlayer() => [
                  // returns 0 adult results with it false, 4 with it true.
                  SwitchListTile(
                    secondary: const Icon(Icons.block),
-                   title: const Text('Include adult content'),
-                   subtitle: const Text('Allow matches for adult titles'),
+                   title: Text(AppLocalizations.of(context).settingsIncludeAdult),
+                   subtitle: Text(
+                     AppLocalizations.of(context).settingsIncludeAdultDesc,
+                   ),
                    value: _includeAdult,
                    onChanged: _setIncludeAdult,
                  ),
@@ -2855,11 +2896,13 @@ List<Widget> _sectionPlayer() => [
                  // v4 is keyless; the optional key only raises the rate limit.
                  TvTile(
                    leading: const Icon(Icons.skip_next),
-                   title: const Text('TheIntroDB API key (optional)'),
+                   title: Text(AppLocalizations.of(context).introDbKeyTitle),
                    subtitle: Text(
                      _introDbKey.isEmpty
-                         ? 'Not set - keyless access is on by default'
-                         : 'Set (${_introDbKey.substring(0, 4)}…${_introDbKey.substring(_introDbKey.length - 4)})',
+                         ? AppLocalizations.of(context).settingsIntroDbNotSet
+                         : AppLocalizations.of(context).settingsKeySet(
+                             '${_introDbKey.substring(0, 4)}…${_introDbKey.substring(_introDbKey.length - 4)}',
+                           ),
                    ),
                    onTap: _editIntroDbKey,
                  ),
@@ -2873,8 +2916,10 @@ List<Widget> _sectionPlayer() => [
                       title: Text(AppLocalizations.of(context).settingsSimklSync),
                       subtitle: Text(
                         _simklLastSync == null
-                            ? 'Push watched + resume to SIMKL'
-                            : 'Last synced ${_formatWhen(_simklLastSync!)}',
+                            ? AppLocalizations.of(context).settingsSyncPushDesc
+                            : AppLocalizations.of(context)
+                                .settingsSyncLast(
+                                    _formatWhen(_simklLastSync!)),
                       ),
                       onTap: _syncSimkl,
                     ),
@@ -2915,13 +2960,17 @@ List<Widget> _sectionPlayer() => [
                 if (Platform.isAndroid) ...[
                   TvTile(
                     leading: const Icon(Icons.system_update),
-                    title: const Text('Check now'),
-                    subtitle: const Text('Download the latest release'),
+                    title: Text(AppLocalizations.of(context).settingsAboutCheckNow),
+                    subtitle: Text(
+                      AppLocalizations.of(context).settingsAboutCheckNowDesc,
+                    ),
                     onTap: _checkForUpdates,
                   ),
                   SwitchListTile(
                     secondary: const Icon(Icons.update),
-                    title: const Text('Check for updates'),
+                    title: Text(
+                      AppLocalizations.of(context).settingsAboutAutoUpdate,
+                    ),
                     value: _autoCheckUpdates,
                     onChanged: (v) async {
                       await AppUpdater.setAutoCheck(v);
@@ -2964,8 +3013,10 @@ List<Widget> _sectionPlayer() => [
                 ),
                 TvTile(
                   leading: const Icon(Icons.description),
-                  title: const Text('Terms of Use'),
-                  subtitle: const Text('End User License Agreement'),
+                  title: Text(AppLocalizations.of(context).settingsAboutTerms),
+                  subtitle: Text(
+                    AppLocalizations.of(context).settingsAboutTermsDesc,
+                  ),
                   trailing: const Icon(Icons.open_in_new, size: 18),
                   onTap: () => launchUrl(
                     Uri.parse('https://dreamplayer.isroot.in/terms.html'),
@@ -2973,8 +3024,10 @@ List<Widget> _sectionPlayer() => [
                 ),
                 TvTile(
                   leading: const Icon(Icons.privacy_tip),
-                  title: const Text('Privacy Policy'),
-                  subtitle: const Text('How your data is handled'),
+                  title: Text(AppLocalizations.of(context).settingsAboutPrivacy),
+                  subtitle: Text(
+                    AppLocalizations.of(context).settingsAboutPrivacyDesc,
+                  ),
                   trailing: const Icon(Icons.open_in_new, size: 18),
                   onTap: () => launchUrl(
                     Uri.parse('https://dreamplayer.isroot.in/privacy.html'),
@@ -3016,9 +3069,9 @@ List<Widget> _sectionPlayer() => [
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: const Text(
-                      'Unlock',
-                      style: TextStyle(
+                    child: Text(
+                      AppLocalizations.of(context).settingsUnlock,
+                      style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w600),
                     ),
@@ -3028,13 +3081,14 @@ List<Widget> _sectionPlayer() => [
                       Icons.workspace_premium,
                       color: entitled ? Theme.of(context).colorScheme.primary : null,
                     ),
-                    title: const Text('DreamPlayer Premium'),
+                    title: Text(AppLocalizations.of(context).settingsPremiumTitle),
                     subtitle: Text(
                       checking
-                          ? 'Checking your purchase…'
+                          ? AppLocalizations.of(context).settingsPremiumChecking
                           : entitled
-                              ? 'Thank you for supporting DreamPlayer'
-                              : 'Unlock all premium features',
+                              ? AppLocalizations.of(context).settingsPremiumThanks
+                              : AppLocalizations.of(context)
+                                  .settingsPremiumUnlockDesc,
                     ),
                     // The state lives HERE, in the Premium section - as the
                     // green pill, not as a second badge on the rail (user
@@ -3048,7 +3102,10 @@ List<Widget> _sectionPlayer() => [
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   _premiumStatePill(
-                                      e.trialActive ? 'Trial' : 'Active'),
+                                    e.trialActive
+                                        ? AppLocalizations.of(context).settingsTrial
+                                        : AppLocalizations.of(context).settingsActive,
+                                  ),
                                   if (showButton) ...[
                                     const SizedBox(width: 8),
                                     unlockButton,
@@ -3072,8 +3129,10 @@ List<Widget> _sectionPlayer() => [
               ListTile(
                 key: const ValueKey('settings_restore_row'),
                 leading: const Icon(Icons.restore),
-                title: const Text('Restore Purchases'),
-                subtitle: const Text('Restore or view subscription'),
+                title: Text(
+                  AppLocalizations.of(context).settingsRestorePurchases,
+                ),
+                subtitle: Text(AppLocalizations.of(context).settingsRestoreDesc),
                 onTap: () => showPaywall(context, closeOnEntitlement: false),
               ),
               // iOS-only: redeem a subscription offer code (giveaway) through
@@ -3083,7 +3142,7 @@ List<Widget> _sectionPlayer() => [
                 ListTile(
                   key: const ValueKey('settings_redeem_row'),
                   leading: const Icon(Icons.redeem),
-                  title: const Text('Redeem code'),
+                  title: Text(AppLocalizations.of(context).settingsRedeemCode),
                   onTap: () => Entitlements.instance.redeemOfferCode(),
                 ),
             ];
@@ -3143,7 +3202,7 @@ List<Widget> _sectionPlayer() => [
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
                 leading: const Icon(Icons.help_outline),
-                title: const Text('FAQ'),
+                title: Text(AppLocalizations.of(context).settingsFaq),
                 childrenPadding: const EdgeInsets.only(bottom: 8),
                 children: _faqTiles(),
               ),
@@ -3173,7 +3232,7 @@ List<Widget> _sectionPlayer() => [
                         ),
                         _BadgeToggle(
                           icon: Icons.high_quality,
-                          label: 'HDR',
+                          label: AppLocalizations.of(context).settingsBadgeHdrLabel,
                           subtitle: 'DV / HDR10 / HDR10+ / HLG / SDR',
                           value: _badgeHdr,
                           onChanged: (v) async {
@@ -3183,7 +3242,7 @@ List<Widget> _sectionPlayer() => [
                         ),
                         _BadgeToggle(
                           icon: Icons.audiotrack,
-                          label: 'Audio codec',
+                          label: AppLocalizations.of(context).settingsBadgeAudioCodec,
                           subtitle: 'E-AC3 · 5.1 / DTS-HD · 7.1 / AAC …',
                           value: _badgeAudio,
                           onChanged: (v) async {
@@ -3193,7 +3252,7 @@ List<Widget> _sectionPlayer() => [
                         ),
                         _BadgeToggle(
                           icon: Icons.videocam,
-                          label: 'Video codec',
+                          label: AppLocalizations.of(context).settingsBadgeVideoCodec,
                           subtitle: AppLocalizations.of(context).settingsBadgeVideoCodecDesc,
                           value: _badgeVideoCodec,
                           onChanged: (v) async {
@@ -3203,7 +3262,7 @@ List<Widget> _sectionPlayer() => [
                         ),
                         _BadgeToggle(
                           icon: Icons.aspect_ratio,
-                          label: 'Resolution',
+                          label: AppLocalizations.of(context).settingsBadgeResolution,
                           value: _badgeResolution,
                           onChanged: (v) async {
                             await BadgePrefs.setResolution(v);
@@ -3227,7 +3286,7 @@ List<Widget> _sectionPlayer() => [
                             _showMedia3Settings)
                           _BadgeToggle(
                             icon: Icons.spatial_audio,
-                            label: 'Spatial audio',
+                            label: AppLocalizations.of(context).settingsBadgeSpatialAudio,
                             value: _badgeSpatialAudio,
                             onChanged: (v) async {
                               await BadgePrefs.setSpatialAudio(v);
@@ -3268,7 +3327,7 @@ List<Widget> _sectionPlayer() => [
               _audioTranscodeAc3 && _audioTranscodeAllFormats,
           statusNote: _audioTranscodeAc3
               ? null
-              : 'Enable "Transcode audio to AC3" above for these gains to take effect.',
+              : AppLocalizations.of(context).settingsAc3StatusNote,
           onChanged: (next) async {
             setState(() => _ac3Volume = next);
             await Ac3VolumeStore.save(next);
@@ -3281,66 +3340,23 @@ List<Widget> _sectionPlayer() => [
                 if (defaultTargetPlatform == TargetPlatform.android)
                   _FaqTile(
                     icon: Icons.play_circle_outline,
-                    question: 'Which playback engine should I use?',
-                    answer: 'DreamPlayer offers two engines on Android:\n\n'
-                        '• Media3 (default) - hardware-accelerated, supports '
-                        'Dolby Vision, HDR10, HDR10+, and all audio codecs via '
-                        'FFmpeg. Best for most users.\n\n'
-                        '• libmpv - software fallback using FFmpeg. Slower but '
-                        'handles some edge-case formats Media3 cannot decode. '
-                        'Does not support Dolby Vision or HDR passthrough.\n\n'
-                        'Use Media3 unless a specific file fails to play, in '
-                        'which case try libmpv from the error screen.',
+                    question: AppLocalizations.of(context).settingsFaqEngineQ,
+                    answer: AppLocalizations.of(context).settingsFaqEngineA,
                   ),
                 _FaqTile(
                   icon: Icons.refresh,
-                  question: 'How do I refresh network share listings?',
-                  answer: 'Pull down on any folder listing in SMB, WebDAV, FTP, '
-                      'DLNA, or Jellyfin to refresh. This is useful when you '
-                      'add, rename, or delete files on your NAS or PC and want '
-                      'to see the changes without navigating back to the server list.',
+                  question: AppLocalizations.of(context).settingsFaqRefreshQ,
+                  answer: AppLocalizations.of(context).settingsFaqRefreshA,
                 ),
                 _FaqTile(
                   icon: Icons.movie_filter,
-                  question: 'How should I name my files for TMDB metadata?',
-                  answer: 'DreamPlayer tries to match filenames against The Movie '
-                          'Database (TMDB) to fetch posters, titles, ratings, and '
-                          'other metadata.\n\n'
-                          'Best results come from clean names:\n'
-                          '  Dune (2021)\n'
-                          '  The Matrix 1999\n'
-                          '  Breaking Bad S01E01\n\n'
-                          'These are automatically cleaned up (quality tags like '
-                          '1080p, WEB-DL, and release group tags like -RARBG are '
-                          'stripped before searching).\n\n'
-                          'You can also manually fix a match: open the file\'s '
-                          'details screen, tap "Fix match", and search for the '
-                          'right title yourself. That search covers every '
-                          'metadata provider you have configured, so it will find '
-                          'the title even if it is not on TMDB.',
+                  question: AppLocalizations.of(context).settingsFaqNamingQ,
+                  answer: AppLocalizations.of(context).settingsFaqNamingA,
                 ),
                 _FaqTile(
                   icon: Icons.travel_explore,
-                  question: 'Do I need TMDB, or can I use TheTVDB only?',
-                  answer: 'Either one works on its own - you can use TMDB only, '
-                      'TheTVDB only, or both.\n\n'
-                      'TMDB stays the primary provider because it covers movies '
-                      'and series most completely. TheTVDB is optional and kicks '
-                      'in when TMDB has no confident match for a file, which is '
-                      'common for some anime and older or more obscure series. '
-                      'If you only add a TheTVDB key and leave TMDB unset, it '
-                      'simply becomes your provider and everything still works.\n\n'
-                      'To set one up, go to Settings → Metadata. Get a free TMDB '
-                      'key at themoviedb.org → Settings → API → Create, and a '
-                      'TheTVDB v4 key at thetvdb.com/api. TheTVDB also asks for a '
-                      'Subscriber PIN on some accounts - leave it blank if yours '
-                      'does not need one.\n\n'
-                      'Keys are stored in the platform secure store (Android '
-                      'Keystore / iOS Keychain), never in plain text.\n\n'
-                      'You do not need to pick a provider anywhere else: "Get '
-                      'info" and "Fix match" search everything you have '
-                      'configured and show one combined result list, so a title '
-                      'that is only on TheTVDB will still turn up.',
+                  question: AppLocalizations.of(context).settingsFaqProvidersQ,
+                  answer: AppLocalizations.of(context).settingsFaqProvidersA,
                 ),
                 ];
 }
@@ -3355,7 +3371,7 @@ class _SimklConnectDialog extends StatefulWidget {
 }
 
 class _SimklConnectDialogState extends State<_SimklConnectDialog> {
-  String _status = 'Waiting for authorization…';
+  String _status = '';
   @override
   void initState() {
     super.initState();
@@ -3366,7 +3382,9 @@ class _SimklConnectDialogState extends State<_SimklConnectDialog> {
     try {
       final ok = await widget.client.pollForToken(widget.code);
       if (!mounted) return;
-      setState(() => _status = ok ? 'Connected!' : 'Timed out - try again.');
+      setState(() => _status = ok
+          ? AppLocalizations.of(context).settingsConnected
+          : AppLocalizations.of(context).settingsSimklTimedOut);
       if (ok) {
         await Future<void>.delayed(const Duration(milliseconds: 800));
         if (mounted) Navigator.of(context).pop();
@@ -3527,19 +3545,28 @@ class _LayoutSection extends StatelessWidget {
 
   final bool bare;
 
-  static String _modeLabel(LibraryViewMode m) => switch (m) {
-        LibraryViewMode.poster => 'Poster',
-        LibraryViewMode.compact => 'Compact',
-        LibraryViewMode.list => 'List',
+  static String _modeLabel(BuildContext context, LibraryViewMode m) =>
+      switch (m) {
+        LibraryViewMode.poster =>
+          AppLocalizations.of(context).settingsViewPoster,
+        LibraryViewMode.compact =>
+          AppLocalizations.of(context).settingsViewCompact,
+        LibraryViewMode.list => AppLocalizations.of(context).settingsViewList,
       };
 
-  static String _columnsLabel(int columns) =>
-      columns <= 0 ? 'Automatic' : '$columns per row';
+  static String _columnsLabel(BuildContext context, int columns) =>
+      columns <= 0
+          ? AppLocalizations.of(context).settingsAutomatic
+          : AppLocalizations.of(context).settingsPerRow(columns);
 
-  static String _thumbSizeLabel(EpisodeThumbSize s) => switch (s) {
-        EpisodeThumbSize.small => 'Small',
-        EpisodeThumbSize.medium => 'Medium',
-        EpisodeThumbSize.large => 'Large',
+  static String _thumbSizeLabel(BuildContext context, EpisodeThumbSize s) =>
+      switch (s) {
+        EpisodeThumbSize.small =>
+          AppLocalizations.of(context).settingsThumbSmall,
+        EpisodeThumbSize.medium =>
+          AppLocalizations.of(context).settingsThumbMedium,
+        EpisodeThumbSize.large =>
+          AppLocalizations.of(context).settingsThumbLarge,
       };
 
   /// Episode-row thumbnail size (issue #38, item 3). Rows pick this up live,
@@ -3549,16 +3576,18 @@ class _LayoutSection extends StatelessWidget {
     final choice = await showDialog<EpisodeThumbSize>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Episode thumbnails'),
+        title: Text(AppLocalizations.of(context).settingsEpisodeThumbnails),
         children: [
           for (final s in EpisodeThumbSize.values)
             ListTile(
-              title: Text(_thumbSizeLabel(s)),
+              title: Text(_thumbSizeLabel(context, s)),
               subtitle: Text(switch (s) {
-                EpisodeThumbSize.small => 'Current size - densest list',
-                EpisodeThumbSize.medium => 'Bigger artwork, still compact',
+                EpisodeThumbSize.small =>
+                  AppLocalizations.of(context).settingsThumbDescSmall,
+                EpisodeThumbSize.medium =>
+                  AppLocalizations.of(context).settingsThumbDescMedium,
                 EpisodeThumbSize.large =>
-                  'Best on tablets - automatically reduced on narrow phones',
+                  AppLocalizations.of(context).settingsThumbDescLarge,
               }),
               trailing:
                   s == store.thumbSize ? const Icon(Icons.check, size: 20) : null,
@@ -3577,18 +3606,18 @@ class _LayoutSection extends StatelessWidget {
     final choice = await showDialog<LibraryViewMode>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Library view'),
+        title: Text(AppLocalizations.of(context).settingsLibraryView),
         children: [
           for (final m in LibraryViewMode.values)
             ListTile(
-              title: Text(_modeLabel(m)),
+              title: Text(_modeLabel(context, m)),
               subtitle: Text(switch (m) {
                 LibraryViewMode.poster =>
-                  'Full poster cards with title and subtitle',
+                  AppLocalizations.of(context).settingsViewDescPoster,
                 LibraryViewMode.compact =>
-                  'Smaller artwork and a shorter text block - fit more titles',
+                  AppLocalizations.of(context).settingsViewDescCompact,
                 LibraryViewMode.list =>
-                  'One wide row per title with artwork on the left',
+                  AppLocalizations.of(context).settingsViewDescList,
               }),
               trailing: m == store.mode
                   ? const Icon(Icons.check, size: 20)
@@ -3608,14 +3637,18 @@ class _LayoutSection extends StatelessWidget {
     final choice = await showDialog<int>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Items per row'),
+        title: Text(AppLocalizations.of(context).settingsItemsPerRow),
         children: [
           for (final n in options)
             ListTile(
-              title: Text(n <= 0 ? 'Automatic' : '$n'),
+              title: Text(
+                n <= 0
+                    ? AppLocalizations.of(context).settingsAutomatic
+                    : '$n',
+              ),
               subtitle: n <= 0
-                  ? const Text('Fit to the screen width')
-                  : const Text('Capped on narrow screens so cards stay readable'),
+                  ? Text(AppLocalizations.of(context).settingsFitWidth)
+                  : Text(AppLocalizations.of(context).settingsCappedNarrow),
               trailing: n == store.columns
                   ? const Icon(Icons.check, size: 20)
                   : null,
@@ -3646,7 +3679,7 @@ class _LayoutSection extends StatelessWidget {
     final choice = await showDialog<Accent>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Accent colour'),
+        title: Text(AppLocalizations.of(context).settingsAccentColour),
         children: [
           for (final a in AccentStore.accents)
             ListTile(
@@ -3717,8 +3750,8 @@ class _LayoutSection extends StatelessWidget {
       SnackBar(
         content: Text(
           ok
-              ? 'Icon updated to ${picked.label}. Your launcher may take a moment to refresh it.'
-              : 'Could not change the icon on this device.',
+              ? AppLocalizations.of(context).settingsIconUpdated(picked.label)
+              : AppLocalizations.of(context).settingsIconFailed,
         ),
       ),
     );
@@ -3736,15 +3769,16 @@ class _LayoutSection extends StatelessWidget {
               children: [
                 TvTile(
                   leading: const Icon(Icons.density_medium),
-                  title: const Text('Library view'),
-                  subtitle: Text(_modeLabel(store.mode)),
+                  title: Text(AppLocalizations.of(context).settingsLibraryView),
+                  subtitle: Text(_modeLabel(context, store.mode)),
                   onTap: () => _pickMode(context),
                 ),
                 TvTile(
                   leading: const Icon(Icons.photo_size_select_large),
-                  title: const Text('Episode thumbnails'),
+                  title: Text(AppLocalizations.of(context).settingsEpisodeThumbnails),
                   subtitle: Text(
-                    _thumbSizeLabel(LayoutStore.instance.thumbSize),
+                    _thumbSizeLabel(
+                        context, LayoutStore.instance.thumbSize),
                   ),
                   onTap: () => _pickThumbSize(context),
                 ),
@@ -3755,10 +3789,9 @@ class _LayoutSection extends StatelessWidget {
                   listenable: HideSpoilersStore.instance,
                   builder: (context, _) => SwitchListTile(
                     secondary: const Icon(Icons.visibility_off_outlined),
-                    title: const Text('Hide spoilers'),
-                    subtitle: const Text(
-                      'Blur artwork and hide descriptions of episodes you '
-                      'have not watched',
+                    title: Text(AppLocalizations.of(context).settingsHideSpoilers),
+                    subtitle: Text(
+                      AppLocalizations.of(context).settingsHideSpoilersDesc,
                     ),
                     value: HideSpoilersStore.instance.enabled,
                     onChanged: (v) => HideSpoilersStore.instance.setEnabled(v),
@@ -3766,8 +3799,8 @@ class _LayoutSection extends StatelessWidget {
                 ),
                 TvTile(
                   leading: const Icon(Icons.grid_on),
-                  title: const Text('Items per row'),
-                  subtitle: Text(_columnsLabel(store.columns)),
+                  title: Text(AppLocalizations.of(context).settingsItemsPerRow),
+                  subtitle: Text(_columnsLabel(context, store.columns)),
                   onTap: () => _pickColumns(context),
                 ),
                 // Self-contained: the value comes from the store, and the bus
@@ -3776,9 +3809,10 @@ class _LayoutSection extends StatelessWidget {
                   valueListenable: AppSettingsBus.instance,
                   builder: (context, _, _) => ListTile(
                     leading: const Icon(Icons.font_download),
-                    title: const Text('Font'),
+                    title: Text(AppLocalizations.of(context).settingsFontTitle),
                     subtitle: Text(
-                      FontStore.family ?? 'Platform default',
+                      FontStore.family ??
+                          AppLocalizations.of(context).settingsPlatformDefault,
                     ),
                     trailing: FontStore.family == null
                         ? null
@@ -3788,7 +3822,7 @@ class _LayoutSection extends StatelessWidget {
                 ),
                 ListTile(
                   leading: const Icon(Icons.palette_outlined),
-                  title: const Text('Accent colour'),
+                  title: Text(AppLocalizations.of(context).settingsAccentColour),
                   subtitle: const Text('Buttons, highlights, player UI'),
                   trailing: Container(
                     width: 26,
@@ -3822,11 +3856,13 @@ class _LayoutSection extends StatelessWidget {
                       final style = AppIconService.instance.style;
                       return TvTile(
                         leading: const Icon(Icons.apps),
-                        title: const Text('App icon'),
+                        title: Text(
+                          AppLocalizations.of(context).settingsAppIconTitle,
+                        ),
                         subtitle: Text(
                           Entitlements.instance.isEntitled
                               ? style.description
-                              : 'Included with Pro',
+                              : AppLocalizations.of(context).settingsIncludedPro,
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () async {
@@ -3857,7 +3893,7 @@ class _LayoutSection extends StatelessWidget {
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
       leading: const Icon(Icons.palette_outlined),
-      title: const Text('Appearance'),
+      title: Text(AppLocalizations.of(context).settingsAppearance),
       childrenPadding: const EdgeInsets.only(bottom: 8),
       children: _layoutRows(),
       ),
@@ -3925,9 +3961,9 @@ class _FontPickerSheetState extends State<_FontPickerSheet> {
             child: TvTextField(
               controller: _searchController,
               autofocus: true,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search fonts',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: AppLocalizations.of(context).settingsSearchFonts,
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
@@ -3936,7 +3972,7 @@ class _FontPickerSheetState extends State<_FontPickerSheet> {
           ),
           ListTile(
             leading: const Icon(Icons.restart_alt),
-            title: const Text('Platform default'),
+            title: Text(AppLocalizations.of(context).settingsPlatformDefault),
             trailing: FontStore.family == null
                 ? const Icon(Icons.check, size: 20)
                 : null,
@@ -3945,7 +3981,11 @@ class _FontPickerSheetState extends State<_FontPickerSheet> {
           const Divider(height: 1),
           Expanded(
             child: matches.isEmpty
-                ? const Center(child: Text('No font matches that name'))
+                ? Center(
+                    child: Text(
+                      AppLocalizations.of(context).settingsNoFontMatches,
+                    ),
+                  )
                 : ListView.builder(
                     controller: scrollController,
                     itemCount: matches.length,

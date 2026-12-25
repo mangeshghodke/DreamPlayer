@@ -1957,4 +1957,387 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get exitAppConfirm => '退出';
+
+  @override
+  String get settingsGeneral => '通用';
+
+  @override
+  String get settingsAppearance => '外观';
+
+  @override
+  String get settingsHelp => '帮助';
+
+  @override
+  String get settingsPremium => '高级版';
+
+  @override
+  String get settingsBadgeHdrLabel => 'HDR';
+
+  @override
+  String get settingsAutomatic => '自动';
+
+  @override
+  String get settingsUnlock => '解锁';
+
+  @override
+  String get settingsTrial => '试用';
+
+  @override
+  String get settingsActive => '已激活';
+
+  @override
+  String get settingsUpToDate => 'DreamPlayer 已是最新版本。';
+
+  @override
+  String get settingsUpdateFailed => '无法检查更新。请稍后再试。';
+
+  @override
+  String settingsSimklSyncFailed(String error) {
+    return 'SIMKL 同步失败：$error';
+  }
+
+  @override
+  String get settingsDebugFreeUser => '调试：模拟免费用户';
+
+  @override
+  String get settingsDebugFreeUserOn => '开启 - Android 上启用付费墙和限制';
+
+  @override
+  String get settingsDebugFreeUserOff => '关闭 - Android 为完整功能（无付费墙）';
+
+  @override
+  String get settingsDebugTrialExpired => '调试：模拟试用已过期';
+
+  @override
+  String get settingsDebugTrialExpiredOn => '开启 - 试用已过期，限制生效（跳过 7 天试用）';
+
+  @override
+  String settingsDebugTrialOffActive(int hours) {
+    return '关闭 - 7 天试用进行中，剩余 $hours 小时';
+  }
+
+  @override
+  String get settingsDebugTrialOffNone => '关闭 - 无进行中的试用';
+
+  @override
+  String get settingsMousePointer => '鼠标指针（遥控器方向键）';
+
+  @override
+  String get settingsMousePointerDesc =>
+      '显示可用遥控器方向键移动、按 OK 点击的光标 - 当方向键焦点不可靠时使用。在播放器中随自动隐藏的控制栏一起隐藏。';
+
+  @override
+  String get settingsUpscaleTitle => '视频放大（MetalFX）';
+
+  @override
+  String get settingsUpscaleDesc =>
+      '将 SDR 标清/720p/1080p 视频放大到屏幕分辨率 - iOS 26+、Apple Silicon。4K 和 HDR/DV 保持原生。';
+
+  @override
+  String get settingsSkipSegments => '跳过片头 / 回顾 / 片尾';
+
+  @override
+  String get settingsSkipModeOff => '关闭';
+
+  @override
+  String get settingsSkipModePrompt => '显示跳过按钮';
+
+  @override
+  String get settingsSkipModeAuto => '自动跳过';
+
+  @override
+  String get settingsSkipDescOff => '从不查找或提供跳过片段';
+
+  @override
+  String get settingsSkipDescPrompt =>
+      '片段附近会出现「跳过片头 / 回顾 / 片尾」按钮（内嵌章节或 AniSkip，本地缓存）';
+
+  @override
+  String get settingsSkipDescAuto => '自动跳过片头、回顾和片尾';
+
+  @override
+  String get settingsSkipPillAutoHide => '5 秒后自动隐藏跳过按钮';
+
+  @override
+  String get settingsSkipPillAutoHideDesc => '关闭 = 整个片段期间保留按钮';
+
+  @override
+  String get settingsTranscodeAc3 => '将音频转码为 AC3（Dolby Digital）';
+
+  @override
+  String get settingsTranscodeAc3Desc =>
+      '仅支持 AC3 的 HDMI 接收器。Media3 重新编码；MPV 直通。Android。';
+
+  @override
+  String get settingsTranscodeAll => '对所有格式应用转码';
+
+  @override
+  String get settingsTranscodeAllDesc =>
+      '同时将 AC-3 和 DTS/DTS-HD 解码为 PCM，让音量放大适用于所有媒体。';
+
+  @override
+  String get settingsTranscodeAllEnableFirst => '请先启用上方的「将音频转码为 AC3」。';
+
+  @override
+  String get settingsAc3VolumeTitle => 'AC-3 音量放大与声道';
+
+  @override
+  String get settingsSwipePast100 => '滑过 100% 可达 200%';
+
+  @override
+  String get settingsMetadataCheck => '播放前检查在线元数据';
+
+  @override
+  String get settingsMetadataCheckDesc => '关闭：直接播放视频文件，不等待元数据查询（不显示海报/详情页）。';
+
+  @override
+  String get settingsMetadataProvider => '元数据提供方';
+
+  @override
+  String get settingsTvdbFallback => '使用 TheTVDB 作为后备';
+
+  @override
+  String get settingsTvdbFallbackDesc => '当 TMDB 没有可靠匹配时使用';
+
+  @override
+  String get settingsTvdbApiKey => 'TheTVDB API 密钥';
+
+  @override
+  String get settingsEnableAvdb => '启用 AVDb';
+
+  @override
+  String get settingsAvdbDesc => '无需密钥 · 日本成人影片 · 按名称、番号或 ID 搜索';
+
+  @override
+  String get settingsEnableR18 => '启用 r18.dev';
+
+  @override
+  String get settingsR18Desc => '无需密钥 · 日本成人影片 · 按目录编号搜索';
+
+  @override
+  String get settingsPrimaryProvider => '首选提供方';
+
+  @override
+  String get settingsIncludeAdult => '包含成人内容';
+
+  @override
+  String get settingsIncludeAdultDesc => '允许匹配成人影片';
+
+  @override
+  String get settingsKeyNotSet => '未设置';
+
+  @override
+  String settingsKeySet(String masked) {
+    return '已设置（$masked）';
+  }
+
+  @override
+  String get settingsPinSet => 'PIN 已设置';
+
+  @override
+  String get settingsIntroDbNotSet => '未设置 - 默认启用免密钥访问';
+
+  @override
+  String get settingsProviderHelpTmdb => 'TMDB 解析全部内容。TheTVDB 仅在下方启用时作为后备使用。';
+
+  @override
+  String get settingsProviderHelpTvdb => 'TheTVDB 解析全部内容。不查询 TMDB。';
+
+  @override
+  String get settingsProviderHelpExternalNone => '没有可用的外部提供方。';
+
+  @override
+  String settingsProviderHelpExternalList(String names) {
+    return '先由 $names 解析全部内容。找不到时才查询 TMDB。';
+  }
+
+  @override
+  String get settingsAboutCheckNow => '立即检查';
+
+  @override
+  String get settingsAboutCheckNowDesc => '下载最新版本';
+
+  @override
+  String get settingsAboutAutoUpdate => '检查更新';
+
+  @override
+  String get settingsAboutTerms => '使用条款';
+
+  @override
+  String get settingsAboutTermsDesc => '最终用户许可协议';
+
+  @override
+  String get settingsAboutPrivacy => '隐私政策';
+
+  @override
+  String get settingsAboutPrivacyDesc => '您的数据的处理方式';
+
+  @override
+  String get settingsPremiumTitle => 'DreamPlayer 高级版';
+
+  @override
+  String get settingsPremiumChecking => '正在检查购买…';
+
+  @override
+  String get settingsPremiumThanks => '感谢您支持 DreamPlayer';
+
+  @override
+  String get settingsPremiumUnlockDesc => '解锁全部高级功能';
+
+  @override
+  String get settingsRestorePurchases => '恢复购买';
+
+  @override
+  String get settingsRestoreDesc => '恢复或查看订阅';
+
+  @override
+  String get settingsRedeemCode => '兑换代码';
+
+  @override
+  String get settingsThumbSmall => '小';
+
+  @override
+  String get settingsThumbMedium => '中';
+
+  @override
+  String get settingsThumbLarge => '大';
+
+  @override
+  String get settingsThumbDescSmall => '当前尺寸 - 最紧凑列表';
+
+  @override
+  String get settingsThumbDescMedium => '更大封面，仍然紧凑';
+
+  @override
+  String get settingsThumbDescLarge => '平板最佳 - 在窄手机上自动缩小';
+
+  @override
+  String get settingsEpisodeThumbnails => '剧集缩略图';
+
+  @override
+  String get settingsLibraryView => '媒体库视图';
+
+  @override
+  String get settingsViewPoster => '海报';
+
+  @override
+  String get settingsViewCompact => '紧凑';
+
+  @override
+  String get settingsViewList => '列表';
+
+  @override
+  String get settingsViewDescPoster => '带标题和副标题的完整海报卡片';
+
+  @override
+  String get settingsViewDescCompact => '更小的封面和更短的文字块 - 显示更多标题';
+
+  @override
+  String get settingsViewDescList => '每个标题一行，封面在左侧';
+
+  @override
+  String get settingsItemsPerRow => '每行项目数';
+
+  @override
+  String settingsPerRow(int count) {
+    return '每行 $count 个';
+  }
+
+  @override
+  String get settingsFitWidth => '适应屏幕宽度';
+
+  @override
+  String get settingsCappedNarrow => '窄屏幕上限制数量以保持卡片可读';
+
+  @override
+  String get settingsAccentColour => '强调色';
+
+  @override
+  String get settingsHideSpoilers => '隐藏剧透';
+
+  @override
+  String get settingsHideSpoilersDesc => '模糊未观看剧集的封面并隐藏简介';
+
+  @override
+  String get settingsFontTitle => '字体';
+
+  @override
+  String get settingsButtonsHighlights => '按钮、高亮、播放器界面';
+
+  @override
+  String get settingsAppIconTitle => '应用图标';
+
+  @override
+  String settingsIconUpdated(String label) {
+    return '图标已更新为 $label。启动器可能需要片刻才能刷新。';
+  }
+
+  @override
+  String get settingsSearchFonts => '搜索字体';
+
+  @override
+  String get settingsPlatformDefault => '平台默认';
+
+  @override
+  String get settingsNoFontMatches => '没有匹配的字体';
+
+  @override
+  String get settingsSyncPushDesc => '将已观看和续播进度推送到 SIMKL';
+
+  @override
+  String settingsSyncLast(String when) {
+    return '上次同步：$when';
+  }
+
+  @override
+  String get settingsPassthroughAuto => '自动 - 检测到 HDMI 时直通';
+
+  @override
+  String get settingsPassthroughOff => '关闭 - 解码为 PCM（默认）';
+
+  @override
+  String get settingsIncludedPro => '专业版包含';
+
+  @override
+  String get settingsMadeWith => '由 Mangesh Ghodke 用 ❤️ 制作';
+
+  @override
+  String get settingsProviderExternal => '外部';
+
+  @override
+  String get settingsAc3StatusNote => '请先启用上方的「将音频转码为 AC3」，这些增益才会生效。';
+
+  @override
+  String get settingsSimklTimedOut => '超时 - 请重试。';
+
+  @override
+  String get settingsIconFailed => '无法在此设备上更改图标。';
+
+  @override
+  String get settingsFaqEngineQ => '该用哪个播放引擎？';
+
+  @override
+  String get settingsFaqEngineA =>
+      'Android 上 DreamPlayer 提供两个引擎：\n\n• Media3（默认）- 硬件加速，支持 Dolby Vision、HDR10、HDR10+，并通过 FFmpeg 支持所有音频编解码器。适合大多数用户。\n\n• libmpv - 基于 FFmpeg 的软件后备方案。速度较慢，但能处理 Media3 无法解码的部分特殊格式。不支持 Dolby Vision 或 HDR 直通。\n\n除非某个文件无法播放，否则请使用 Media3；若无法播放，可在错误页面尝试 libmpv。';
+
+  @override
+  String get settingsFaqRefreshQ => '如何刷新网络共享列表？';
+
+  @override
+  String get settingsFaqRefreshA =>
+      '在 SMB、WebDAV、FTP、DLNA 或 Jellyfin 的任何文件夹列表中下拉即可刷新。当你在 NAS 或电脑上新增、重命名或删除文件后，无需返回服务器列表即可看到变化。';
+
+  @override
+  String get settingsFaqNamingQ => '如何命名文件以获得 TMDB 元数据？';
+
+  @override
+  String get settingsFaqNamingA =>
+      'DreamPlayer 会尝试将文件名与 The Movie Database（TMDB）匹配，以获取海报、标题、评分及其他元数据。\n\n命名规范效果最佳：\n  Dune (2021)\n  The Matrix 1999\n  Breaking Bad S01E01\n\n搜索前会自动清理这些名称（1080p、WEB-DL 等质量标签以及 -RARBG 等发布组标签会被去除）。\n\n你也可以手动修正匹配：打开文件详情页，点击「修正匹配」，然后自行搜索正确标题。该搜索覆盖所有已配置的元数据提供方，因此即使不在 TMDB 上也能找到。';
+
+  @override
+  String get settingsFaqProvidersQ => '必须用 TMDB 吗，还是只用 TheTVDB？';
+
+  @override
+  String get settingsFaqProvidersA =>
+      '两者均可单独使用 - 你可以只用 TMDB、只用 TheTVDB，或两者都用。\n\nTMDB 仍是首选提供方，因为它的电影和剧集覆盖最完整。TheTVDB 是可选的，当 TMDB 对某个文件没有可靠匹配时会启用，这在某些动漫以及较旧或冷门剧集中很常见。如果你只添加 TheTVDB 密钥而不设置 TMDB，它就会直接成为你的提供方，一切照常工作。\n\n要设置，请前往设置 → 元数据。在 themoviedb.org → Settings → API → Create 免费获取 TMDB 密钥，在 thetvdb.com/api 获取 TheTVDB v4 密钥。部分账户的 TheTVDB 还需要订阅者 PIN - 不需要就留空。\n\n密钥存储在平台安全存储中（Android Keystore / iOS Keychain），绝不会明文保存。\n\n无需在其他地方选择提供方：「获取信息」和「修正匹配」会搜索所有已配置的提供方并显示合并结果列表，因此仅在 TheTVDB 上的标题也会出现。';
 }

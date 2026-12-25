@@ -3799,6 +3799,726 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exit'**
   String get exitAppConfirm;
+
+  /// settingsGeneral
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get settingsGeneral;
+
+  /// settingsAppearance
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// settingsHelp
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get settingsHelp;
+
+  /// settingsPremium
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get settingsPremium;
+
+  /// settingsBadgeHdrLabel
+  ///
+  /// In en, this message translates to:
+  /// **'HDR'**
+  String get settingsBadgeHdrLabel;
+
+  /// settingsAutomatic
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get settingsAutomatic;
+
+  /// settingsUnlock
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get settingsUnlock;
+
+  /// settingsTrial
+  ///
+  /// In en, this message translates to:
+  /// **'Trial'**
+  String get settingsTrial;
+
+  /// settingsActive
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get settingsActive;
+
+  /// settingsUpToDate
+  ///
+  /// In en, this message translates to:
+  /// **'DreamPlayer is up to date.'**
+  String get settingsUpToDate;
+
+  /// settingsUpdateFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check for updates. Try again later.'**
+  String get settingsUpdateFailed;
+
+  /// settingsSimklSyncFailed
+  ///
+  /// In en, this message translates to:
+  /// **'SIMKL sync failed: {error}'**
+  String settingsSimklSyncFailed(String error);
+
+  /// settingsDebugFreeUser
+  ///
+  /// In en, this message translates to:
+  /// **'Debug: simulate free user'**
+  String get settingsDebugFreeUser;
+
+  /// settingsDebugFreeUserOn
+  ///
+  /// In en, this message translates to:
+  /// **'ON - paywall + gates active on Android'**
+  String get settingsDebugFreeUserOn;
+
+  /// settingsDebugFreeUserOff
+  ///
+  /// In en, this message translates to:
+  /// **'OFF - Android = advanced (no paywall)'**
+  String get settingsDebugFreeUserOff;
+
+  /// settingsDebugTrialExpired
+  ///
+  /// In en, this message translates to:
+  /// **'Debug: simulate trial expired'**
+  String get settingsDebugTrialExpired;
+
+  /// settingsDebugTrialExpiredOn
+  ///
+  /// In en, this message translates to:
+  /// **'ON - trial expired, gates fire (7-day trial bypassed)'**
+  String get settingsDebugTrialExpiredOn;
+
+  /// settingsDebugTrialOffActive
+  ///
+  /// In en, this message translates to:
+  /// **'OFF - 7-day trial active, {hours}h left'**
+  String settingsDebugTrialOffActive(int hours);
+
+  /// settingsDebugTrialOffNone
+  ///
+  /// In en, this message translates to:
+  /// **'OFF - no active trial'**
+  String get settingsDebugTrialOffNone;
+
+  /// settingsMousePointer
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse pointer (remote D-pad)'**
+  String get settingsMousePointer;
+
+  /// settingsMousePointerDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Show a cursor you move with the remote D-pad and click with OK - for when D-pad focus is unreliable. On the player it hides with the auto-hiding controls.'**
+  String get settingsMousePointerDesc;
+
+  /// settingsUpscaleTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Video upscaling (MetalFX)'**
+  String get settingsUpscaleTitle;
+
+  /// settingsUpscaleDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Upscale SDR SD/720p/1080p video to the display - iOS 26+, Apple Silicon. 4K and HDR/DV stay native.'**
+  String get settingsUpscaleDesc;
+
+  /// settingsSkipSegments
+  ///
+  /// In en, this message translates to:
+  /// **'Skip intro / recap / credits'**
+  String get settingsSkipSegments;
+
+  /// settingsSkipModeOff
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsSkipModeOff;
+
+  /// settingsSkipModePrompt
+  ///
+  /// In en, this message translates to:
+  /// **'Show a skip button'**
+  String get settingsSkipModePrompt;
+
+  /// settingsSkipModeAuto
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-skip'**
+  String get settingsSkipModeAuto;
+
+  /// settingsSkipDescOff
+  ///
+  /// In en, this message translates to:
+  /// **'Never look up or offer skip segments'**
+  String get settingsSkipDescOff;
+
+  /// settingsSkipDescPrompt
+  ///
+  /// In en, this message translates to:
+  /// **'A \"Skip intro / recap / credits\" button appears near the segment (embedded chapters or AniSkip, cached locally)'**
+  String get settingsSkipDescPrompt;
+
+  /// settingsSkipDescAuto
+  ///
+  /// In en, this message translates to:
+  /// **'Jumps past intro, recap and credits by itself'**
+  String get settingsSkipDescAuto;
+
+  /// settingsSkipPillAutoHide
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-hide skip button after 5 s'**
+  String get settingsSkipPillAutoHide;
+
+  /// settingsSkipPillAutoHideDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Off = keep the button for the whole segment'**
+  String get settingsSkipPillAutoHideDesc;
+
+  /// settingsTranscodeAc3
+  ///
+  /// In en, this message translates to:
+  /// **'Transcode audio to AC3 (Dolby Digital)'**
+  String get settingsTranscodeAc3;
+
+  /// settingsTranscodeAc3Desc
+  ///
+  /// In en, this message translates to:
+  /// **'AC3-only HDMI receivers. Media3 re-encodes; MPV passes through. Android.'**
+  String get settingsTranscodeAc3Desc;
+
+  /// settingsTranscodeAll
+  ///
+  /// In en, this message translates to:
+  /// **'Apply transcode to all formats'**
+  String get settingsTranscodeAll;
+
+  /// settingsTranscodeAllDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Also decode AC-3 & DTS/DTS-HD to PCM so Volume Amplification applies to all media.'**
+  String get settingsTranscodeAllDesc;
+
+  /// settingsTranscodeAllEnableFirst
+  ///
+  /// In en, this message translates to:
+  /// **'Enable \"Transcode audio to AC3\" above first.'**
+  String get settingsTranscodeAllEnableFirst;
+
+  /// settingsAc3VolumeTitle
+  ///
+  /// In en, this message translates to:
+  /// **'AC-3 Volume Amplification & Channels'**
+  String get settingsAc3VolumeTitle;
+
+  /// settingsSwipePast100
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe past 100% for up to 200%'**
+  String get settingsSwipePast100;
+
+  /// settingsMetadataCheck
+  ///
+  /// In en, this message translates to:
+  /// **'Check online metadata before playback'**
+  String get settingsMetadataCheck;
+
+  /// settingsMetadataCheckDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Off: play video files directly, without waiting for the metadata lookup (no poster/details page).'**
+  String get settingsMetadataCheckDesc;
+
+  /// settingsMetadataProvider
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata provider'**
+  String get settingsMetadataProvider;
+
+  /// settingsTvdbFallback
+  ///
+  /// In en, this message translates to:
+  /// **'Use TheTVDB as fallback'**
+  String get settingsTvdbFallback;
+
+  /// settingsTvdbFallbackDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Used when TMDB has no confident match'**
+  String get settingsTvdbFallbackDesc;
+
+  /// settingsTvdbApiKey
+  ///
+  /// In en, this message translates to:
+  /// **'TheTVDB API key'**
+  String get settingsTvdbApiKey;
+
+  /// settingsEnableAvdb
+  ///
+  /// In en, this message translates to:
+  /// **'Enable AVDb'**
+  String get settingsEnableAvdb;
+
+  /// settingsAvdbDesc
+  ///
+  /// In en, this message translates to:
+  /// **'No key needed · Japanese adult video · search by name, code or ID'**
+  String get settingsAvdbDesc;
+
+  /// settingsEnableR18
+  ///
+  /// In en, this message translates to:
+  /// **'Enable r18.dev'**
+  String get settingsEnableR18;
+
+  /// settingsR18Desc
+  ///
+  /// In en, this message translates to:
+  /// **'No key needed · Japanese adult video · search by catalogue code'**
+  String get settingsR18Desc;
+
+  /// settingsPrimaryProvider
+  ///
+  /// In en, this message translates to:
+  /// **'Primary provider'**
+  String get settingsPrimaryProvider;
+
+  /// settingsIncludeAdult
+  ///
+  /// In en, this message translates to:
+  /// **'Include adult content'**
+  String get settingsIncludeAdult;
+
+  /// settingsIncludeAdultDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Allow matches for adult titles'**
+  String get settingsIncludeAdultDesc;
+
+  /// settingsKeyNotSet
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get settingsKeyNotSet;
+
+  /// settingsKeySet
+  ///
+  /// In en, this message translates to:
+  /// **'Set ({masked})'**
+  String settingsKeySet(String masked);
+
+  /// settingsPinSet
+  ///
+  /// In en, this message translates to:
+  /// **'PIN set'**
+  String get settingsPinSet;
+
+  /// settingsIntroDbNotSet
+  ///
+  /// In en, this message translates to:
+  /// **'Not set - keyless access is on by default'**
+  String get settingsIntroDbNotSet;
+
+  /// settingsProviderHelpTmdb
+  ///
+  /// In en, this message translates to:
+  /// **'TMDB resolves everything. TheTVDB is used only as a fallback, if you enable it below.'**
+  String get settingsProviderHelpTmdb;
+
+  /// settingsProviderHelpTvdb
+  ///
+  /// In en, this message translates to:
+  /// **'TheTVDB resolves everything. TMDB is not queried.'**
+  String get settingsProviderHelpTvdb;
+
+  /// settingsProviderHelpExternalNone
+  ///
+  /// In en, this message translates to:
+  /// **'No external provider is available.'**
+  String get settingsProviderHelpExternalNone;
+
+  /// settingsProviderHelpExternalList
+  ///
+  /// In en, this message translates to:
+  /// **'{names} resolve everything first. TMDB is queried only if they find nothing.'**
+  String settingsProviderHelpExternalList(String names);
+
+  /// settingsAboutCheckNow
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get settingsAboutCheckNow;
+
+  /// settingsAboutCheckNowDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Download the latest release'**
+  String get settingsAboutCheckNowDesc;
+
+  /// settingsAboutAutoUpdate
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get settingsAboutAutoUpdate;
+
+  /// settingsAboutTerms
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get settingsAboutTerms;
+
+  /// settingsAboutTermsDesc
+  ///
+  /// In en, this message translates to:
+  /// **'End User License Agreement'**
+  String get settingsAboutTermsDesc;
+
+  /// settingsAboutPrivacy
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get settingsAboutPrivacy;
+
+  /// settingsAboutPrivacyDesc
+  ///
+  /// In en, this message translates to:
+  /// **'How your data is handled'**
+  String get settingsAboutPrivacyDesc;
+
+  /// settingsPremiumTitle
+  ///
+  /// In en, this message translates to:
+  /// **'DreamPlayer Premium'**
+  String get settingsPremiumTitle;
+
+  /// settingsPremiumChecking
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your purchase…'**
+  String get settingsPremiumChecking;
+
+  /// settingsPremiumThanks
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for supporting DreamPlayer'**
+  String get settingsPremiumThanks;
+
+  /// settingsPremiumUnlockDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock all premium features'**
+  String get settingsPremiumUnlockDesc;
+
+  /// settingsRestorePurchases
+  ///
+  /// In en, this message translates to:
+  /// **'Restore Purchases'**
+  String get settingsRestorePurchases;
+
+  /// settingsRestoreDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Restore or view subscription'**
+  String get settingsRestoreDesc;
+
+  /// settingsRedeemCode
+  ///
+  /// In en, this message translates to:
+  /// **'Redeem code'**
+  String get settingsRedeemCode;
+
+  /// settingsThumbSmall
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get settingsThumbSmall;
+
+  /// settingsThumbMedium
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get settingsThumbMedium;
+
+  /// settingsThumbLarge
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get settingsThumbLarge;
+
+  /// settingsThumbDescSmall
+  ///
+  /// In en, this message translates to:
+  /// **'Current size - densest list'**
+  String get settingsThumbDescSmall;
+
+  /// settingsThumbDescMedium
+  ///
+  /// In en, this message translates to:
+  /// **'Bigger artwork, still compact'**
+  String get settingsThumbDescMedium;
+
+  /// settingsThumbDescLarge
+  ///
+  /// In en, this message translates to:
+  /// **'Best on tablets - automatically reduced on narrow phones'**
+  String get settingsThumbDescLarge;
+
+  /// settingsEpisodeThumbnails
+  ///
+  /// In en, this message translates to:
+  /// **'Episode thumbnails'**
+  String get settingsEpisodeThumbnails;
+
+  /// settingsLibraryView
+  ///
+  /// In en, this message translates to:
+  /// **'Library view'**
+  String get settingsLibraryView;
+
+  /// settingsViewPoster
+  ///
+  /// In en, this message translates to:
+  /// **'Poster'**
+  String get settingsViewPoster;
+
+  /// settingsViewCompact
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get settingsViewCompact;
+
+  /// settingsViewList
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get settingsViewList;
+
+  /// settingsViewDescPoster
+  ///
+  /// In en, this message translates to:
+  /// **'Full poster cards with title and subtitle'**
+  String get settingsViewDescPoster;
+
+  /// settingsViewDescCompact
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller artwork and a shorter text block - fit more titles'**
+  String get settingsViewDescCompact;
+
+  /// settingsViewDescList
+  ///
+  /// In en, this message translates to:
+  /// **'One wide row per title with artwork on the left'**
+  String get settingsViewDescList;
+
+  /// settingsItemsPerRow
+  ///
+  /// In en, this message translates to:
+  /// **'Items per row'**
+  String get settingsItemsPerRow;
+
+  /// settingsPerRow
+  ///
+  /// In en, this message translates to:
+  /// **'{count} per row'**
+  String settingsPerRow(int count);
+
+  /// settingsFitWidth
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to the screen width'**
+  String get settingsFitWidth;
+
+  /// settingsCappedNarrow
+  ///
+  /// In en, this message translates to:
+  /// **'Capped on narrow screens so cards stay readable'**
+  String get settingsCappedNarrow;
+
+  /// settingsAccentColour
+  ///
+  /// In en, this message translates to:
+  /// **'Accent colour'**
+  String get settingsAccentColour;
+
+  /// settingsHideSpoilers
+  ///
+  /// In en, this message translates to:
+  /// **'Hide spoilers'**
+  String get settingsHideSpoilers;
+
+  /// settingsHideSpoilersDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Blur artwork and hide descriptions of episodes you have not watched'**
+  String get settingsHideSpoilersDesc;
+
+  /// settingsFontTitle
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get settingsFontTitle;
+
+  /// settingsButtonsHighlights
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons, highlights, player UI'**
+  String get settingsButtonsHighlights;
+
+  /// settingsAppIconTitle
+  ///
+  /// In en, this message translates to:
+  /// **'App icon'**
+  String get settingsAppIconTitle;
+
+  /// settingsIconUpdated
+  ///
+  /// In en, this message translates to:
+  /// **'Icon updated to {label}. Your launcher may take a moment to refresh it.'**
+  String settingsIconUpdated(String label);
+
+  /// settingsSearchFonts
+  ///
+  /// In en, this message translates to:
+  /// **'Search fonts'**
+  String get settingsSearchFonts;
+
+  /// settingsPlatformDefault
+  ///
+  /// In en, this message translates to:
+  /// **'Platform default'**
+  String get settingsPlatformDefault;
+
+  /// settingsNoFontMatches
+  ///
+  /// In en, this message translates to:
+  /// **'No font matches that name'**
+  String get settingsNoFontMatches;
+
+  /// settingsSyncPushDesc
+  ///
+  /// In en, this message translates to:
+  /// **'Push watched + resume to SIMKL'**
+  String get settingsSyncPushDesc;
+
+  /// settingsSyncLast
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {when}'**
+  String settingsSyncLast(String when);
+
+  /// settingsPassthroughAuto
+  ///
+  /// In en, this message translates to:
+  /// **'Auto - passthrough when HDMI detected'**
+  String get settingsPassthroughAuto;
+
+  /// settingsPassthroughOff
+  ///
+  /// In en, this message translates to:
+  /// **'Off - decode to PCM (default)'**
+  String get settingsPassthroughOff;
+
+  /// settingsIncludedPro
+  ///
+  /// In en, this message translates to:
+  /// **'Included with Pro'**
+  String get settingsIncludedPro;
+
+  /// settingsMadeWith
+  ///
+  /// In en, this message translates to:
+  /// **'Made with ❤️ by Mangesh Ghodke'**
+  String get settingsMadeWith;
+
+  /// settingsProviderExternal
+  ///
+  /// In en, this message translates to:
+  /// **'External'**
+  String get settingsProviderExternal;
+
+  /// settingsAc3StatusNote
+  ///
+  /// In en, this message translates to:
+  /// **'Enable \"Transcode audio to AC3\" above for these gains to take effect.'**
+  String get settingsAc3StatusNote;
+
+  /// settingsSimklTimedOut
+  ///
+  /// In en, this message translates to:
+  /// **'Timed out - try again.'**
+  String get settingsSimklTimedOut;
+
+  /// settingsIconFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the icon on this device.'**
+  String get settingsIconFailed;
+
+  /// settingsFaqEngineQ
+  ///
+  /// In en, this message translates to:
+  /// **'Which playback engine should I use?'**
+  String get settingsFaqEngineQ;
+
+  /// settingsFaqEngineA
+  ///
+  /// In en, this message translates to:
+  /// **'DreamPlayer offers two engines on Android:\n\n• Media3 (default) - hardware-accelerated, supports Dolby Vision, HDR10, HDR10+, and all audio codecs via FFmpeg. Best for most users.\n\n• libmpv - software fallback using FFmpeg. Slower but handles some edge-case formats Media3 cannot decode. Does not support Dolby Vision or HDR passthrough.\n\nUse Media3 unless a specific file fails to play, in which case try libmpv from the error screen.'**
+  String get settingsFaqEngineA;
+
+  /// settingsFaqRefreshQ
+  ///
+  /// In en, this message translates to:
+  /// **'How do I refresh network share listings?'**
+  String get settingsFaqRefreshQ;
+
+  /// settingsFaqRefreshA
+  ///
+  /// In en, this message translates to:
+  /// **'Pull down on any folder listing in SMB, WebDAV, FTP, DLNA, or Jellyfin to refresh. This is useful when you add, rename, or delete files on your NAS or PC and want to see the changes without navigating back to the server list.'**
+  String get settingsFaqRefreshA;
+
+  /// settingsFaqNamingQ
+  ///
+  /// In en, this message translates to:
+  /// **'How should I name my files for TMDB metadata?'**
+  String get settingsFaqNamingQ;
+
+  /// settingsFaqNamingA
+  ///
+  /// In en, this message translates to:
+  /// **'DreamPlayer tries to match filenames against The Movie Database (TMDB) to fetch posters, titles, ratings, and other metadata.\n\nBest results come from clean names:\n  Dune (2021)\n  The Matrix 1999\n  Breaking Bad S01E01\n\nThese are automatically cleaned up (quality tags like 1080p, WEB-DL, and release group tags like -RARBG are stripped before searching).\n\nYou can also manually fix a match: open the file\'s details screen, tap \"Fix match\", and search for the right title yourself. That search covers every metadata provider you have configured, so it will find the title even if it is not on TMDB.'**
+  String get settingsFaqNamingA;
+
+  /// settingsFaqProvidersQ
+  ///
+  /// In en, this message translates to:
+  /// **'Do I need TMDB, or can I use TheTVDB only?'**
+  String get settingsFaqProvidersQ;
+
+  /// settingsFaqProvidersA
+  ///
+  /// In en, this message translates to:
+  /// **'Either one works on its own - you can use TMDB only, TheTVDB only, or both.\n\nTMDB stays the primary provider because it covers movies and series most completely. TheTVDB is optional and kicks in when TMDB has no confident match for a file, which is common for some anime and older or more obscure series. If you only add a TheTVDB key and leave TMDB unset, it simply becomes your provider and everything still works.\n\nTo set one up, go to Settings → Metadata. Get a free TMDB key at themoviedb.org → Settings → API → Create, and a TheTVDB v4 key at thetvdb.com/api. TheTVDB also asks for a Subscriber PIN on some accounts - leave it blank if yours does not need one.\n\nKeys are stored in the platform secure store (Android Keystore / iOS Keychain), never in plain text.\n\nYou do not need to pick a provider anywhere else: \"Get info\" and \"Fix match\" search everything you have configured and show one combined result list, so a title that is only on TheTVDB will still turn up.'**
+  String get settingsFaqProvidersA;
 }
 
 class _AppLocalizationsDelegate

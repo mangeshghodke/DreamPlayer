@@ -1995,4 +1995,421 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get exitAppConfirm => 'Выйти';
+
+  @override
+  String get settingsGeneral => 'Общие';
+
+  @override
+  String get settingsAppearance => 'Внешний вид';
+
+  @override
+  String get settingsHelp => 'Справка';
+
+  @override
+  String get settingsPremium => 'Премиум';
+
+  @override
+  String get settingsBadgeHdrLabel => 'HDR';
+
+  @override
+  String get settingsAutomatic => 'Автоматически';
+
+  @override
+  String get settingsUnlock => 'Разблокировать';
+
+  @override
+  String get settingsTrial => 'Пробный период';
+
+  @override
+  String get settingsActive => 'Активен';
+
+  @override
+  String get settingsUpToDate => 'DreamPlayer обновлён до последней версии.';
+
+  @override
+  String get settingsUpdateFailed =>
+      'Не удалось проверить обновления. Попробуйте позже.';
+
+  @override
+  String settingsSimklSyncFailed(String error) {
+    return 'Ошибка синхронизации SIMKL: $error';
+  }
+
+  @override
+  String get settingsDebugFreeUser =>
+      'Отладка: имитировать бесплатного пользователя';
+
+  @override
+  String get settingsDebugFreeUserOn =>
+      'ВКЛ - платный доступ и ограничения на Android';
+
+  @override
+  String get settingsDebugFreeUserOff =>
+      'ВЫКЛ - Android = полный доступ (без оплаты)';
+
+  @override
+  String get settingsDebugTrialExpired =>
+      'Отладка: имитировать истёкший пробный период';
+
+  @override
+  String get settingsDebugTrialExpiredOn =>
+      'ВКЛ - пробный период истёк, ограничения действуют';
+
+  @override
+  String settingsDebugTrialOffActive(int hours) {
+    return 'ВЫКЛ - пробный период 7 дней активен, осталось $hours ч';
+  }
+
+  @override
+  String get settingsDebugTrialOffNone =>
+      'ВЫКЛ - нет активного пробного периода';
+
+  @override
+  String get settingsMousePointer => 'Указатель мыши (крестовина пульта)';
+
+  @override
+  String get settingsMousePointerDesc =>
+      'Показывает курсор, который двигается крестовиной пульта и нажимает OK - когда фокус D-pad ненадёжен. В проигрывателе скрывается вместе с автоскрываемыми элементами.';
+
+  @override
+  String get settingsUpscaleTitle => 'Масштабирование видео (MetalFX)';
+
+  @override
+  String get settingsUpscaleDesc =>
+      'Масштабирует SDR видео SD/720p/1080p до экрана - iOS 26+, Apple Silicon. 4K и HDR/DV остаются нативными.';
+
+  @override
+  String get settingsSkipSegments => 'Пропуск интро / рекапа / титров';
+
+  @override
+  String get settingsSkipModeOff => 'Выкл';
+
+  @override
+  String get settingsSkipModePrompt => 'Показывать кнопку пропуска';
+
+  @override
+  String get settingsSkipModeAuto => 'Автопропуск';
+
+  @override
+  String get settingsSkipDescOff =>
+      'Никогда не искать и не предлагать пропуск сегментов';
+
+  @override
+  String get settingsSkipDescPrompt =>
+      'Кнопка «Пропуск интро / рекапа / титров» появляется рядом с сегментом (встроенные главы или AniSkip, локальный кэш)';
+
+  @override
+  String get settingsSkipDescAuto => 'Сам перескакивает интро, рекап и титры';
+
+  @override
+  String get settingsSkipPillAutoHide => 'Скрывать кнопку пропуска через 5 с';
+
+  @override
+  String get settingsSkipPillAutoHideDesc =>
+      'Выкл = кнопка видна на протяжении всего сегмента';
+
+  @override
+  String get settingsTranscodeAc3 =>
+      'Перекодировать аудио в AC3 (Dolby Digital)';
+
+  @override
+  String get settingsTranscodeAc3Desc =>
+      'HDMI-ресиверы только с AC3. Media3 перекодирует; MPV пропускает напрямую. Android.';
+
+  @override
+  String get settingsTranscodeAll =>
+      'Применять перекодирование ко всем форматам';
+
+  @override
+  String get settingsTranscodeAllDesc =>
+      'Также декодирует AC-3 и DTS/DTS-HD в PCM, чтобы усиление громкости работало для всех файлов.';
+
+  @override
+  String get settingsTranscodeAllEnableFirst =>
+      'Сначала включите пункт «Перекодировать аудио в AC3» выше.';
+
+  @override
+  String get settingsAc3VolumeTitle => 'Усиление громкости и каналы AC-3';
+
+  @override
+  String get settingsSwipePast100 => 'Проведите дальше 100% до 200%';
+
+  @override
+  String get settingsMetadataCheck =>
+      'Проверять метаданные онлайн перед воспроизведением';
+
+  @override
+  String get settingsMetadataCheckDesc =>
+      'Выкл: воспроизводить видео напрямую, не дожидаясь запроса метаданных (без постера/страницы сведений).';
+
+  @override
+  String get settingsMetadataProvider => 'Источник метаданных';
+
+  @override
+  String get settingsTvdbFallback => 'Использовать TheTVDB как резерв';
+
+  @override
+  String get settingsTvdbFallbackDesc =>
+      'Используется, когда TMDB не нашёл уверенного совпадения';
+
+  @override
+  String get settingsTvdbApiKey => 'API-ключ TheTVDB';
+
+  @override
+  String get settingsEnableAvdb => 'Включить AVDb';
+
+  @override
+  String get settingsAvdbDesc =>
+      'Ключ не нужен · японское взрослое видео · поиск по названию, коду или ID';
+
+  @override
+  String get settingsEnableR18 => 'Включить r18.dev';
+
+  @override
+  String get settingsR18Desc =>
+      'Ключ не нужен · японское взрослое видео · поиск по каталожному коду';
+
+  @override
+  String get settingsPrimaryProvider => 'Основной источник';
+
+  @override
+  String get settingsIncludeAdult => 'Включать взрослый контент';
+
+  @override
+  String get settingsIncludeAdultDesc =>
+      'Разрешать совпадения для взрослых фильмов';
+
+  @override
+  String get settingsKeyNotSet => 'Не задан';
+
+  @override
+  String settingsKeySet(String masked) {
+    return 'Задан ($masked)';
+  }
+
+  @override
+  String get settingsPinSet => 'PIN задан';
+
+  @override
+  String get settingsIntroDbNotSet =>
+      'Не задан - доступ без ключа включён по умолчанию';
+
+  @override
+  String get settingsProviderHelpTmdb =>
+      'TMDB определяет всё. TheTVDB используется только как резерв, если включить его ниже.';
+
+  @override
+  String get settingsProviderHelpTvdb =>
+      'TheTVDB определяет всё. TMDB не запрашивается.';
+
+  @override
+  String get settingsProviderHelpExternalNone => 'Внешний источник недоступен.';
+
+  @override
+  String settingsProviderHelpExternalList(String names) {
+    return 'Сначала всё определяет $names. TMDB запрашивается, только если они ничего не нашли.';
+  }
+
+  @override
+  String get settingsAboutCheckNow => 'Проверить сейчас';
+
+  @override
+  String get settingsAboutCheckNowDesc => 'Скачать последний выпуск';
+
+  @override
+  String get settingsAboutAutoUpdate => 'Проверять обновления';
+
+  @override
+  String get settingsAboutTerms => 'Условия использования';
+
+  @override
+  String get settingsAboutTermsDesc =>
+      'Лицензионное соглашение конечного пользователя';
+
+  @override
+  String get settingsAboutPrivacy => 'Политика конфиденциальности';
+
+  @override
+  String get settingsAboutPrivacyDesc => 'Как обрабатываются ваши данные';
+
+  @override
+  String get settingsPremiumTitle => 'DreamPlayer Premium';
+
+  @override
+  String get settingsPremiumChecking => 'Проверка покупки…';
+
+  @override
+  String get settingsPremiumThanks => 'Спасибо за поддержку DreamPlayer';
+
+  @override
+  String get settingsPremiumUnlockDesc => 'Разблокировать все премиум-функции';
+
+  @override
+  String get settingsRestorePurchases => 'Восстановить покупки';
+
+  @override
+  String get settingsRestoreDesc => 'Восстановить или посмотреть подписку';
+
+  @override
+  String get settingsRedeemCode => 'Погасить код';
+
+  @override
+  String get settingsThumbSmall => 'Маленькие';
+
+  @override
+  String get settingsThumbMedium => 'Средние';
+
+  @override
+  String get settingsThumbLarge => 'Большие';
+
+  @override
+  String get settingsThumbDescSmall => 'Текущий размер - самая плотная лента';
+
+  @override
+  String get settingsThumbDescMedium => 'Крупнее обложка, всё ещё компактно';
+
+  @override
+  String get settingsThumbDescLarge =>
+      'Лучше на планшетах - на узких телефонах автоматически уменьшается';
+
+  @override
+  String get settingsEpisodeThumbnails => 'Миниатюры серий';
+
+  @override
+  String get settingsLibraryView => 'Вид библиотеки';
+
+  @override
+  String get settingsViewPoster => 'Постеры';
+
+  @override
+  String get settingsViewCompact => 'Компактный';
+
+  @override
+  String get settingsViewList => 'Список';
+
+  @override
+  String get settingsViewDescPoster =>
+      'Полноразмерные карточки с названием и подзаголовком';
+
+  @override
+  String get settingsViewDescCompact =>
+      'Меньше обложка и короче текст - помещается больше названий';
+
+  @override
+  String get settingsViewDescList =>
+      'Одна широкая строка на название с обложкой слева';
+
+  @override
+  String get settingsItemsPerRow => 'Элементов в строке';
+
+  @override
+  String settingsPerRow(int count) {
+    return '$count в строке';
+  }
+
+  @override
+  String get settingsFitWidth => 'По ширине экрана';
+
+  @override
+  String get settingsCappedNarrow =>
+      'Ограничено на узких экранах, чтобы карточки оставались читаемыми';
+
+  @override
+  String get settingsAccentColour => 'Акцентный цвет';
+
+  @override
+  String get settingsHideSpoilers => 'Скрывать спойлеры';
+
+  @override
+  String get settingsHideSpoilersDesc =>
+      'Размывает обложки и скрывает описания непросмотренных серий';
+
+  @override
+  String get settingsFontTitle => 'Шрифт';
+
+  @override
+  String get settingsButtonsHighlights =>
+      'Кнопки, выделение, интерфейс проигрывателя';
+
+  @override
+  String get settingsAppIconTitle => 'Значок приложения';
+
+  @override
+  String settingsIconUpdated(String label) {
+    return 'Значок изменён на $label. Лаунчеру может потребоваться время на обновление.';
+  }
+
+  @override
+  String get settingsSearchFonts => 'Поиск шрифтов';
+
+  @override
+  String get settingsPlatformDefault => 'По умолчанию системы';
+
+  @override
+  String get settingsNoFontMatches => 'Шрифт с таким названием не найден';
+
+  @override
+  String get settingsSyncPushDesc => 'Отправить просмотры и позиции в SIMKL';
+
+  @override
+  String settingsSyncLast(String when) {
+    return 'Последняя синхронизация: $when';
+  }
+
+  @override
+  String get settingsPassthroughAuto => 'Авто - пропуск при обнаружении HDMI';
+
+  @override
+  String get settingsPassthroughOff =>
+      'Выкл - декодировать в PCM (по умолчанию)';
+
+  @override
+  String get settingsIncludedPro => 'Входит в Pro';
+
+  @override
+  String get settingsMadeWith => 'Сделано с ❤️: Mangesh Ghodke';
+
+  @override
+  String get settingsProviderExternal => 'Внешний';
+
+  @override
+  String get settingsAc3StatusNote =>
+      'Включите «Перекодировать аудио в AC3» выше, чтобы эти усиления действовали.';
+
+  @override
+  String get settingsSimklTimedOut =>
+      'Время ожидания истекло - попробуйте снова.';
+
+  @override
+  String get settingsIconFailed =>
+      'Не удалось изменить значок на этом устройстве.';
+
+  @override
+  String get settingsFaqEngineQ => 'Какой движок воспроизведения использовать?';
+
+  @override
+  String get settingsFaqEngineA =>
+      'DreamPlayer предлагает два движка на Android:\n\n• Media3 (по умолчанию) - аппаратное ускорение, поддерживает Dolby Vision, HDR10, HDR10+ и все аудиокодеки через FFmpeg. Лучший выбор для большинства.\n\n• libmpv - программный запасной вариант на FFmpeg. Медленнее, но справляется с отдельными форматами, которые не декодирует Media3. Не поддерживает Dolby Vision и HDR-пропуск.\n\nИспользуйте Media3, а если конкретный файл не воспроизводится - попробуйте libmpv на экране ошибки.';
+
+  @override
+  String get settingsFaqRefreshQ => 'Как обновить список сетевых ресурсов?';
+
+  @override
+  String get settingsFaqRefreshA =>
+      'Потяните вниз любой список папок в SMB, WebDAV, FTP, DLNA или Jellyfin, чтобы обновить. Полезно, когда вы добавляете, переименовываете или удаляете файлы на NAS или компьютере и хотите увидеть изменения без возврата к списку серверов.';
+
+  @override
+  String get settingsFaqNamingQ => 'Как называть файлы для метаданных TMDB?';
+
+  @override
+  String get settingsFaqNamingA =>
+      'DreamPlayer пытается сопоставить имена файлов с The Movie Database (TMDB), чтобы получить постеры, названия, рейтинги и другие метаданные.\n\nЛучший результат дают чистые имена:\n  Dune (2021)\n  The Matrix 1999\n  Breaking Bad S01E01\n\nОни очищаются автоматически (теги качества вроде 1080p, WEB-DL и теги релиз-групп вроде -RARBG удаляются перед поиском).\n\nСовпадение можно исправить вручную: откройте страницу сведений о файле, нажмите «Исправить совпадение» и введите нужное название. Поиск охватывает все настроенные источники метаданных, поэтому найдёт название, даже если его нет в TMDB.';
+
+  @override
+  String get settingsFaqProvidersQ =>
+      'Нужен ли TMDB или можно обойтись только TheTVDB?';
+
+  @override
+  String get settingsFaqProvidersA =>
+      'Любой из них работает сам по себе - можно использовать только TMDB, только TheTVDB или оба.\n\nTMDB остаётся основным источником, поскольку наиболее полно покрывает фильмы и сериалы. TheTVDB необязателен и подключается, когда у TMDB нет уверенного совпадения для файла - это часто бывает с некоторыми аниме и старыми или малоизвестными сериалами. Если указать только ключ TheTVDB без TMDB, он просто становится вашим источником, и всё работает.\n\nЧтобы настроить, откройте Настройки → Метаданные. Бесплатный ключ TMDB - на themoviedb.org → Settings → API → Create, ключ TheTVDB v4 - на thetvdb.com/api. Для некоторых аккаунтов TheTVDB также требует PIN подписчика - оставьте поле пустым, если он не нужен.\n\nКлючи хранятся в защищённом хранилище платформы (Android Keystore / iOS Keychain), а не в открытом виде.\n\nВыбирать источник больше нигде не нужно: «Получить сведения» и «Исправить совпадение» ищут по всем настроенным источникам и показывают общий список, поэтому название только с TheTVDB всё равно найдётся.';
 }

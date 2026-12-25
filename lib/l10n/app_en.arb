@@ -2527,5 +2527,520 @@
   "exitAppConfirm": "Exit",
   "@exitAppConfirm": {
     "description": "exit confirmation dialog"
+  },
+  "settingsGeneral": "General",
+  "@settingsGeneral": {
+    "description": "settingsGeneral"
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "settingsAppearance"
+  },
+  "settingsHelp": "Help",
+  "@settingsHelp": {
+    "description": "settingsHelp"
+  },
+  "settingsPremium": "Premium",
+  "@settingsPremium": {
+    "description": "settingsPremium"
+  },
+  "settingsBadgeHdrLabel": "HDR",
+  "@settingsBadgeHdrLabel": {
+    "description": "settingsBadgeHdrLabel"
+  },
+  "settingsAutomatic": "Automatic",
+  "@settingsAutomatic": {
+    "description": "settingsAutomatic"
+  },
+  "settingsUnlock": "Unlock",
+  "@settingsUnlock": {
+    "description": "settingsUnlock"
+  },
+  "settingsTrial": "Trial",
+  "@settingsTrial": {
+    "description": "settingsTrial"
+  },
+  "settingsActive": "Active",
+  "@settingsActive": {
+    "description": "settingsActive"
+  },
+  "settingsUpToDate": "DreamPlayer is up to date.",
+  "@settingsUpToDate": {
+    "description": "settingsUpToDate"
+  },
+  "settingsUpdateFailed": "Could not check for updates. Try again later.",
+  "@settingsUpdateFailed": {
+    "description": "settingsUpdateFailed"
+  },
+  "settingsSimklSyncFailed": "SIMKL sync failed: {error}",
+  "@settingsSimklSyncFailed": {
+    "description": "settingsSimklSyncFailed",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDebugFreeUser": "Debug: simulate free user",
+  "@settingsDebugFreeUser": {
+    "description": "settingsDebugFreeUser"
+  },
+  "settingsDebugFreeUserOn": "ON - paywall + gates active on Android",
+  "@settingsDebugFreeUserOn": {
+    "description": "settingsDebugFreeUserOn"
+  },
+  "settingsDebugFreeUserOff": "OFF - Android = advanced (no paywall)",
+  "@settingsDebugFreeUserOff": {
+    "description": "settingsDebugFreeUserOff"
+  },
+  "settingsDebugTrialExpired": "Debug: simulate trial expired",
+  "@settingsDebugTrialExpired": {
+    "description": "settingsDebugTrialExpired"
+  },
+  "settingsDebugTrialExpiredOn": "ON - trial expired, gates fire (7-day trial bypassed)",
+  "@settingsDebugTrialExpiredOn": {
+    "description": "settingsDebugTrialExpiredOn"
+  },
+  "settingsDebugTrialOffActive": "OFF - 7-day trial active, {hours}h left",
+  "@settingsDebugTrialOffActive": {
+    "description": "settingsDebugTrialOffActive",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDebugTrialOffNone": "OFF - no active trial",
+  "@settingsDebugTrialOffNone": {
+    "description": "settingsDebugTrialOffNone"
+  },
+  "settingsMousePointer": "Mouse pointer (remote D-pad)",
+  "@settingsMousePointer": {
+    "description": "settingsMousePointer"
+  },
+  "settingsMousePointerDesc": "Show a cursor you move with the remote D-pad and click with OK - for when D-pad focus is unreliable. On the player it hides with the auto-hiding controls.",
+  "@settingsMousePointerDesc": {
+    "description": "settingsMousePointerDesc"
+  },
+  "settingsUpscaleTitle": "Video upscaling (MetalFX)",
+  "@settingsUpscaleTitle": {
+    "description": "settingsUpscaleTitle"
+  },
+  "settingsUpscaleDesc": "Upscale SDR SD/720p/1080p video to the display - iOS 26+, Apple Silicon. 4K and HDR/DV stay native.",
+  "@settingsUpscaleDesc": {
+    "description": "settingsUpscaleDesc"
+  },
+  "settingsSkipSegments": "Skip intro / recap / credits",
+  "@settingsSkipSegments": {
+    "description": "settingsSkipSegments"
+  },
+  "settingsSkipModeOff": "Off",
+  "@settingsSkipModeOff": {
+    "description": "settingsSkipModeOff"
+  },
+  "settingsSkipModePrompt": "Show a skip button",
+  "@settingsSkipModePrompt": {
+    "description": "settingsSkipModePrompt"
+  },
+  "settingsSkipModeAuto": "Auto-skip",
+  "@settingsSkipModeAuto": {
+    "description": "settingsSkipModeAuto"
+  },
+  "settingsSkipDescOff": "Never look up or offer skip segments",
+  "@settingsSkipDescOff": {
+    "description": "settingsSkipDescOff"
+  },
+  "settingsSkipDescPrompt": "A \"Skip intro / recap / credits\" button appears near the segment (embedded chapters or AniSkip, cached locally)",
+  "@settingsSkipDescPrompt": {
+    "description": "settingsSkipDescPrompt"
+  },
+  "settingsSkipDescAuto": "Jumps past intro, recap and credits by itself",
+  "@settingsSkipDescAuto": {
+    "description": "settingsSkipDescAuto"
+  },
+  "settingsSkipPillAutoHide": "Auto-hide skip button after 5 s",
+  "@settingsSkipPillAutoHide": {
+    "description": "settingsSkipPillAutoHide"
+  },
+  "settingsSkipPillAutoHideDesc": "Off = keep the button for the whole segment",
+  "@settingsSkipPillAutoHideDesc": {
+    "description": "settingsSkipPillAutoHideDesc"
+  },
+  "settingsTranscodeAc3": "Transcode audio to AC3 (Dolby Digital)",
+  "@settingsTranscodeAc3": {
+    "description": "settingsTranscodeAc3"
+  },
+  "settingsTranscodeAc3Desc": "AC3-only HDMI receivers. Media3 re-encodes; MPV passes through. Android.",
+  "@settingsTranscodeAc3Desc": {
+    "description": "settingsTranscodeAc3Desc"
+  },
+  "settingsTranscodeAll": "Apply transcode to all formats",
+  "@settingsTranscodeAll": {
+    "description": "settingsTranscodeAll"
+  },
+  "settingsTranscodeAllDesc": "Also decode AC-3 & DTS/DTS-HD to PCM so Volume Amplification applies to all media.",
+  "@settingsTranscodeAllDesc": {
+    "description": "settingsTranscodeAllDesc"
+  },
+  "settingsTranscodeAllEnableFirst": "Enable \"Transcode audio to AC3\" above first.",
+  "@settingsTranscodeAllEnableFirst": {
+    "description": "settingsTranscodeAllEnableFirst"
+  },
+  "settingsAc3VolumeTitle": "AC-3 Volume Amplification & Channels",
+  "@settingsAc3VolumeTitle": {
+    "description": "settingsAc3VolumeTitle"
+  },
+  "settingsSwipePast100": "Swipe past 100% for up to 200%",
+  "@settingsSwipePast100": {
+    "description": "settingsSwipePast100"
+  },
+  "settingsMetadataCheck": "Check online metadata before playback",
+  "@settingsMetadataCheck": {
+    "description": "settingsMetadataCheck"
+  },
+  "settingsMetadataCheckDesc": "Off: play video files directly, without waiting for the metadata lookup (no poster/details page).",
+  "@settingsMetadataCheckDesc": {
+    "description": "settingsMetadataCheckDesc"
+  },
+  "settingsMetadataProvider": "Metadata provider",
+  "@settingsMetadataProvider": {
+    "description": "settingsMetadataProvider"
+  },
+  "settingsTvdbFallback": "Use TheTVDB as fallback",
+  "@settingsTvdbFallback": {
+    "description": "settingsTvdbFallback"
+  },
+  "settingsTvdbFallbackDesc": "Used when TMDB has no confident match",
+  "@settingsTvdbFallbackDesc": {
+    "description": "settingsTvdbFallbackDesc"
+  },
+  "settingsTvdbApiKey": "TheTVDB API key",
+  "@settingsTvdbApiKey": {
+    "description": "settingsTvdbApiKey"
+  },
+  "settingsEnableAvdb": "Enable AVDb",
+  "@settingsEnableAvdb": {
+    "description": "settingsEnableAvdb"
+  },
+  "settingsAvdbDesc": "No key needed · Japanese adult video · search by name, code or ID",
+  "@settingsAvdbDesc": {
+    "description": "settingsAvdbDesc"
+  },
+  "settingsEnableR18": "Enable r18.dev",
+  "@settingsEnableR18": {
+    "description": "settingsEnableR18"
+  },
+  "settingsR18Desc": "No key needed · Japanese adult video · search by catalogue code",
+  "@settingsR18Desc": {
+    "description": "settingsR18Desc"
+  },
+  "settingsPrimaryProvider": "Primary provider",
+  "@settingsPrimaryProvider": {
+    "description": "settingsPrimaryProvider"
+  },
+  "settingsIncludeAdult": "Include adult content",
+  "@settingsIncludeAdult": {
+    "description": "settingsIncludeAdult"
+  },
+  "settingsIncludeAdultDesc": "Allow matches for adult titles",
+  "@settingsIncludeAdultDesc": {
+    "description": "settingsIncludeAdultDesc"
+  },
+  "settingsKeyNotSet": "Not set",
+  "@settingsKeyNotSet": {
+    "description": "settingsKeyNotSet"
+  },
+  "settingsKeySet": "Set ({masked})",
+  "@settingsKeySet": {
+    "description": "settingsKeySet",
+    "placeholders": {
+      "masked": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPinSet": "PIN set",
+  "@settingsPinSet": {
+    "description": "settingsPinSet"
+  },
+  "settingsIntroDbNotSet": "Not set - keyless access is on by default",
+  "@settingsIntroDbNotSet": {
+    "description": "settingsIntroDbNotSet"
+  },
+  "settingsProviderHelpTmdb": "TMDB resolves everything. TheTVDB is used only as a fallback, if you enable it below.",
+  "@settingsProviderHelpTmdb": {
+    "description": "settingsProviderHelpTmdb"
+  },
+  "settingsProviderHelpTvdb": "TheTVDB resolves everything. TMDB is not queried.",
+  "@settingsProviderHelpTvdb": {
+    "description": "settingsProviderHelpTvdb"
+  },
+  "settingsProviderHelpExternalNone": "No external provider is available.",
+  "@settingsProviderHelpExternalNone": {
+    "description": "settingsProviderHelpExternalNone"
+  },
+  "settingsProviderHelpExternalList": "{names} resolve everything first. TMDB is queried only if they find nothing.",
+  "@settingsProviderHelpExternalList": {
+    "description": "settingsProviderHelpExternalList",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAboutCheckNow": "Check now",
+  "@settingsAboutCheckNow": {
+    "description": "settingsAboutCheckNow"
+  },
+  "settingsAboutCheckNowDesc": "Download the latest release",
+  "@settingsAboutCheckNowDesc": {
+    "description": "settingsAboutCheckNowDesc"
+  },
+  "settingsAboutAutoUpdate": "Check for updates",
+  "@settingsAboutAutoUpdate": {
+    "description": "settingsAboutAutoUpdate"
+  },
+  "settingsAboutTerms": "Terms of Use",
+  "@settingsAboutTerms": {
+    "description": "settingsAboutTerms"
+  },
+  "settingsAboutTermsDesc": "End User License Agreement",
+  "@settingsAboutTermsDesc": {
+    "description": "settingsAboutTermsDesc"
+  },
+  "settingsAboutPrivacy": "Privacy Policy",
+  "@settingsAboutPrivacy": {
+    "description": "settingsAboutPrivacy"
+  },
+  "settingsAboutPrivacyDesc": "How your data is handled",
+  "@settingsAboutPrivacyDesc": {
+    "description": "settingsAboutPrivacyDesc"
+  },
+  "settingsPremiumTitle": "DreamPlayer Premium",
+  "@settingsPremiumTitle": {
+    "description": "settingsPremiumTitle"
+  },
+  "settingsPremiumChecking": "Checking your purchase…",
+  "@settingsPremiumChecking": {
+    "description": "settingsPremiumChecking"
+  },
+  "settingsPremiumThanks": "Thank you for supporting DreamPlayer",
+  "@settingsPremiumThanks": {
+    "description": "settingsPremiumThanks"
+  },
+  "settingsPremiumUnlockDesc": "Unlock all premium features",
+  "@settingsPremiumUnlockDesc": {
+    "description": "settingsPremiumUnlockDesc"
+  },
+  "settingsRestorePurchases": "Restore Purchases",
+  "@settingsRestorePurchases": {
+    "description": "settingsRestorePurchases"
+  },
+  "settingsRestoreDesc": "Restore or view subscription",
+  "@settingsRestoreDesc": {
+    "description": "settingsRestoreDesc"
+  },
+  "settingsRedeemCode": "Redeem code",
+  "@settingsRedeemCode": {
+    "description": "settingsRedeemCode"
+  },
+  "settingsThumbSmall": "Small",
+  "@settingsThumbSmall": {
+    "description": "settingsThumbSmall"
+  },
+  "settingsThumbMedium": "Medium",
+  "@settingsThumbMedium": {
+    "description": "settingsThumbMedium"
+  },
+  "settingsThumbLarge": "Large",
+  "@settingsThumbLarge": {
+    "description": "settingsThumbLarge"
+  },
+  "settingsThumbDescSmall": "Current size - densest list",
+  "@settingsThumbDescSmall": {
+    "description": "settingsThumbDescSmall"
+  },
+  "settingsThumbDescMedium": "Bigger artwork, still compact",
+  "@settingsThumbDescMedium": {
+    "description": "settingsThumbDescMedium"
+  },
+  "settingsThumbDescLarge": "Best on tablets - automatically reduced on narrow phones",
+  "@settingsThumbDescLarge": {
+    "description": "settingsThumbDescLarge"
+  },
+  "settingsEpisodeThumbnails": "Episode thumbnails",
+  "@settingsEpisodeThumbnails": {
+    "description": "settingsEpisodeThumbnails"
+  },
+  "settingsLibraryView": "Library view",
+  "@settingsLibraryView": {
+    "description": "settingsLibraryView"
+  },
+  "settingsViewPoster": "Poster",
+  "@settingsViewPoster": {
+    "description": "settingsViewPoster"
+  },
+  "settingsViewCompact": "Compact",
+  "@settingsViewCompact": {
+    "description": "settingsViewCompact"
+  },
+  "settingsViewList": "List",
+  "@settingsViewList": {
+    "description": "settingsViewList"
+  },
+  "settingsViewDescPoster": "Full poster cards with title and subtitle",
+  "@settingsViewDescPoster": {
+    "description": "settingsViewDescPoster"
+  },
+  "settingsViewDescCompact": "Smaller artwork and a shorter text block - fit more titles",
+  "@settingsViewDescCompact": {
+    "description": "settingsViewDescCompact"
+  },
+  "settingsViewDescList": "One wide row per title with artwork on the left",
+  "@settingsViewDescList": {
+    "description": "settingsViewDescList"
+  },
+  "settingsItemsPerRow": "Items per row",
+  "@settingsItemsPerRow": {
+    "description": "settingsItemsPerRow"
+  },
+  "settingsPerRow": "{count} per row",
+  "@settingsPerRow": {
+    "description": "settingsPerRow",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsFitWidth": "Fit to the screen width",
+  "@settingsFitWidth": {
+    "description": "settingsFitWidth"
+  },
+  "settingsCappedNarrow": "Capped on narrow screens so cards stay readable",
+  "@settingsCappedNarrow": {
+    "description": "settingsCappedNarrow"
+  },
+  "settingsAccentColour": "Accent colour",
+  "@settingsAccentColour": {
+    "description": "settingsAccentColour"
+  },
+  "settingsHideSpoilers": "Hide spoilers",
+  "@settingsHideSpoilers": {
+    "description": "settingsHideSpoilers"
+  },
+  "settingsHideSpoilersDesc": "Blur artwork and hide descriptions of episodes you have not watched",
+  "@settingsHideSpoilersDesc": {
+    "description": "settingsHideSpoilersDesc"
+  },
+  "settingsFontTitle": "Font",
+  "@settingsFontTitle": {
+    "description": "settingsFontTitle"
+  },
+  "settingsButtonsHighlights": "Buttons, highlights, player UI",
+  "@settingsButtonsHighlights": {
+    "description": "settingsButtonsHighlights"
+  },
+  "settingsAppIconTitle": "App icon",
+  "@settingsAppIconTitle": {
+    "description": "settingsAppIconTitle"
+  },
+  "settingsIconUpdated": "Icon updated to {label}. Your launcher may take a moment to refresh it.",
+  "@settingsIconUpdated": {
+    "description": "settingsIconUpdated",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSearchFonts": "Search fonts",
+  "@settingsSearchFonts": {
+    "description": "settingsSearchFonts"
+  },
+  "settingsPlatformDefault": "Platform default",
+  "@settingsPlatformDefault": {
+    "description": "settingsPlatformDefault"
+  },
+  "settingsNoFontMatches": "No font matches that name",
+  "@settingsNoFontMatches": {
+    "description": "settingsNoFontMatches"
+  },
+  "settingsSyncPushDesc": "Push watched + resume to SIMKL",
+  "@settingsSyncPushDesc": {
+    "description": "settingsSyncPushDesc"
+  },
+  "settingsSyncLast": "Last synced {when}",
+  "@settingsSyncLast": {
+    "description": "settingsSyncLast",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPassthroughAuto": "Auto - passthrough when HDMI detected",
+  "@settingsPassthroughAuto": {
+    "description": "settingsPassthroughAuto"
+  },
+  "settingsPassthroughOff": "Off - decode to PCM (default)",
+  "@settingsPassthroughOff": {
+    "description": "settingsPassthroughOff"
+  },
+  "settingsIncludedPro": "Included with Pro",
+  "@settingsIncludedPro": {
+    "description": "settingsIncludedPro"
+  },
+  "settingsMadeWith": "Made with ❤️ by Mangesh Ghodke",
+  "@settingsMadeWith": {
+    "description": "settingsMadeWith"
+  },
+  "settingsProviderExternal": "External",
+  "@settingsProviderExternal": {
+    "description": "settingsProviderExternal"
+  },
+  "settingsAc3StatusNote": "Enable \"Transcode audio to AC3\" above for these gains to take effect.",
+  "@settingsAc3StatusNote": {
+    "description": "settingsAc3StatusNote"
+  },
+  "settingsSimklTimedOut": "Timed out - try again.",
+  "@settingsSimklTimedOut": {
+    "description": "settingsSimklTimedOut"
+  },
+  "settingsIconFailed": "Could not change the icon on this device.",
+  "@settingsIconFailed": {
+    "description": "settingsIconFailed"
+  },
+  "settingsFaqEngineQ": "Which playback engine should I use?",
+  "@settingsFaqEngineQ": {
+    "description": "settingsFaqEngineQ"
+  },
+  "settingsFaqEngineA": "DreamPlayer offers two engines on Android:\n\n• Media3 (default) - hardware-accelerated, supports Dolby Vision, HDR10, HDR10+, and all audio codecs via FFmpeg. Best for most users.\n\n• libmpv - software fallback using FFmpeg. Slower but handles some edge-case formats Media3 cannot decode. Does not support Dolby Vision or HDR passthrough.\n\nUse Media3 unless a specific file fails to play, in which case try libmpv from the error screen.",
+  "@settingsFaqEngineA": {
+    "description": "settingsFaqEngineA"
+  },
+  "settingsFaqRefreshQ": "How do I refresh network share listings?",
+  "@settingsFaqRefreshQ": {
+    "description": "settingsFaqRefreshQ"
+  },
+  "settingsFaqRefreshA": "Pull down on any folder listing in SMB, WebDAV, FTP, DLNA, or Jellyfin to refresh. This is useful when you add, rename, or delete files on your NAS or PC and want to see the changes without navigating back to the server list.",
+  "@settingsFaqRefreshA": {
+    "description": "settingsFaqRefreshA"
+  },
+  "settingsFaqNamingQ": "How should I name my files for TMDB metadata?",
+  "@settingsFaqNamingQ": {
+    "description": "settingsFaqNamingQ"
+  },
+  "settingsFaqNamingA": "DreamPlayer tries to match filenames against The Movie Database (TMDB) to fetch posters, titles, ratings, and other metadata.\n\nBest results come from clean names:\n  Dune (2021)\n  The Matrix 1999\n  Breaking Bad S01E01\n\nThese are automatically cleaned up (quality tags like 1080p, WEB-DL, and release group tags like -RARBG are stripped before searching).\n\nYou can also manually fix a match: open the file's details screen, tap \"Fix match\", and search for the right title yourself. That search covers every metadata provider you have configured, so it will find the title even if it is not on TMDB.",
+  "@settingsFaqNamingA": {
+    "description": "settingsFaqNamingA"
+  },
+  "settingsFaqProvidersQ": "Do I need TMDB, or can I use TheTVDB only?",
+  "@settingsFaqProvidersQ": {
+    "description": "settingsFaqProvidersQ"
+  },
+  "settingsFaqProvidersA": "Either one works on its own - you can use TMDB only, TheTVDB only, or both.\n\nTMDB stays the primary provider because it covers movies and series most completely. TheTVDB is optional and kicks in when TMDB has no confident match for a file, which is common for some anime and older or more obscure series. If you only add a TheTVDB key and leave TMDB unset, it simply becomes your provider and everything still works.\n\nTo set one up, go to Settings → Metadata. Get a free TMDB key at themoviedb.org → Settings → API → Create, and a TheTVDB v4 key at thetvdb.com/api. TheTVDB also asks for a Subscriber PIN on some accounts - leave it blank if yours does not need one.\n\nKeys are stored in the platform secure store (Android Keystore / iOS Keychain), never in plain text.\n\nYou do not need to pick a provider anywhere else: \"Get info\" and \"Fix match\" search everything you have configured and show one combined result list, so a title that is only on TheTVDB will still turn up.",
+  "@settingsFaqProvidersA": {
+    "description": "settingsFaqProvidersA"
   }
 }
