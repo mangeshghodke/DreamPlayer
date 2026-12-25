@@ -73,4 +73,37 @@ void main() {
     expect(cluster.contains('autofocus: _chapters.length > 1,'), isFalse);
     expect(cluster.contains('autofocus: _chapters.length <= 1,'), isFalse);
   });
+
+  test('the episode buttons sit outside the chapter buttons (issue #77)', () {
+    final source = File('lib/screens/player_screen.dart').readAsStringSync();
+
+    final start = source.indexOf('// Episode skip buttons (issue #77)');
+    final end = source.indexOf('if (_chapterToast != null)');
+    expect(start, greaterThan(-1), reason: 'the episode block moved');
+    expect(end, greaterThan(start), reason: 'the transport cluster moved');
+
+    final cluster = source.substring(start, end);
+
+    final prevEp = cluster.indexOf('transport_prev_episode');
+    final prevCh = cluster.indexOf('transport_prev_chapter');
+    final play = cluster.indexOf('transport_play_pause');
+    final nextCh = cluster.indexOf('transport_next_chapter');
+    final nextEp = cluster.indexOf('transport_next_episode');
+
+    final positions = {
+      'prev episode': prevEp,
+      'prev chapter': prevCh,
+      'play/pause': play,
+      'next chapter': nextCh,
+      'next episode': nextEp,
+    };
+    positions.forEach((label, offset) {
+      expect(offset, greaterThan(-1), reason: '$label left the cluster');
+    });
+
+    expect(prevEp, lessThan(prevCh));
+    expect(prevCh, lessThan(play));
+    expect(play, lessThan(nextCh));
+    expect(nextCh, lessThan(nextEp));
+  });
 }

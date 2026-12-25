@@ -9697,6 +9697,53 @@ if (mounted) setState(_applySwipeValue);
     );
   }
 
+  /// One episode-skip button (issue #77). Same platform split as
+  /// [_chapterButton] - a real focusable button on TV, a bare tappable
+  /// icon on touch (no Focus in the subtree, so no ring can flash) - but
+  /// circled and larger so episode navigation reads differently from
+  /// chapter navigation. A null [onPressed] is the dimmed edge state.
+  Widget _episodeButton({
+    Key? key,
+    required IconData icon,
+    required VoidCallback? onPressed,
+  }) {
+    final enabled = onPressed != null && _backendReady && !_inPip;
+    if (_isTv) {
+      return _TvControlButton(
+        key: key,
+        onPressed: enabled ? onPressed : null,
+        iconSize: 48,
+        icon: Icon(icon),
+        color: enabled ? Colors.white : Colors.white24,
+        onFocusChange: (_) => _showControls(),
+      );
+    }
+    return GestureDetector(
+      key: key,
+      behavior: HitTestBehavior.opaque,
+      onTap: enabled ? onPressed : null,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Container(
+          width: 64,
+          height: 64,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: enabled ? 0.14 : 0.06),
+          ),
+          child: IconTheme.merge(
+            data: IconThemeData(
+              size: 44,
+              color: enabled ? Colors.white : Colors.white24,
+            ),
+            child: Icon(icon),
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Number of playable siblings in the current folder (audio-only transport
   /// row disables prev/next when there is only one track). Null while loading.
   int? _siblingCount;
@@ -9705,6 +9752,11 @@ if (mounted) setState(_applySwipeValue);
   /// (issue #77 episode buttons). Null while loading, when the folder lists
   /// fewer than two videos, or when the current file is not in the listing.
   int? _siblingsIndex;
+
+  /// Issue #77: the episode prev/next buttons show only when the folder
+  /// lists multiple playable videos AND the current file sits in that
+  /// listing - standalone movies and unlistable sources show nothing.
+  bool get _showEpisodeNav => (_siblingCount ?? 0) > 1 && _siblingsIndex != null;
 
   /// Audio-only cover style (user request 2026-11-27): false = vinyl disc
   /// (default, scratchable), true = plain rounded cover-art card. Persisted
@@ -9811,6 +9863,16 @@ if (mounted) setState(_applySwipeValue);
   Future<void> _skipTrack(int delta) async {
     if (_touchLocked || !_backendReady) return;
     final next = await _pickSibling(delta, wrap: true);
+    if (next == null || !mounted) return;
+    await _playSibling(next);
+  }
+
+  /// Manual episode skip from the center transport row (issue #77). Like
+  /// the audio track skip but NON-wrapping: at the ends the buttons dim
+  /// instead of looping.
+  Future<void> _skipEpisode(int delta) async {
+    if (_touchLocked || !_backendReady) return;
+    final next = await _pickSibling(delta, wrap: false);
     if (next == null || !mounted) return;
     await _playSibling(next);
   }
@@ -11765,9 +11827,26 @@ if (mounted) setState(_applySwipeValue);
                   // seekbar (user request 2026-11-27).
                   child: _isAudioOnly && !_inPip
                       ? const SizedBox.shrink()
-                      : Row(
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      // Episode skip buttons (issue #77): OUTSIDE the
+                      // chapter cluster so episode navigation reads
+                      // differently from chapter navigation. Hidden for
+                      // standalone movies and any source whose listing
+                      // cannot place this file.
+                      if (_showEpisodeNav) ...[
+                        _episodeButton(
+                          key: const ValueKey('transport_prev_episode'),
+                          icon: Icons.keyboard_double_arrow_left,
+                          onPressed: (_siblingsIndex ?? 0) > 0
+                              ? () => _skipEpisode(-1)
+                              : null,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       // Chapter jump, beside play/pause on every platform
                       // (issue #40). Only when the file actually has chapters,
                       // so nothing else changes. They sit INSIDE the pill
@@ -11840,8 +11919,19 @@ if (mounted) setState(_applySwipeValue);
                           onPressed: _gotoNextChapter,
                         ),
                       ],
+                      if (_showEpisodeNav) ...[
+                        const SizedBox(width: 8),
+                        _episodeButton(
+                          key: const ValueKey('transport_next_episode'),
+                          icon: Icons.keyboard_double_arrow_right,
+                          onPressed: _siblingsIndex! < (_siblingCount ?? 0) - 1
+                              ? () => _skipEpisode(1)
+                              : null,
+                        ),
+                      ],
                     ],
-                  ),
+                          ),
+                        ),
                 ),
               ),
             ),

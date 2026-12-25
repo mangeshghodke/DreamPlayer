@@ -48,4 +48,50 @@ void main() {
       isTrue,
     );
   });
+
+  test('episode buttons are gated on a known index in a multi-video folder', () {
+    expect(
+      player.contains(
+        'bool get _showEpisodeNav => (_siblingCount ?? 0) > 1 && _siblingsIndex != null;',
+      ),
+      isTrue,
+    );
+    // Both row entries gate on the getter.
+    expect('if (_showEpisodeNav)'.allMatches(player).length, 2);
+  });
+
+  test('the ends dim instead of wrapping', () {
+    // Match logic, not line breaks.
+    final flat = player.replaceAll(RegExp(r'\s+'), ' ');
+    // First episode: previous disabled (null handler).
+    expect(
+      flat.contains(
+          '(_siblingsIndex ?? 0) > 0 ? () => _skipEpisode(-1) : null'),
+      isTrue,
+    );
+    // Last episode: next disabled (null handler).
+    expect(
+      flat.contains(
+          '_siblingsIndex! < (_siblingCount ?? 0) - 1 ? () => _skipEpisode(1) : null'),
+      isTrue,
+    );
+    // Episode skips never wrap; audio tracks always do.
+    expect(player.contains('_pickSibling(delta, wrap: false)'), isTrue);
+  });
+
+  test('episode buttons look distinct: circled, larger, double arrows', () {
+    expect(player.contains('Icons.keyboard_double_arrow_left'), isTrue);
+    expect(player.contains('Icons.keyboard_double_arrow_right'), isTrue);
+    // The chapter buttons keep their own icons.
+    expect(player.contains('Icons.skip_previous'), isTrue);
+    expect(player.contains('Icons.skip_next'), isTrue);
+    final btnStart = player.indexOf('Widget _episodeButton(');
+    final btn = player.substring(btnStart, player.indexOf('///', btnStart + 10));
+    expect(btn.contains('BoxShape.circle'), isTrue);
+    expect(btn.contains('iconSize: 48'), isTrue);
+    expect(btn.contains('GestureDetector('), isTrue);
+    // No Focus anywhere in the touch path (the glow-flash rule).
+    expect(btn.contains('Focus('), isFalse);
+    expect(btn.contains('IconButton'), isFalse);
+  });
 }
