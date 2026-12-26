@@ -4454,6 +4454,12 @@ abstract class AppLocalizations {
   /// **'External'**
   String get settingsProviderExternal;
 
+  /// settingsProviderSelected
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get settingsProviderSelected;
+
   /// settingsAc3StatusNote
   ///
   /// In en, this message translates to:

@@ -2518,6 +2518,7 @@
   "settingsIncludedPro": "专业版包含",
   "settingsMadeWith": "由 Mangesh Ghodke 用 ❤️ 制作",
   "settingsProviderExternal": "外部",
+  "settingsProviderSelected": "已选择",
   "settingsAc3StatusNote": "请先启用上方的「将音频转码为 AC3」，这些增益才会生效。",
   "settingsSimklTimedOut": "超时 - 请重试。",
   "settingsIconFailed": "无法在此设备上更改图标。",

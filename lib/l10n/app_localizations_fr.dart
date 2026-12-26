@@ -2394,6 +2394,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsProviderExternal => 'Externe';
 
   @override
+  String get settingsProviderSelected => 'Sélectionné';
+
+  @override
   String get settingsAc3StatusNote =>
       'Activez « Transcoder l’audio en AC3 » ci-dessus pour que ces gains prennent effet.';
 

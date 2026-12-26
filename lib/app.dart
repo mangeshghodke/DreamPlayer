@@ -198,6 +198,7 @@ class _RootShellState extends State<RootShell> {
             child: Text(AppLocalizations.of(ctx).commonCancel),
           ),
           FilledButton(
+            autofocus: true,
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(AppLocalizations.of(ctx).exitAppConfirm),
           ),

@@ -2373,6 +2373,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsProviderExternal => 'Внешний';
 
   @override
+  String get settingsProviderSelected => 'Выбрано';
+
+  @override
   String get settingsAc3StatusNote =>
       'Включите «Перекодировать аудио в AC3» выше, чтобы эти усиления действовали.';
 

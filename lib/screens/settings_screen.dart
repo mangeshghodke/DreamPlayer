@@ -1704,65 +1704,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Left pane: Category rail - contained in its own FocusScope
         SizedBox(
           width: 264,
-          child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            children: [
-              for (final dest in destinations)
-                TvTile(
-                  leading: Icon(dest.icon),
-                  title: Text(dest.label),
-                  selected: dest.id == selected.id,
-                  key: dest.id == selected.id
-                      ? _selectedDestinationKey
-                      : null,
-                  trailing: null,
-                  onTap: () => _selectCategory(dest.id),
-                ),
-            ],
+          child: FocusScope(
+            child: FocusTraversalGroup(
+              policy: WidgetOrderTraversalPolicy(),
+              child: ListView(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  for (final dest in destinations)
+                    TvTile(
+                      leading: Icon(dest.icon),
+                      title: Text(dest.label),
+                      selected: dest.id == selected.id,
+                      key: dest.id == selected.id
+                          ? _selectedDestinationKey
+                          : null,
+                      trailing: null,
+                      onTap: () => _selectCategory(dest.id),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
         VerticalDivider(
           width: 1,
           color: Theme.of(context).dividerColor,
         ),
+        // Right pane: Settings content - contained in its own FocusScope
         Expanded(
-          // The key resets the scroll offset when the category changes, so a
-          // long section never opens scrolled to where the last one ended.
-          child: Focus(
-            onFocusChange: (hasFocus) => _paneHasFocus = hasFocus,
-            // LEFT inside the settings must land on the category the user is
-            // reading, not on whichever rail row happens to sit at a similar
-            // height - the default directional traversal only knows geometry.
-            onKeyEvent: (node, event) {
-              if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-                return KeyEventResult.ignored;
-              }
-              if (event.logicalKey != LogicalKeyboardKey.arrowLeft) {
-                return KeyEventResult.ignored;
-              }
-              _focusNodeUnder(_selectedDestinationKey)?.requestFocus();
-              return KeyEventResult.handled;
-            },
-            child: KeyedSubtree(
-            // The whole pane, so focus can be handed to its FIRST FOCUSABLE
-            // row: several sections open with a plain header (Support,
-            // Appearance), which is not focusable and would leave the request
-            // to fall through to whichever row the traversal happens to pick.
-            key: _paneRowsKey,
-            child: ListView(
-            key: ValueKey(selected.id),
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              ...selected.rows(),
-              // Attribution footer - About only (user report 2026-12-10: it
-              // repeated at the bottom of every pane).
-              if (selected.id == 'About') _settingsFooter(),
-            ],
+          child: FocusScope(
+            child: FocusTraversalGroup(
+              policy: WidgetOrderTraversalPolicy(),
+              child: Focus(
+                onFocusChange: (hasFocus) => _paneHasFocus = hasFocus,
+                // Handle LEFT arrow to navigate to the left pane's selected category
+                onKeyEvent: (node, event) {
+                  if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+                    return KeyEventResult.ignored;
+                  }
+                  if (event.logicalKey != LogicalKeyboardKey.arrowLeft) {
+                    return KeyEventResult.ignored;
+                  }
+                  // Move focus to the selected category in the left pane
+                  _focusNodeUnder(_selectedDestinationKey)?.requestFocus();
+                  return KeyEventResult.handled;
+                },
+                child: KeyedSubtree(
+                  // The whole pane, so focus can be handed to its FIRST FOCUSABLE
+                  // row: several sections open with a plain header (Support,
+                  // Appearance), which is not focusable and would leave the request
+                  // to fall through to whichever row the traversal happens to pick.
+                  key: _paneRowsKey,
+                  child: ListView(
+                    key: ValueKey(selected.id),
+                    padding: const EdgeInsets.only(bottom: 24),
+                    children: [
+                      ...selected.rows(),
+                      // Attribution footer - About only (user report 2026-12-10: it
+                      // repeated at the bottom of every pane).
+                      if (selected.id == 'About') _settingsFooter(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
-          ),
-        ),
         ),
       ],
     );
@@ -2584,12 +2593,7 @@ List<Widget> _sectionPlayer() => [
                           : null,
                     ),
                   if (defaultTargetPlatform == TargetPlatform.android)
-                    isTvMode(context)
-                        ? _flatSubSection(
-                            AppLocalizations.of(context).settingsAc3VolumeTitle,
-                            _ac3VolumeBody(),
-                          )
-                        : ExpansionTile(
+                    ExpansionTile(
                       leading: const Icon(Icons.tune),
                       title: Text(
                         AppLocalizations.of(context).settingsAc3VolumeTitle,
@@ -2762,13 +2766,9 @@ List<Widget> _sectionPlayer() => [
                      if (mounted) setState(() => _metadataCheck = value);
                    },
                  ),
-                 // Provider FIRST, then only that provider's credential.
-                 //
-                 // The selector used to sit below both key tiles, which made
-                 // the section read as three unrelated rows. Picking a provider
-                 // now reveals the ONE field it needs - TMDB's key, TheTVDB's
-                 // key, or an external provider's toggle - so a TheTVDB-only
-                 // user is never shown TMDB's empty key field first.
+                 // Provider selection using radio buttons for better D-pad navigation.
+                 // Each provider is a selectable radio button, and selecting one
+                 // reveals its specific options below.
                  Padding(
                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                    child: Column(
@@ -2776,7 +2776,7 @@ List<Widget> _sectionPlayer() => [
                      children: [
                        Text(AppLocalizations.of(context).settingsMetadataProvider),
                        const SizedBox(height: 8),
-                       _ProviderTableBox(
+                       _ProviderDropdown(
                          choices: _providerChoices,
                          selected: _metadataProvider,
                          labelOf: _providerLabel,
@@ -4022,19 +4022,11 @@ class _FontPickerSheetState extends State<_FontPickerSheet> {
   }
 }
 
-/// A single box divided into equal cells - one per metadata provider.
-///
-/// Not a row of separate chips and not a `SegmentedButton`. Both of those were
-/// tried and both failed the same requirement: three options that read as ONE
-/// control. Chips stagger to their own widths; a SegmentedButton lays out in a
-/// single non-wrapping row and *clips* when they do not fit, which is how
-/// "TheTVDB" got cut off.
-///
-/// This is one outlined rectangle with two internal dividers, so the cells are
-/// equal by construction and always sit on one line. The selected cell is
-/// filled; the dividers keep the group reading as a single unit.
-class _ProviderTableBox extends StatelessWidget {
-  const _ProviderTableBox({
+/// Dropdown menu for metadata provider selection.
+/// Uses [DropdownButton] so D-pad can navigate into it, Enter/OK opens the
+/// dropdown list, and choosing a provider reveals its specific options below.
+class _ProviderDropdown extends StatelessWidget {
+  const _ProviderDropdown({
     required this.choices,
     required this.selected,
     required this.labelOf,
@@ -4046,99 +4038,24 @@ class _ProviderTableBox extends StatelessWidget {
   final String Function(MetadataProviderChoice) labelOf;
   final void Function(MetadataProviderChoice) onSelected;
 
-  static const double _height = 44;
-  static const double _radius = 8;
-
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final outline = scheme.outlineVariant;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(_radius),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: outline),
-          borderRadius: BorderRadius.circular(_radius),
-        ),
-        child: SizedBox(
-          height: _height,
-          child: Row(
-            // stretch so the internal dividers span the full cell height.
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < choices.length; i++) ...[
-                if (i > 0)
-                  SizedBox(
-                    width: 1,
-                    child: ColoredBox(color: outline),
-                  ),
-                Expanded(
-                  child: _ProviderCell(
-                    key: ValueKey('providerCell-${choices[i].name}'),
-                    label: labelOf(choices[i]),
-                    selected: choices[i] == selected,
-                    scheme: scheme,
-                    textTheme: theme.textTheme,
-                    onTap: () => onSelected(choices[i]),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One cell of [_ProviderTableBox].
-class _ProviderCell extends StatelessWidget {
-  const _ProviderCell({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.scheme,
-    required this.textTheme,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final ColorScheme scheme;
-  final TextTheme textTheme;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = selected ? scheme.onPrimary : scheme.onSurface;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: InkWell(
-        onTap: onTap,
-        child: ColoredBox(
-          color: selected ? scheme.primary : Colors.transparent,
-          child: Center(
-            // scaleDown rather than clip or ellipsise: the cells are fixed by
-            // the row, so a long label at a large text scale must shrink
-            // instead of being cut off.
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: textTheme.labelLarge?.copyWith(color: foreground),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+    return DropdownButton<MetadataProviderChoice>(
+      value: selected,
+      items: choices.map((choice) {
+        return DropdownMenuItem<MetadataProviderChoice>(
+          value: choice,
+          child: Text(labelOf(choice)),
+        );
+      }).toList(),
+      onChanged: (MetadataProviderChoice? value) {
+        if (value != null) {
+          onSelected(value);
+        }
+      },
+      elevation: 8,
+      icon: const Icon(Icons.keyboard_arrow_down),
+      isExpanded: true,
     );
   }
 }

@@ -2999,6 +2999,10 @@
   "@settingsProviderExternal": {
     "description": "settingsProviderExternal"
   },
+  "settingsProviderSelected": "Selected",
+  "@settingsProviderSelected": {
+    "description": "settingsProviderSelected"
+  },
   "settingsAc3StatusNote": "Enable \"Transcode audio to AC3\" above for these gains to take effect.",
   "@settingsAc3StatusNote": {
     "description": "settingsAc3StatusNote"

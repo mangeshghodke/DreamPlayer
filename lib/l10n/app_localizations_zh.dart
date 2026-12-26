@@ -2305,6 +2305,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsProviderExternal => '外部';
 
   @override
+  String get settingsProviderSelected => '已选择';
+
+  @override
   String get settingsAc3StatusNote => '请先启用上方的「将音频转码为 AC3」，这些增益才会生效。';
 
   @override
