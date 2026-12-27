@@ -899,6 +899,10 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// Swipe-gesture type (null = no gesture in progress).
   _SwipeType? _swipeType;
 
+  /// Last non-null swipe type, kept for positioning during fade-out.
+  /// Prevents the HUD from jumping sides when [_swipeType] becomes null.
+  _SwipeType? _lastSwipeType;
+
   /// True between drag-start and drag-end. [_swipeType] deliberately stays
   /// set during the 800ms pill fade-out (so the icon doesn't flip to the
   /// other type mid-fade); this flag gates actual gesture work instead.
@@ -6313,6 +6317,7 @@ Future<void> _offerVc1Mpv() async {
     if (!_swipeEnabled) return;
     final w = MediaQuery.sizeOf(context).width;
     _swipeType = focal.dx < w / 2 ? _SwipeType.brightness : _SwipeType.volume;
+    _lastSwipeType = _swipeType;
     _swipeGestureActive = true;
     _swipeBase = 0;
     _swipeDragDelta = 0;
@@ -11527,15 +11532,15 @@ if (mounted) setState(_applySwipeValue);
                   opacity: _swipeType != null ? 1.0 : 0.0,
                   duration: const Duration(milliseconds: 200),
                   child: Align(
-                    alignment: _swipeType == _SwipeType.brightness
+                    alignment: _lastSwipeType == _SwipeType.brightness
                         ? Alignment.centerRight
                         : Alignment.centerLeft,
                     child: Padding(
                       padding: EdgeInsets.only(
-                        left: _swipeType == _SwipeType.brightness
+                        left: _lastSwipeType == _SwipeType.brightness
                             ? 24
                             : MediaQuery.paddingOf(context).left + 16,
-                        right: _swipeType == _SwipeType.brightness
+                        right: _lastSwipeType == _SwipeType.brightness
                             ? MediaQuery.paddingOf(context).right + 16
                             : 24,
                       ),
