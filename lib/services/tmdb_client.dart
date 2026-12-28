@@ -3915,7 +3915,60 @@ static int? _trailingPartNumber(String folderName) {
       posterUrl: match.movie.posterUrl(),
       backdropUrl: match.movie.backdropUrl(),
     );
+    // Issue #80: Prefetch all episode titles for offline playback.
+    // When a show is first matched online, fetch all seasons' episodes so
+    // clean titles are cached and available even when played offline.
+    if (match.movie.kind == TmdKind.tv) {
+      _prefetchAllEpisodeTitles(metadataKey, match.movie);
+    }
     return meta;
+  }
+
+  /// Issue #80: Prefetch all episode titles for a TV show.
+  /// 
+  /// Fetches every season's episodes and caches them, so clean titles
+  /// are available for offline playback without requiring a per-episode
+  /// online lookup. Fire-and-forget: failures are silent and don't block
+  /// the initial metadata fetch.
+  void _prefetchAllEpisodeTitles(String identityKey, TmdMovie movie) {
+    // Only prefetch if it's a TV show.
+    if (movie.kind != TmdKind.tv) return;
+    
+    // Use a small delay to avoid blocking the current frame and to allow
+    // the initial metadata to be displayed first.
+    Future.delayed(const Duration(milliseconds: 500), () async {
+      try {
+        final meta = _cache[identityKey];
+        if (meta == null || meta.movie.kind != TmdKind.tv) return;
+        
+        // Get the list of season names/numbers from the API.
+        final seasonNames = await _seasonNamesFor(movie);
+        if (seasonNames.isEmpty) return;
+        
+        // Fetch each season's episodes. seasonFor() will cache them.
+        // We do this sequentially to avoid overwhelming the API.
+        for (final seasonNumber in seasonNames.keys) {
+          if (seasonNumber <= 0) continue; // Skip specials
+          
+          // Check if we already have this season cached with episodes.
+          final cached = _cache[identityKey];
+          if (cached?.seasons[seasonNumber]?.episodes.isNotEmpty == true) {
+            continue; // Already cached, skip
+          }
+          
+          // Fetch and cache the season's episodes.
+          await seasonFor(identityKey, seasonNumber);
+          
+          // Small delay between seasons to be polite to the API.
+          await Future.delayed(const Duration(milliseconds: 200));
+        }
+        
+        debugPrint('TMDB _prefetchAllEpisodeTitles: completed for $identityKey');
+      } catch (e) {
+        // Silent failure - this is a best-effort prefetch.
+        debugPrint('TMDB _prefetchAllEpisodeTitles: failed for $identityKey: $e');
+      }
+    });
   }
 
   /// Checks if [folderName] matches any season name in [seasonNames].
