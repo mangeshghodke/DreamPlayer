@@ -10,11 +10,14 @@ This file is **Android-only** - it feeds the GitHub Releases (APKs).
 ### Added
 
 - **Previous / Next Episode buttons in the player** (issue #77): the center transport row gains two circled episode-skip buttons outside the chapter buttons, shown when the playing folder lists more than one video and hidden for standalone movies. Ordering matches auto-play next (season/episode aware). The buttons dim on the first and last episode instead of looping; the existing chapter buttons, play/pause and the audio transport row are unchanged. The row scales down on narrow screens so chapters plus episode buttons cannot overflow.
+- **Offline episode titles** (issue #80): when a TV series is first matched online, all episode titles are now fetched and cached automatically in the background. Playing any episode offline shows the clean title (e.g. "Pluribus S01E03 · Grenade") instead of the raw filename, even on the first offline playback. The prefetch happens silently after the series is resolved, with no user action required.
 
 ### Fixed
 
 - **Google TV fixes** (issue #78): the remote Back button now closes the home drawer (and leaves Library multi-select mode) instead of running the exit prompt; text-entry dialogs - TMDB API key, TheTVDB credentials, TheIntroDB key, OpenSubtitles sign-in, external provider key, download folder, group name, file browser rename / new folder, Fix Match and Group Poster searches, crash report and picture-profile name - use the TV-aware text field, so the remote can enter and confirm text instead of being trapped in the on-screen keyboard; hardcoded English strings in Settings -> General (offline image cache, scan depth, auto-expand folders, other videos section, cache size label), the home empty state, the TMDB and credential dialogs, and the language names now go through the localization files in all five languages.
 - **Navigation on TV and touch** (issue #78 follow-up): the bottom Library / Settings tabs are removed. A settings gear button below the + button on Home opens Settings as its own screen, so the remote Back button inside Settings returns to Home instead of exiting the app - and from a Settings submenu it first returns focus to the left category list. Back on Home now shows an Exit confirmation popup (Cancel / Exit) instead of the old double-back prompt.
+- **Brightness HUD no longer jumps during fade-out** (issue #79): when adjusting brightness via the left-side swipe gesture, the HUD stayed anchored on the right side during the fade-out animation instead of teleporting to the left side. The overlay positioning now uses the last active swipe type, preventing the side-switch when the gesture state clears.
+- **D-pad select key support for settings components**: metadata provider buttons (TMDB/TheTVDB/External) now respond to the remote's Select/Enter key, toggles can be activated with D-pad, and all interactive settings components work correctly with the TV remote.
 
 ## 0.6.1
 

@@ -16,6 +16,7 @@ that copying a block for App Store Connect can never pick up a stray note:
 
 | Version | Characters (limit 4000) |
 |---|---|
+| 0.6.2 | ~950 |
 | 0.6.0 | 3916 |
 | 0.5.9 | 3798 |
 | 0.5.8 | 732 |
@@ -29,6 +30,18 @@ that copying a block for App Store Connect can never pick up a stray note:
 A count is the length of the text you would paste - the block from its "New:"
 or "Fixed:" line down to its last character, including the final newline - so
 it can be reproduced with a plain character count after any edit.
+
+---
+
+## 0.6.2
+
+New:
+• Previous and Next episode buttons in the player. Two circled buttons now sit outside the chapter controls, so you can skip to the last or next episode without opening the playlist. They only appear when the folder has more than one video, and they dim on the first and last episode instead of looping.
+• Episode titles work offline. When you first watch a series while online, the app now automatically downloads all the episode titles in the background. Later, even if you are offline and play an episode you have never opened before, you will see the clean title (like "Pluribus S01E03 · Grenade") instead of the raw filename.
+
+Fixed:
+• The brightness slider no longer jumps to the wrong side of the screen when it fades out. When you adjusted brightness with a swipe on the left side of the screen, the overlay would briefly appear on the right side during the fade-out animation. It now stays on the correct side throughout.
+• TV remote buttons work in Settings. The metadata provider buttons (TMDB, TheTVDB, External) and toggle switches can now be selected and activated with your TV remote's Select or Enter button.
 
 ---
 
