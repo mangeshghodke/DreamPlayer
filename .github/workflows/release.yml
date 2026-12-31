@@ -86,11 +86,11 @@ jobs:
       - name: Build minimal FFmpeg (AC3 encoder) into cpp/ac3enc/prebuilt
         run: |
           set -euo pipefail
-          # Resolve the NDK in the SHELL, never via a step-level
-          # `env: NDK_DIR: ${{ env.ANDROID_HOME }}/...`: the `env` context only
-          # sees keys declared in a workflow/job/step `env:` block, NOT the
-          # runner's environment variables, so that expression evaluated to an
-          # empty string and NDK_DIR became "/ndk/27.0.12077973" - ffmpeg's
+          # Resolve the NDK in the SHELL, never via a step-level `env:` block
+          # reading `env.ANDROID_HOME`: the `env` context only sees keys
+          # declared in a workflow/job/step `env:` block, NOT the runner's
+          # environment variables, so that expression evaluated to an empty
+          # string and NDK_DIR became "/ndk/27.0.12077973" - ffmpeg's
           # configure then died with "C compiler test failed" and killed the
           # v0.5.9 release (run 47158764645, 2026-12-03). The v0.5.8 release
           # passed this step, so only the variable resolution regressed.
@@ -240,12 +240,11 @@ jobs:
             echo
             cat .github/release_notes.md
           } > /tmp/release-body.md
-          echo "BODY=/tmp/release-body.md" >> "$GITHUB_ENV"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          body_path: ${{ env.BODY }}
+          body_path: /tmp/release-body.md
           # Deliberately NO `generate_release_notes`: GitHub's auto-generated
           # "What's Changed" list appends every commit title since the previous
           # tag, and this repo's history mentions things App Store review and
