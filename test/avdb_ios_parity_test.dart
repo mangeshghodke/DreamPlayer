@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_helper.dart';
+
 /// AVDb is shared Dart and `main()` registers it unconditionally, so the iOS
 /// build gets exactly the Android behaviour. These tests keep it that way:
 ///
@@ -60,12 +62,13 @@ void main() {
       await tester.pumpWidget(wrapApp());
       await openMetadata(tester);
 
-      expect(find.text('AVDb'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('providerCell-external')));
-      await tester.pumpAndSettle();
+      final enableAvdb = AppLocalizations.of(
+        tester.element(find.byType(SettingsScreen)),
+      ).settingsEnableAvdb;
+      await selectMetadataProvider(tester, 'AVDb');
 
-      expect(find.text('Enable AVDb'), findsOneWidget);
-      final toggle = find.widgetWithText(SwitchListTile, 'Enable AVDb');
+      expect(find.text(enableAvdb), findsOneWidget);
+      final toggle = find.widgetWithText(SwitchListTile, enableAvdb);
       expect(toggle, findsOneWidget);
       await tester.ensureVisible(toggle);
       await tester.tap(toggle);

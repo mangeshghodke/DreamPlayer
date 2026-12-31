@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -54,6 +55,7 @@ void main() {
 
   testWidgets('AC-3 labels align with the transcode switch row',
       (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     await openAudioSection(tester);
 
     final transcodeTitle =
@@ -63,6 +65,23 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
+    // The settings list is lazy: capture this left edge before scrolling down,
+    // which can evict the row from the tree.
+    final transcodeLeft = leftOf(tester, transcodeTitle);
+
+    // The AC-3 volume block is its own collapsed ExpansionTile; expand it so
+    // its labels are in the tree before comparing left edges.
+    final ac3VolumeTile = find.text(
+      AppLocalizations.of(tester.element(find.byType(SettingsScreen)))
+          .settingsAc3VolumeTitle,
+    );
+    await tester.scrollUntilVisible(
+      ac3VolumeTile,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(ac3VolumeTile);
+    await tester.pumpAndSettle();
 
     // A row ABOVE the AC-3 block and a label INSIDE it must share a left edge.
     final channelLabel = find.text('All Channels (Amplification)');
@@ -74,8 +93,10 @@ void main() {
 
     expect(
       leftOf(tester, channelLabel),
-      closeTo(leftOf(tester, transcodeTitle), 1),
+      closeTo(transcodeLeft, 1),
       reason: 'the AC-3 channel labels must align with the Audio section rows',
     );
+
+    debugDefaultTargetPlatformOverride = null;
   });
 }

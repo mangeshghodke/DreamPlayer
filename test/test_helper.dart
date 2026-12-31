@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dream_player/l10n/app_localizations.dart';
+import 'package:dream_player/services/the_tvdb_client.dart';
 
 /// Wraps a widget in a MaterialApp with the app's localization delegates so
 /// that `AppLocalizations.of(context)` works in widget tests.
@@ -43,4 +44,45 @@ void setPhoneViewport(WidgetTester tester) {
 void resetViewport(WidgetTester tester) {
   tester.view.resetPhysicalSize();
   tester.view.resetDevicePixelRatio();
+}
+
+/// The provider labels currently offered by the Settings metadata dropdown.
+///
+/// Only the selected label is in the tree while the dropdown is closed, so
+/// open it first and read every [DropdownMenuItem] before returning.
+Future<List<String>> metadataProviderMenuLabels(WidgetTester tester) async {
+  final dropdown = find.byType(DropdownButton<MetadataProviderChoice>);
+  await tester.scrollUntilVisible(
+    dropdown,
+    250,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.ensureVisible(dropdown);
+  await tester.pumpAndSettle();
+  await tester.tap(dropdown);
+  await tester.pumpAndSettle();
+  return find
+      .descendant(
+        of: find.byType(DropdownMenuItem<MetadataProviderChoice>),
+        matching: find.byType(Text),
+      )
+      .evaluate()
+      .map((element) => (element.widget as Text).data ?? '')
+      .toList();
+}
+
+/// Opens the Settings metadata dropdown and selects the item labelled [label].
+Future<void> selectMetadataProvider(WidgetTester tester, String label) async {
+  await metadataProviderMenuLabels(tester);
+  final item = find.descendant(
+    of: find.byType(DropdownMenuItem<MetadataProviderChoice>),
+    matching: find.text(label),
+  );
+  expect(
+    item,
+    findsOneWidget,
+    reason: 'provider "$label" must be offered in the metadata dropdown',
+  );
+  await tester.tap(item);
+  await tester.pumpAndSettle();
 }

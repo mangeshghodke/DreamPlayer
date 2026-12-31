@@ -2599,7 +2599,10 @@ List<Widget> _sectionPlayer() => [
                         AppLocalizations.of(context).settingsAc3VolumeTitle,
                       ),
                       subtitle: Text(_ac3Volume.summaryLabel()),
-                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      // No left inset: _ac3VolumeBody() already applies the
+                      // 56dp leading-icon inset, so extra childrenPadding would
+                      // push its labels 16dp out of line with the switch rows.
+                      childrenPadding: const EdgeInsets.fromLTRB(0, 0, 16, 12),
                       children: _ac3VolumeBody(),
                     ),
                   // === Volume Boost / Night Mode (both engines) ===

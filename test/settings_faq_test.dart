@@ -134,7 +134,7 @@ void main() {
 
       // Provider FIRST, then only that provider's credential. TMDB is the
       // default, so TMDB's key field shows and TheTVDB's does not - but both
-      // are reachable through the provider table.
+      // are reachable through the provider dropdown.
       expect(
         find.text(
           AppLocalizations.of(
@@ -144,18 +144,11 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('TheTVDB API key'), findsNothing);
-      for (final name in const ['tmdb', 'theTvdb']) {
-        expect(
-          find.byKey(ValueKey('providerCell-$name')),
-          findsOneWidget,
-          reason: 'both providers must be offered in the provider table',
-        );
-      }
 
       // Issue #46: the long intro paragraph is gone. It had to go - it was
       // three screens of prose in front of two buttons - but the guarantee it
       // was making (TMDB is NOT mandatory) now has to come from somewhere, so
-      // assert it structurally: the adult toggle and both provider tiles are
+      // assert it structurally: the adult toggle and the provider dropdown are
       // the whole section.
       expect(
         find.textContaining('You can use either one on its own'),
@@ -163,6 +156,11 @@ void main() {
         reason: 'the verbose Metadata intro must stay removed',
       );
       expect(find.text('Include adult content'), findsOneWidget);
+      expect(
+        await metadataProviderMenuLabels(tester),
+        containsAll(['TMDB', 'TheTVDB']),
+        reason: 'both providers must be offered in the metadata dropdown',
+      );
 
       debugDefaultTargetPlatformOverride = null;
     });

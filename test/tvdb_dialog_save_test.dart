@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_helper.dart';
+
 import 'package:dream_player/l10n/app_localizations.dart';
 import 'package:dream_player/screens/settings_screen.dart';
 
@@ -87,8 +89,7 @@ void main() {
 
     // TheTVDB's credential field is only shown once TheTVDB is the selected
     // provider (issue #46), so pick it first. Default is TMDB.
-    await openRow(tester, find.byKey(const ValueKey('providerCell-theTvdb')));
-    await tester.pumpAndSettle();
+    await selectMetadataProvider(tester, 'TheTVDB');
 
     final tvdbTile = find.text('TheTVDB API key');
     expect(tvdbTile, findsOneWidget);

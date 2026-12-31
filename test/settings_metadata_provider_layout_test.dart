@@ -1,23 +1,26 @@
 import 'package:dream_player/l10n/app_localizations.dart';
 import 'package:dream_player/services/metadata_provider_adapter.dart';
 import 'package:dream_player/services/tmdb_client.dart';
+import 'package:dream_player/services/the_tvdb_client.dart';
 import 'package:dream_player/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The metadata-provider control was a `SegmentedButton` holding "TMDB",
+import 'test_helper.dart';
+
+/// The metadata-provider control used to be a `SegmentedButton` holding "TMDB",
 /// "TheTVDB" and (once AVDb registered) an external chip - each segment
-/// carrying an ICON as well as its label.
+/// carrying an ICON as well as its label. A SegmentedButton lays its segments
+/// out in a single non-wrapping row and clips when they do not fit, so on a
+/// narrow phone at the app's 1.3x text clamp "TheTVDB" did not fit.
 ///
-/// A SegmentedButton lays its segments out in a single non-wrapping row and
-/// clips when they do not fit, so on a narrow phone at the app's 1.3x text
-/// clamp "TheTVDB" did not fit and the control looked broken. `Wrap` +
-/// a custom three-cell box, which is the only shape that guarantees one line:
-/// the cells are equal by construction and cannot wrap.
+/// It is now a full-width `DropdownButton` (D-pad navigable since the TV
+/// select-key work): the selected label occupies one line and cannot wrap or
+/// clip, and every provider stays reachable from the menu at any width.
 ///
 /// These tests assert the real thing: no overflow, at the narrowest supported
-/// width, with the external provider present (three chips) and text scaled up.
+/// width, with the external provider present (three choices) and text scaled up.
 class _FakeAdapter extends MetadataProviderAdapter {
   @override
   String get id => 'fake';
@@ -122,9 +125,9 @@ void main() {
     }
   }
 
-  // The external chip only exists once an adapter registers, which AVDb does
-  // at startup - so the three-chip case is the real one.
-  testWidgets('three provider chips do not overflow on a small phone',
+  // The external choice only exists once an adapter registers, which AVDb does
+  // at startup - so the three-provider case is the real one.
+  testWidgets('three provider choices do not overflow on a small phone',
       (tester) async {
     await expectNoOverflow(
       tester,
@@ -134,7 +137,7 @@ void main() {
     );
   });
 
-  testWidgets('three provider chips fit at the common phone width',
+  testWidgets('three provider choices fit at the common phone width',
       (tester) async {
     await expectNoOverflow(
       tester,
@@ -144,7 +147,7 @@ void main() {
     );
   });
 
-  testWidgets('all three chips stay on ONE line at 411dp (reporter device)',
+  testWidgets('all three providers are reachable at 411dp (reporter device)',
       (tester) async {
     // The reporter's screenshot showed TMDB + TheTVDB on one line and AVDb
     // alone on the next. Pin the exact case.
@@ -162,18 +165,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    final rects = <Rect>[
-      for (final name in const ['tmdb', 'theTvdb', 'external'])
-        tester.getRect(find.byKey(ValueKey('providerCell-$name'))),
-    ];
-    final tops = {for (final r in rects) r.top.toStringAsFixed(2)};
     expect(
-      tops.length,
-      1,
-      reason: 'all three cells must share one line, got tops=$tops',
+      await metadataProviderMenuLabels(tester),
+      containsAll(['TMDB', 'TheTVDB', 'AVDb']),
+      reason: 'all three providers must be offered in the dropdown menu',
     );
-    final widths = {for (final r in rects) r.width.toStringAsFixed(2)};
-    expect(widths.length, 1, reason: 'cells must be equal width, got $widths');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a very large text scale still does not overflow',
@@ -186,10 +183,8 @@ void main() {
     );
   });
 
-  testWidgets('the provider chips are the same width and evenly spaced',
+  testWidgets('the provider dropdown is full width and shows its label',
       (tester) async {
-    // Ragged chips read as broken. They must share a width AND sit on the same
-    // baseline, so the row looks like a control rather than three loose pills.
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
@@ -204,45 +199,15 @@ void main() {
     await tester.tap(metadata);
     await tester.pumpAndSettle();
 
-    // Measure the CELLS, not the labels: a label sizes to its own text, and
-    // the longest one is scaled down inside its cell. Uniformity is a property
-    // of the boxes.
-    final chips = <Rect>[
-      for (final name in const ['tmdb', 'theTvdb', 'external'])
-        tester.getRect(find.byKey(ValueKey('providerCell-$name'))),
-    ];
-
-    final widths = {for (final r in chips) r.width.toStringAsFixed(2)};
+    final dropdown = find.byType(DropdownButton<MetadataProviderChoice>);
+    expect(dropdown, findsOneWidget);
+    final dropdownRect = tester.getRect(dropdown);
     expect(
-      widths.length,
-      1,
-      reason: 'provider chips must share a width, got $widths',
+      dropdownRect.width,
+      closeTo(390 - 32, 1),
+      reason: 'the provider dropdown must span the padded row width',
     );
-
-    // Chips that fit share a row, and that row is evenly spaced. (The Wrap
-    // deliberately breaks to a second row when they cannot - that is what
-    // keeps 320dp honest - so only compare chips on the FIRST row.)
-    final firstTop = chips.first.top;
-    final firstRow = chips.where((r) => (r.top - firstTop).abs() < 1).toList();
-    expect(
-      firstRow.length,
-      chips.length,
-      reason: 'all ${chips.length} provider chips must be on ONE line at '
-          '390dp - they wrapped onto a second row, which is the reported bug',
-    );
-    final gaps = <double>[];
-    for (var i = 1; i < firstRow.length; i++) {
-      gaps.add(firstRow[i].left - firstRow[i - 1].right);
-    }
-    final gapSet = {for (final g in gaps) g.toStringAsFixed(2)};
-    expect(
-      gapSet.length,
-      1,
-      reason: 'chips on the same row must be evenly spaced, gaps=$gapSet',
-    );
-    // And they share a baseline, i.e. the same vertical extent.
-    final heights = {for (final r in firstRow) r.height.toStringAsFixed(2)};
-    expect(heights.length, 1, reason: 'chips must be the same height');
+    expect(isFullyLaidOut(tester, find.text('TMDB')), isTrue);
   });
 
   testWidgets('TheTVDB is selectable and its label is intact', (tester) async {
@@ -261,8 +226,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // The label must survive the refactor - a truncated "TheTVD…" is the bug
-    // being fixed, so assert the full string is rendered, not elided.
+    // being fixed, so assert the full string is selectable and rendered.
+    await selectMetadataProvider(tester, 'TheTVDB');
     expect(find.text('TheTVDB'), findsOneWidget);
-    expect(find.text('TMDB'), findsOneWidget);
+    expect(isFullyLaidOut(tester, find.text('TheTVDB')), isTrue);
+    expect(
+      await metadataProviderMenuLabels(tester),
+      containsAll(['TMDB', 'TheTVDB', 'AVDb']),
+    );
   });
 }
