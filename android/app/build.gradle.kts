@@ -100,7 +100,7 @@ android {
         //
         // Last published: v0.6.1 -> 56. Next release must exceed the previous
         // tag's versionCode or release.yml fails the build.
-        versionCode = 57
+        versionCode = 58
         versionName = flutter.versionName
     }
 
