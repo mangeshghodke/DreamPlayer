@@ -95,6 +95,11 @@ void main() {
 
   test('install wires FlutterError.onError to the file', () async {
     final previous = FlutterError.onError;
+    // install() forwards to the handler it replaced. The test binding's
+    // handler would report the synthetic error below to the framework as an
+    // uncaught exception, making the full `flutter test` suite flaky, so give
+    // install() an inert previous handler for this test.
+    FlutterError.onError = (FlutterErrorDetails details) {};
     addTearDown(() => FlutterError.onError = previous);
 
     CrashLog.install();
