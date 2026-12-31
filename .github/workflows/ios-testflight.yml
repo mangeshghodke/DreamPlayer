@@ -1,0 +1,53 @@
+name: iOS TestFlight Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      build_name:
+        description: 'Marketing version (e.g. 0.6.2)'
+        required: true
+        default: '0.6.2'
+      build_number:
+        description: 'Build number (e.g. 1)'
+        required: true
+        default: '1'
+
+jobs:
+  build-and-upload:
+    runs-on: macos-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.x'
+          channel: stable
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Build iOS IPA (release)
+        run: |
+          flutter build ipa --release \
+            --build-name=${{ github.event.inputs.build_name || '0.6.2' }} \
+            --build-number=${{ github.event.inputs.build_number || '1' }}
+
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          IPA_PATH=$(find build/ios/ipa -name "*.ipa" | head -1)
+          echo "IPA: $IPA_PATH"
+          xcrun altool --upload-app \
+            -f "$IPA_PATH" \
+            -t ios \
+            --apiKey "$ASC_KEY_ID" \
+            --apiIssuer "$ASC_ISSUER_ID"
