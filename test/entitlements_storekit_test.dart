@@ -604,6 +604,71 @@ void main() {
     });
   });
 
+  group('paywall safe area (iPhone status bar)', () {
+    // The 2027-01-01 report: on a notched iPhone the paywall's title row and
+    // the "i" button rendered UNDER the status bar, over the battery icon.
+    // Root cause: showModalBottomSheet's default useSafeArea=false wraps the
+    // content in MediaQuery.removePadding(removeTop: true), so the sheet's
+    // own SafeArea sees zero top padding (the Flutter SDK strips BOTH
+    // padding.top and viewPadding.top). The fix restates the ambient
+    // MediaQuery captured outside the route, so the inner SafeArea insets
+    // the content while the dark background stays full-bleed.
+
+    Future<void> openPaywall(WidgetTester tester) async {
+      final e = Entitlements.instance;
+      await e.setDebugFreeUser(true);
+      addTearDown(() async => e.setDebugFreeUser(false));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            // A notched iPhone: 59pt top safe area.
+            data: const MediaQueryData(
+              padding: EdgeInsets.only(top: 59),
+              viewPadding: EdgeInsets.only(top: 59),
+            ),
+            child: Builder(
+              builder: (context) => Scaffold(
+                body: ElevatedButton(
+                  onPressed: () => showPaywall(context),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('the paywall title sits below the status bar',
+        (tester) async {
+      await openPaywall(tester);
+
+      final titleTop =
+          tester.getTopLeft(find.text('Unlock DreamPlayer Premium')).dy;
+      // The sheet is full-height in this window, so without the safe-area
+      // fix the title lands at its 16pt inner padding - over the status bar.
+      expect(titleTop, greaterThanOrEqualTo(59));
+    });
+
+    testWidgets('the features sheet title sits below the status bar',
+        (tester) async {
+      await openPaywall(tester);
+
+      // The "i" button in the paywall title row opens the features sheet.
+      await tester.tap(find.byIcon(Icons.info_outline));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final titleTop = tester.getTopLeft(find.text("What's included")).dy;
+      expect(titleTop, greaterThanOrEqualTo(59));
+    });
+  });
+
   group('Restore Purchases verdict (signed-out semantics)', () {
     // Apple's sandbox-testing guidance: "Signing out of Media & Purchases
     // can remove your access to purchased content" - a purchase belongs to

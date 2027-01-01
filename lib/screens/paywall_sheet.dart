@@ -31,11 +31,24 @@ Future<bool> showPaywall(BuildContext context,
     return false;
   }
   IapLog.instance.log('PAYWALL', 'showPaywall: opening sheet, isAdvanced=${e.isAdvanced}, trialActive=${e.trialActive}');
+  // showModalBottomSheet's default useSafeArea=false strips the top safe-area
+  // padding (MediaQuery.removePadding removes BOTH padding.top and
+  // viewPadding.top), which makes the sheet's own SafeArea a no-op at the top:
+  // on a notched iPhone the title row rendered UNDER the status bar, over the
+  // battery icon (2027-01-01 report). Capture the ambient MediaQuery OUTSIDE
+  // the route and restate it inside the builder so the inner SafeArea gets its
+  // top padding back - while the dark background stays full-bleed (useSafeArea:
+  // true would inset the background too, leaving a seam at the top). No text
+  // fields live in this sheet, so freezing the captured viewInsets is safe.
+  final ambientMediaQuery = MediaQuery.of(context);
   final result = await showModalBottomSheet<bool>(
     context: context,
     backgroundColor: const Color(0xFF1C1C1E),
     isScrollControlled: true,
-    builder: (_) => PaywallSheet(closeOnEntitlement: closeOnEntitlement),
+    builder: (_) => MediaQuery(
+      data: ambientMediaQuery,
+      child: PaywallSheet(closeOnEntitlement: closeOnEntitlement),
+    ),
   );
   IapLog.instance.log('PAYWALL', 'showPaywall: sheet closed, result=$result');
   return result ?? false;
@@ -337,11 +350,19 @@ class _PaywallSheetState extends State<PaywallSheet> {
   }
 
   void _showFeatures() {
+    // Same safe-area fix as showPaywall: this sheet's context sits inside the
+    // paywall route, whose MediaQuery was already restated there - capture it
+    // and restate it again for THIS route, or the features sheet's SafeArea
+    // is stripped of its top padding the same way (title under the status bar).
+    final ambientMediaQuery = MediaQuery.of(context);
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF1C1C1E),
       isScrollControlled: true,
-      builder: (_) => const _FeaturesSheet(),
+      builder: (_) => MediaQuery(
+        data: ambientMediaQuery,
+        child: const _FeaturesSheet(),
+      ),
     );
   }
 
