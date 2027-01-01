@@ -3956,7 +3956,14 @@ class _FontPickerSheetState extends State<_FontPickerSheet> {
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.85,
-      maxChildSize: 0.95,
+      // Safe-area cap (audit 2027-01-01): the modal route strips the top
+      // safe-area padding (useSafeArea defaults to false) and this sheet has
+      // no inner SafeArea, so the cap is the only thing keeping the search
+      // field out of the iPhone status-bar zone. At maxChildSize X the top
+      // edge sits at (1-X) of the screen: 0.95 put it 16pt under the status
+      // bar at full drag; 0.9 keeps it >= 85pt on iPhone (>= 66pt on SE),
+      // clear of the 59pt zone. The 0.85 opening size is unchanged.
+      maxChildSize: 0.9,
       builder: (context, scrollController) => Column(
         children: [
           Padding(
