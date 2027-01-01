@@ -1137,4 +1137,64 @@ void main() {
       expect(tmd, contains('String? profileUrl({int width = 185})'));
     });
   });
+
+  // Issue #80 follow-up: the reporter's shows were matched BEFORE the
+  // offline-title prefetch shipped, so resolveFolder returned them from
+  // cache and never reached _resolveFolderNow - the only place the bulk
+  // prefetch used to fire. The prefetch must therefore ALSO fire from the
+  // cached path, at most once per show per session, and retry after a
+  // failure (offline launch) instead of latching.
+  group('Issue #80 follow-up: cached-path episode-title prefetch', () {
+    test('resolveFolder fires the bulk prefetch for an already-cached TV show',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final service = TmdService.instance;
+      service.debugResetForTest();
+      const movie = TmdMovie(id: 901, title: 'Pluribus', kind: TmdKind.tv);
+      await TmdStore.save(
+        'folder:pluribus-80',
+        TmdMeta(movie: movie, folderSeason: 1),
+      );
+      final meta =
+          await service.resolveFolder('folder:pluribus-80', 'Pluribus');
+      // The cached entry is returned untouched (poster/title survive)...
+      expect(meta, isNotNull);
+      expect(meta!.movie.title, 'Pluribus');
+      // ...and the bulk episode-title prefetch was kicked off for it.
+      expect(service.isEpisodeTitlePrefetchFired('folder:pluribus-80'), isTrue);
+    });
+
+    test('the prefetch fires at most once per show per session', () async {
+      SharedPreferences.setMockInitialValues({});
+      final service = TmdService.instance;
+      service.debugResetForTest();
+      const movie = TmdMovie(id: 902, title: 'House', kind: TmdKind.tv);
+      await TmdStore.save(
+        'folder:house-80',
+        TmdMeta(movie: movie, folderSeason: 2),
+      );
+      await service.resolveFolder('folder:house-80', 'House');
+      final afterFirst = service.episodeTitlePrefetchFireCount;
+      expect(afterFirst, 1);
+      // Second visit to the same show: guard blocks a re-fire.
+      await service.resolveFolder('folder:house-80', 'House');
+      expect(service.episodeTitlePrefetchFireCount, afterFirst);
+    });
+
+    test('movies never trigger the episode-title prefetch', () async {
+      SharedPreferences.setMockInitialValues({});
+      final service = TmdService.instance;
+      service.debugResetForTest();
+      const movie = TmdMovie(id: 903, title: 'Inception', kind: TmdKind.movie);
+      await TmdStore.save(
+        'folder:inception-80',
+        TmdMeta(movie: movie, folderSeason: 1),
+      );
+      final meta =
+          await service.resolveFolder('folder:inception-80', 'Inception');
+      expect(meta, isNotNull);
+      expect(service.isEpisodeTitlePrefetchFired('folder:inception-80'),
+          isFalse);
+    });
+  });
 }

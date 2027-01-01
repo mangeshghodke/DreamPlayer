@@ -2789,11 +2789,44 @@ class TmdService extends ChangeNotifier {
   }
   bool _loaded = false;
 
+  /// Issue #80 follow-up: shows whose bulk episode-title prefetch has FIRED
+  /// this session without failing yet. Membership blocks a re-fire (the
+  /// common case: the prefetch completed, every season's episodes are in
+  /// the store). A FAILED attempt - offline launch, the exact #80 workflow -
+  /// removes itself so the next [resolveFolder] retries once connectivity is
+  /// back, instead of latching "attempted" forever.
+  final Set<String> _episodeTitlePrefetchFired = <String>{};
+
+  /// How many times [_prefetchAllEpisodeTitles] actually started this
+  /// session (guard-passed fires only). Diagnostics + test assertions.
+  int _episodeTitlePrefetchFireCount = 0;
+
   /// Last prefetch list - used by [_staggerPrefetch] to carry resolved meta
   /// to sibling files in the same series after each individual resolve.
   List<VideoItem> _lastPrefetchVideos = const [];
 
   bool get loaded => _loaded;
+
+  /// Issue #80 follow-up test hook: whether the bulk episode-title prefetch
+  /// has been kicked off for [identityKey] this session (and not failed).
+  @visibleForTesting
+  bool isEpisodeTitlePrefetchFired(String identityKey) =>
+      _episodeTitlePrefetchFired.contains(identityKey);
+
+  /// Issue #80 follow-up test hook: total guard-passed prefetch fires.
+  @visibleForTesting
+  int get episodeTitlePrefetchFireCount => _episodeTitlePrefetchFireCount;
+
+  /// Test-only: rewind the session-scoped state so a test can seed
+  /// [TmdStore] and then observe [resolveFolder]'s cached path from a clean
+  /// slate (the singleton's `_loaded` latch would otherwise skip the reload).
+  @visibleForTesting
+  void debugResetForTest() {
+    _loaded = false;
+    _cache.clear();
+    _episodeTitlePrefetchFired.clear();
+    _episodeTitlePrefetchFireCount = 0;
+  }
 
   void refreshTheTvdbCredentials() {
     _theTvdb.invalidateToken();
@@ -3431,6 +3464,16 @@ static int? _trailingPartNumber(String folderName) {
     debugPrint(
       'TMDB resolveFolder("$metadataKey","$folderName") cached=$cached keepSeasons=${cached?.seasons[cached.folderSeason ?? -1]?.posterPath != null}',
     );
+    // Issue #80 follow-up: shows matched BEFORE the offline-title prefetch
+    // shipped return from the cache paths below and never reach
+    // _resolveFolderNow, where the bulk prefetch used to be the only trigger
+    // - so those shows never got their episode titles backfilled and the
+    // reporter still saw raw filenames offline. Kick the prefetch from the
+    // cached path too. It is self-guarding: TV-only, at most one live
+    // attempt per show per session, and a failed attempt (offline launch)
+    // retries on the next visit. Fires before every `return cached` path,
+    // including manual matches.
+    if (cached != null) _prefetchAllEpisodeTitles(metadataKey, cached.movie);
     // A user-pinned "Fix match" entry is sacred: re-resolution (home refresh,
     // library rescan, prefetch) must NEVER overwrite it - the old path
     // recalculated the match from the folder name every call and silently
@@ -3933,40 +3976,55 @@ static int? _trailingPartNumber(String folderName) {
   void _prefetchAllEpisodeTitles(String identityKey, TmdMovie movie) {
     // Only prefetch if it's a TV show.
     if (movie.kind != TmdKind.tv) return;
-    
+    // Issue #80 follow-up: at most one live attempt per show per session.
+    // The guard is what makes the cached-path trigger in resolveFolder safe
+    // to call on every visit - and the fresh path below can still call this
+    // without double-firing.
+    if (_episodeTitlePrefetchFired.contains(identityKey)) return;
+    _episodeTitlePrefetchFired.add(identityKey);
+    _episodeTitlePrefetchFireCount++;
+
     // Use a small delay to avoid blocking the current frame and to allow
     // the initial metadata to be displayed first.
     Future.delayed(const Duration(milliseconds: 500), () async {
+      // Issue #80 follow-up: a FAILED attempt (offline launch - the exact
+      // workflow this issue is about) un-marks the show so the next
+      // resolveFolder retries once connectivity is back. Only a completed
+      // pass keeps the membership (i.e. "done for this session").
+      var completed = false;
       try {
         final meta = _cache[identityKey];
         if (meta == null || meta.movie.kind != TmdKind.tv) return;
-        
+
         // Get the list of season names/numbers from the API.
         final seasonNames = await _seasonNamesFor(movie);
         if (seasonNames.isEmpty) return;
-        
+
         // Fetch each season's episodes. seasonFor() will cache them.
         // We do this sequentially to avoid overwhelming the API.
         for (final seasonNumber in seasonNames.keys) {
           if (seasonNumber <= 0) continue; // Skip specials
-          
+
           // Check if we already have this season cached with episodes.
           final cached = _cache[identityKey];
           if (cached?.seasons[seasonNumber]?.episodes.isNotEmpty == true) {
             continue; // Already cached, skip
           }
-          
+
           // Fetch and cache the season's episodes.
           await seasonFor(identityKey, seasonNumber);
-          
+
           // Small delay between seasons to be polite to the API.
           await Future.delayed(const Duration(milliseconds: 200));
         }
-        
+
+        completed = true;
         debugPrint('TMDB _prefetchAllEpisodeTitles: completed for $identityKey');
       } catch (e) {
         // Silent failure - this is a best-effort prefetch.
         debugPrint('TMDB _prefetchAllEpisodeTitles: failed for $identityKey: $e');
+      } finally {
+        if (!completed) _episodeTitlePrefetchFired.remove(identityKey);
       }
     });
   }
