@@ -31,23 +31,34 @@ Future<bool> showPaywall(BuildContext context,
     return false;
   }
   IapLog.instance.log('PAYWALL', 'showPaywall: opening sheet, isAdvanced=${e.isAdvanced}, trialActive=${e.trialActive}');
-  // showModalBottomSheet's default useSafeArea=false strips the top safe-area
-  // padding (MediaQuery.removePadding removes BOTH padding.top and
-  // viewPadding.top), which makes the sheet's own SafeArea a no-op at the top:
-  // on a notched iPhone the title row rendered UNDER the status bar, over the
-  // battery icon (2027-01-01 report). Capture the ambient MediaQuery OUTSIDE
-  // the route and restate it inside the builder so the inner SafeArea gets its
-  // top padding back - while the dark background stays full-bleed (useSafeArea:
-  // true would inset the background too, leaving a seam at the top). No text
-  // fields live in this sheet, so freezing the captured viewInsets is safe.
+  // User request 2027-01-01: the paywall opened bottom-to-top all the way to
+  // the status bar; it must be a HALF-SCREEN sheet instead. A bottom-anchored
+  // sheet at half the screen height can never reach the status-bar zone, so
+  // the overlap is gone by construction.
+  //
+  // The ambient MediaQuery is still captured OUTSIDE the route and restated
+  // inside the builder: showModalBottomSheet's default useSafeArea=false
+  // strips the top padding (MediaQuery.removePadding), and the features sheet
+  // opened from this one's info button captures the ambient from HERE - it
+  // needs the real values to restate for its own route. No text fields live
+  // in this sheet, so freezing the captured viewInsets is safe.
   final ambientMediaQuery = MediaQuery.of(context);
   final result = await showModalBottomSheet<bool>(
     context: context,
     backgroundColor: const Color(0xFF1C1C1E),
     isScrollControlled: true,
-    builder: (_) => MediaQuery(
+    // The cap reads the size from the BUILDER's context, not from the captured
+    // ambient: removePadding preserves size, so this is the real window height
+    // in production AND in tests (a test wrapper may restate only padding,
+    // leaving the captured ambient's size at zero).
+    builder: (sheetContext) => MediaQuery(
       data: ambientMediaQuery,
-      child: PaywallSheet(closeOnEntitlement: closeOnEntitlement),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.5,
+        ),
+        child: PaywallSheet(closeOnEntitlement: closeOnEntitlement),
+      ),
     ),
   );
   IapLog.instance.log('PAYWALL', 'showPaywall: sheet closed, result=$result');
@@ -469,7 +480,14 @@ class _PaywallSheetState extends State<PaywallSheet> {
     // No Spacer: a flex child in a scroll view's unbounded height is itself an
     // error. `spaceBetween` across exactly two groups needs no flex child and
     // distributes only the slack between them.
+    //
+    // top:false - the sheet is capped at half the screen (showPaywall) and is
+    // bottom-anchored, so it can never reach the status-bar zone; inset the
+    // top anyway and the half-screen sheet would carry a 59pt dead strip. The
+    // bottom inset (home indicator) still applies - removePadding only strips
+    // the top.
     return SafeArea(
+      top: false,
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           child: ConstrainedBox(

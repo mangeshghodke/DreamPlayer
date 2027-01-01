@@ -655,6 +655,18 @@ void main() {
       expect(titleTop, greaterThanOrEqualTo(59));
     });
 
+    testWidgets('the paywall sheet is capped at half the screen height',
+        (tester) async {
+      // User request 2027-01-01: the paywall opened bottom-to-top all the way
+      // to the status bar; it must be a half-screen sheet instead. Half the
+      // 600pt test window = 300pt - a bottom-anchored sheet at that height
+      // can never reach the status-bar zone, by construction.
+      await openPaywall(tester);
+
+      final size = tester.getSize(find.byType(PaywallSheet));
+      expect(size.height, lessThanOrEqualTo(301));
+    });
+
     testWidgets('the features sheet title sits below the status bar',
         (tester) async {
       await openPaywall(tester);
