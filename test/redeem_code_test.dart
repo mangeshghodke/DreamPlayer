@@ -15,15 +15,24 @@ void main() {
   });
 
   group('redeemOfferCode wiring (source-reading: the StoreKit channel cannot run under flutter test)', () {
-    test('presents Apple\'s sheet, revalidates, and gates on iOS', () {
+    test('presents Apple\'s sheet, polls for the transaction, and gates on iOS',
+        () {
       final s = File('lib/services/entitlements.dart').readAsStringSync();
       expect(s, contains('Future<bool> redeemOfferCode()'));
       expect(s, contains('presentCodeRedemptionSheet()'));
-      expect(s, contains("revalidate(reason: 'offer code redeemed')"));
+      // The sheet returns no result and StoreKit can deliver the transaction
+      // seconds late (2027-01-01 report: Apple's sheet showed a transient
+      // "unable to redeem" while the redemption completed server-side, and
+      // the app only unlocked on a later foreground revalidate). The redeem
+      // path therefore POLLS for the transaction instead of one immediate
+      // revalidate, which reported the wrong answer.
+      expect(s, contains('pollForEntitlement('));
+      expect(s, contains("reason: 'offer code redeemed'"));
       // Off-iOS and absent-addition guards come before any plugin call.
       expect(s, contains('defaultTargetPlatform != TargetPlatform.iOS'));
       expect(s, contains('is! InAppPurchaseStoreKitPlatformAddition'));
-      // The purchase stream is started so a late transaction is still caught.
+      // The purchase stream is started so a transaction landing even later
+      // than the poll window is still caught.
       expect(s, contains('startPurchaseListener()'));
     });
   });

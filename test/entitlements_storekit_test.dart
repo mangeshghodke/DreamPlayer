@@ -687,4 +687,73 @@ void main() {
       expect(block, isNot(contains('_forgetEntitledProduct')));
     });
   });
+
+  group('redeem offer code polls for a late transaction', () {
+    // The 2027-01-01 report: the friend's redemption sheet showed Apple's
+    // "unable to redeem" error, but the redemption HAD completed server-side
+    // - the app only unlocked later, via a foreground revalidate. The sheet
+    // returns no result and StoreKit can deliver the transaction seconds
+    // late, so a single immediate scan after the sheet closes reports the
+    // wrong answer. The redeem path must POLL until the transaction lands
+    // or the deadline passes - the same shape restorePurchases uses.
+
+    test('pollForEntitlement unlocks when the transaction lands late',
+        () async {
+      final e = Entitlements.instance;
+      var scans = 0;
+      final product = await e.pollForEntitlement(
+        scan: () async {
+          scans++;
+          if (scans < 3) {
+            return (
+              entitledProduct: null,
+              count: 0,
+              seen: const <String>[],
+              nonEntitled: const <String>[],
+            );
+          }
+          return (
+            entitledProduct: 'dp_premium_lifetime_2026',
+            count: 1,
+            seen: const <String>['dp_premium_lifetime_2026/Production'],
+            nonEntitled: const <String>[],
+          );
+        },
+        reason: 'test redeem poll',
+        deadline: const Duration(seconds: 5),
+        interval: const Duration(milliseconds: 5),
+      );
+      expect(product, 'dp_premium_lifetime_2026');
+      expect(e.storeKitEntitled, isTrue);
+      expect(e.activeProductId, 'dp_premium_lifetime_2026');
+      // It kept polling until the transaction showed up - it did not give
+      // up after the first empty scan (the bug).
+      expect(scans, 3);
+    });
+
+    test('pollForEntitlement gives up at the deadline without granting',
+        () async {
+      final e = Entitlements.instance;
+      var scans = 0;
+      final product = await e.pollForEntitlement(
+        scan: () async {
+          scans++;
+          return (
+            entitledProduct: null,
+            count: 0,
+            seen: const <String>[],
+            nonEntitled: const <String>[],
+          );
+        },
+        reason: 'test redeem poll',
+        deadline: const Duration(milliseconds: 60),
+        interval: const Duration(milliseconds: 10),
+      );
+      expect(product, isNull);
+      expect(e.storeKitEntitled, isFalse);
+      // It actually polled repeatedly - a single immediate scan would be
+      // the old buggy behaviour.
+      expect(scans, greaterThan(1));
+    });
+  });
 }

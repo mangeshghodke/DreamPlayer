@@ -1083,10 +1083,77 @@ class Entitlements extends ChangeNotifier {
       IapLog.instance.log('REDEEM', 'presentCodeRedemptionSheet threw: $e');
       return false;
     }
-    await revalidate(reason: 'offer code redeemed');
+    // The sheet returns no result, and StoreKit can deliver the transaction
+    // seconds late - Apple's sheet can even show a transient "unable to
+    // redeem" while the server completes the redemption (2027-01-01 report:
+    // the code DID work, but the app only unlocked on a later foreground
+    // revalidate because a single immediate scan missed the landing window).
+    // Poll the history until the transaction lands or the deadline passes -
+    // the same shape restorePurchases uses. Anything still missing after the
+    // deadline stays covered by the safety nets: the purchase stream
+    // listener, the foreground revalidate and the launch scan.
+    final product = await pollForEntitlement(
+      scan: _scanHistory,
+      reason: 'offer code redeemed',
+    );
     final entitled = isEntitled;
-    IapLog.instance.log('REDEEM', 'after sheet: entitled=$entitled');
+    IapLog.instance.log(
+      'REDEEM',
+      'after sheet: entitled=$entitled redeemed=$product',
+    );
     return entitled;
+  }
+
+  /// Polls [scan] until it reports an entitled product or [deadline] passes.
+  ///
+  /// On success: marks the session entitled, caches the product for the next
+  /// launch and notifies. Returns the entitled product id, or null when the
+  /// deadline passed with nothing entitled - the caller then reports the
+  /// state as-is; the purchase stream / foreground revalidate still cover a
+  /// transaction that lands even later.
+  ///
+  /// The scan is injected so the loop is testable without StoreKit: the
+  /// redemption sheet and the transaction cache cannot run under flutter
+  /// test, exactly like the restore poll it mirrors.
+  @visibleForTesting
+  Future<String?> pollForEntitlement({
+    required Future<
+        ({
+          String? entitledProduct,
+          int count,
+          List<String> seen,
+          List<String> nonEntitled,
+        })> Function() scan,
+    required String reason,
+    Duration deadline = const Duration(seconds: 12),
+    Duration interval = const Duration(milliseconds: 500),
+  }) async {
+    final end = DateTime.now().add(deadline);
+    while (true) {
+      final result = await scan();
+      _storeAnswered = true;
+      final product = result.entitledProduct;
+      if (product != null) {
+        _advanced = true;
+        _storeEntitled = true;
+        _activeProductId = product;
+        _purchaseFailed = false;
+        _purchaseCanceled = false;
+        await _rememberEntitledProduct(product);
+        IapLog.instance.log(reason, 'poll: entitled via $product');
+        notifyListeners();
+        return product;
+      }
+      if (!DateTime.now().isBefore(end)) {
+        IapLog.instance.log(
+          reason,
+          'poll: deadline passed, nothing entitled '
+          '(last scan: ${result.count} transaction(s))',
+        );
+        return null;
+      }
+      await Future<void>.delayed(interval);
+    }
   }
 
   /// Restore purchases - explicit user action only.

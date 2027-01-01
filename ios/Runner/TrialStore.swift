@@ -81,6 +81,10 @@ class TrialStore {
     var item: CFTypeRef?
     let status = SecItemCopyMatching(query as CFDictionary, &item)
     guard status == errSecSuccess, let data = item as? Data else { return nil }
+    // Only an exact 8-byte payload is a valid timestamp. Anything else is a
+    // corrupted or foreign write, and load(as: Int64.self) would read past
+    // the end of the buffer (undefined behaviour / crash).
+    guard data.count == MemoryLayout<Int64>.size else { return nil }
     return data.withUnsafeBytes { $0.load(as: Int64.self) }
   }
 
