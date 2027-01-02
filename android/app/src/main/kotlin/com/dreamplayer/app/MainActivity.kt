@@ -11,7 +11,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.widget.FrameLayout
 import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -92,6 +97,79 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /// Fire TV markers - the same set [isTvBox] consults. Fire TV's IME does
+    /// NOT gate IME startup on the served view's text-editor status, so the
+    /// verified-working Fire TV path keeps the plain FlutterView and is left
+    /// untouched (issue #81).
+    private fun isFireTv(context: Context): Boolean {
+        val pm = context.packageManager
+        if (pm.hasSystemFeature("com.amazon.hardware.fire_tv") ||
+            pm.hasSystemFeature("amazon.hardware.fire_tv")
+        ) {
+            return true
+        }
+        return try {
+            pm.getPackageInfo("com.amazon.tv.launcher", 0)
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
+
+    /// Issue #81 (flutter/flutter#177360): on Google TV devices the system
+    /// software keyboard only binds its key session to the served view when
+    /// that view reports itself as a text editor - InputMethodManagerService
+    /// answers every startInput whose focused view reports
+    /// `onCheckIsTextEditor() == false` with NO_EDITOR (the
+    /// `config_preventImeStartupUnlessTextEditor` overlay on Chromecast-class
+    /// boxes; Sony/Google TV keyboards behave the same). FlutterView never
+    /// overrides `onCheckIsTextEditor()`, so it always reports false: the
+    /// keyboard is drawn but its keys do nothing - "impossible to enter a
+    /// TMDB API key" (#81). The upstream fix (flutter/flutter#193074) ships
+    /// in Flutter 3.52 pre-releases only, so this is the app-side proxy the
+    /// other Flutter TV apps (plezy, md3Music) converged on.
+    ///
+    /// The proxy is a 1x1 focusable child of FlutterView that holds Android
+    /// focus in its place (`FOCUS_AFTER_DESCENDANTS` routes the engine's
+    /// requestFocus here too). It reports text-editor status, hands the IMM
+    /// Flutter's own InputConnection, and vouches for FlutterView so the
+    /// engine's showSoftInput/restartInput(flutterView) still pass the IMM's
+    /// served-view check. Keys are unaffected: FlutterView.dispatchKeyEvent
+    /// runs before descending to the focused child, so the D-pad keeps
+    /// driving Flutter.
+    private inner class TvImeProxyView(
+        context: Context,
+        private val flutterView: View,
+    ) : View(context) {
+        init {
+            isFocusable = true
+            isFocusableInTouchMode = true
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
+        override fun onCheckIsTextEditor(): Boolean = true
+
+        override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? =
+            flutterView.onCreateInputConnection(outAttrs)
+
+        override fun checkInputConnectionProxy(view: View): Boolean = view === flutterView
+    }
+
+    /// Installs [TvImeProxyView] inside FlutterView. TV-class, non-Fire TV
+    /// only; a no-op if the FlutterView is not up yet.
+    private fun installTvImeProxy() {
+        val fv = findViewById<View>(FLUTTER_VIEW_ID) as? ViewGroup
+        if (fv == null) {
+            android.util.Log.w("DreamPlayer", "TV IME proxy: FlutterView not found - skipped")
+            return
+        }
+        fv.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        val proxy = TvImeProxyView(this, fv)
+        fv.addView(proxy, FrameLayout.LayoutParams(1, 1))
+        if (fv.isFocused) proxy.requestFocus()
+        android.util.Log.i("DreamPlayer", "TV IME text-editor proxy installed")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Transparent window on TV: the SurfaceView renders behind
@@ -100,6 +178,9 @@ class MainActivity : FlutterActivity() {
         // background + dual SurfaceViews).
         if (isTvBox(this)) {
             window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+            // Issue #81: Google TV class only - Fire TV keeps its
+            // verified-working direct-IME path.
+            if (!isFireTv(this)) installTvImeProxy()
         }
 
         // Select the display's highest refresh rate so Flutter scrolls at the
