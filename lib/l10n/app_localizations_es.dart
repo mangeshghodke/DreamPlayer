@@ -1954,6 +1954,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tmdbKeyInvalid => 'La clave debe tener 32 caracteres';
 
   @override
+  String get apiKeyInvalid => 'Clave API no válida';
+
+  @override
+  String get apiKeyVerifyFailed =>
+      'No se pudo verificar - comprueba tu conexión';
+
+  @override
   String get apiKeyLabel => 'Clave API';
 
   @override

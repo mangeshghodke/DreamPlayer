@@ -1915,6 +1915,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tmdbKeyInvalid => '密钥必须为 32 个字符';
 
   @override
+  String get apiKeyInvalid => 'API 密钥无效';
+
+  @override
+  String get apiKeyVerifyFailed => '无法验证 - 请检查网络连接';
+
+  @override
   String get apiKeyLabel => 'API 密钥';
 
   @override

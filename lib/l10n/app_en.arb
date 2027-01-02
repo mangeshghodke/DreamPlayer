@@ -2505,6 +2505,8 @@
   "tmdbKeyHelp": "Get a free key at themoviedb.org/settings/api",
   "tmdbKeyHint": "32-character hex string",
   "tmdbKeyInvalid": "Key must be 32 characters",
+  "apiKeyInvalid": "Invalid API key",
+  "apiKeyVerifyFailed": "Couldn't verify - check your connection",
   "apiKeyLabel": "API key",
   "introDbKeyTitle": "TheIntroDB API key (optional)",
   "introDbKeyDesc": "Skip intro/recap/credits timestamps work keyless from theintrodb.org; a key only raises the rate limit.",

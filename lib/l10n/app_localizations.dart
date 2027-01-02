@@ -3716,6 +3716,18 @@ abstract class AppLocalizations {
   /// **'Key must be 32 characters'**
   String get tmdbKeyInvalid;
 
+  /// No description provided for @apiKeyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid API key'**
+  String get apiKeyInvalid;
+
+  /// No description provided for @apiKeyVerifyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t verify - check your connection'**
+  String get apiKeyVerifyFailed;
+
   /// No description provided for @apiKeyLabel.
   ///
   /// In en, this message translates to:

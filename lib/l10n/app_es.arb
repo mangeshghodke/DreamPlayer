@@ -2384,6 +2384,8 @@
   "tmdbKeyHelp": "Obtén una clave gratuita en themoviedb.org/settings/api",
   "tmdbKeyHint": "cadena hexadecimal de 32 caracteres",
   "tmdbKeyInvalid": "La clave debe tener 32 caracteres",
+  "apiKeyInvalid": "Clave API no válida",
+  "apiKeyVerifyFailed": "No se pudo verificar - comprueba tu conexión",
   "apiKeyLabel": "Clave API",
   "introDbKeyTitle": "Clave API de TheIntroDB (opcional)",
   "introDbKeyDesc": "Las marcas de tiempo de intro/recap/créditos funcionan sin clave desde theintrodb.org; una clave solo aumenta el límite de peticiones.",

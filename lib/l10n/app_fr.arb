@@ -2459,6 +2459,8 @@
   "tmdbKeyHelp": "Obtenez une clé gratuite sur themoviedb.org/settings/api",
   "tmdbKeyHint": "chaîne hexadécimale de 32 caractères",
   "tmdbKeyInvalid": "La clé doit comporter 32 caractères",
+  "apiKeyInvalid": "Clé API invalide",
+  "apiKeyVerifyFailed": "Vérification impossible - vérifiez votre connexion",
   "apiKeyLabel": "Clé API",
   "introDbKeyTitle": "Clé API TheIntroDB (facultative)",
   "introDbKeyDesc": "Les horodatages d'intro/récap/générique fonctionnent sans clé via theintrodb.org ; une clé augmente seulement la limite de requêtes.",

@@ -1970,6 +1970,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tmdbKeyInvalid => 'La clé doit comporter 32 caractères';
 
   @override
+  String get apiKeyInvalid => 'Clé API invalide';
+
+  @override
+  String get apiKeyVerifyFailed =>
+      'Vérification impossible - vérifiez votre connexion';
+
+  @override
   String get apiKeyLabel => 'Clé API';
 
   @override

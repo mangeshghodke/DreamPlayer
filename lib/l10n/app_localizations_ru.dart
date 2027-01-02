@@ -1951,6 +1951,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get tmdbKeyInvalid => 'Ключ должен состоять из 32 символов';
 
   @override
+  String get apiKeyInvalid => 'Неверный ключ API';
+
+  @override
+  String get apiKeyVerifyFailed =>
+      'Не удалось проверить - проверьте подключение';
+
+  @override
   String get apiKeyLabel => 'API-ключ';
 
   @override

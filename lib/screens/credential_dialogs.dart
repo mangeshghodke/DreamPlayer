@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../services/introdb_client.dart';
 import '../services/opensubtitles_client.dart';
 import '../services/tmdb_client.dart';
+import '../widgets/api_key_status_icon.dart';
 import '../widgets/tv_text_field.dart';
 
 /// Credential dialogs used by [SettingsScreen].
@@ -95,71 +96,120 @@ Future<bool?> showOpensubtitlesSignInDialog(BuildContext context) async {
 
 /// TMDB API-key editor.
 ///
+/// On Save the key is verified against TMDB in the background: a spinner
+/// shows in the field suffix while checking, a green check on success (key
+/// saved, dialog closes shortly after); an invalid key or a failed check
+/// shows a red error line and keeps the dialog open without saving.
+///
 /// Returns `true` when the stored key changed, `false` on cancel.
-Future<bool?> showTmdbApiKeyDialog(BuildContext context, String currentKey) async {
+Future<bool?> showTmdbApiKeyDialog(
+  BuildContext context,
+  String currentKey, {
+  TmdApi? api,
+}) async {
   final ctrl = TextEditingController(text: currentKey);
   String? err;
+  var status = ApiKeyStatus.none;
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => StatefulBuilder(builder: (ctx, setDlg) => AlertDialog(
-      title: Text(AppLocalizations.of(context).settingsTmdbKey),
-      content: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(
-            AppLocalizations.of(ctx).tmdbKeyHelp,
-            style: const TextStyle(color: Colors.white54, fontSize: 12),
-          ),
-          const SizedBox(height: 12),
-          // TvTextField (issue #78): on TV the Leanback IME opens on focus
-          // for a bare TextField and the remote cannot enter or confirm the
-          // key - this was "impossible to enter the TMDB API key".
-          TvTextField(
-            controller: ctrl,
-            decoration: InputDecoration(
-              labelText: AppLocalizations.of(ctx).settingsApiKeyHint,
-              hintText: AppLocalizations.of(ctx).tmdbKeyHint,
+    builder: (ctx) => StatefulBuilder(builder: (ctx, setDlg) {
+      final busy =
+          status == ApiKeyStatus.loading || status == ApiKeyStatus.verified;
+      return AlertDialog(
+        title: Text(AppLocalizations.of(context).settingsTmdbKey),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              AppLocalizations.of(ctx).tmdbKeyHelp,
+              style: const TextStyle(color: Colors.white54, fontSize: 12),
             ),
-          ),
-          if (err != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(err!,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+            const SizedBox(height: 12),
+            // TvTextField (issue #78): on TV the Leanback IME opens on focus
+            // for a bare TextField and the remote cannot enter or confirm the
+            // key - this was "impossible to enter the TMDB API key".
+            TvTextField(
+              controller: ctrl,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(ctx).settingsApiKeyHint,
+                hintText: AppLocalizations.of(ctx).tmdbKeyHint,
+                suffixIcon: ApiKeyStatusIcon(status),
+              ),
             ),
-        ]),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(AppLocalizations.of(context).commonCancel)),
-        if (currentKey.isNotEmpty)
-          TextButton(
-            onPressed: () async {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.remove(TmdApi.prefsKey);
-              if (ctx.mounted) Navigator.pop(ctx, true);
-            },
-            child: Text(AppLocalizations.of(context).settingsRemove),
-          ),
-        TextButton(
-          onPressed: () async {
-            final entered = ctrl.text.trim();
-            if (entered.isNotEmpty && entered.length != 32) {
-              setDlg(() => err = AppLocalizations.of(ctx).tmdbKeyInvalid);
-              return;
-            }
-            final prefs = await SharedPreferences.getInstance();
-            if (entered.isEmpty) {
-              await prefs.remove(TmdApi.prefsKey);
-            } else {
-              await prefs.setString(TmdApi.prefsKey, entered);
-            }
-            if (ctx.mounted) Navigator.pop(ctx, true);
-          },
-          child: Text(AppLocalizations.of(context).commonSave),
+            if (err != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(err!,
+                    style:
+                        const TextStyle(color: Colors.redAccent, fontSize: 12)),
+              ),
+          ]),
         ),
-      ],
-    )),
+        actions: [
+          TextButton(
+              onPressed:
+                  busy ? null : () => Navigator.pop(ctx, false),
+              child: Text(AppLocalizations.of(context).commonCancel)),
+          if (currentKey.isNotEmpty)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.remove(TmdApi.prefsKey);
+                      if (ctx.mounted) Navigator.pop(ctx, true);
+                    },
+              child: Text(AppLocalizations.of(context).settingsRemove),
+            ),
+          TextButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    final entered = ctrl.text.trim();
+                    if (entered.isNotEmpty && entered.length != 32) {
+                      setDlg(() => err = AppLocalizations.of(ctx).tmdbKeyInvalid);
+                      return;
+                    }
+                    if (entered.isEmpty) {
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.remove(TmdApi.prefsKey);
+                      if (ctx.mounted) Navigator.pop(ctx, true);
+                      return;
+                    }
+                    setDlg(() {
+                      err = null;
+                      status = ApiKeyStatus.loading;
+                    });
+                    bool valid;
+                    try {
+                      valid = await (api ?? TmdApi()).validateKey(entered);
+                    } catch (_) {
+                      if (ctx.mounted) {
+                        setDlg(() {
+                          status = ApiKeyStatus.none;
+                          err = AppLocalizations.of(ctx).apiKeyVerifyFailed;
+                        });
+                      }
+                      return;
+                    }
+                    if (!ctx.mounted) return;
+                    if (!valid) {
+                      setDlg(() {
+                        status = ApiKeyStatus.none;
+                        err = AppLocalizations.of(ctx).apiKeyInvalid;
+                      });
+                      return;
+                    }
+                    setDlg(() => status = ApiKeyStatus.verified);
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setString(TmdApi.prefsKey, entered);
+                    await Future<void>.delayed(const Duration(milliseconds: 700));
+                    if (ctx.mounted) Navigator.pop(ctx, true);
+                  },
+            child: Text(AppLocalizations.of(context).commonSave),
+          ),
+        ],
+      );
+    }),
   );
   // `showDialog`'s future completes when the route is POPPED - the START of the
   // exit animation, not the end. The dialog's TextField keeps rebuilding for a

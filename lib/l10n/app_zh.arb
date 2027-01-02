@@ -2384,6 +2384,8 @@
   "tmdbKeyHelp": "在 themoviedb.org/settings/api 免费获取密钥",
   "tmdbKeyHint": "32 位十六进制字符串",
   "tmdbKeyInvalid": "密钥必须为 32 个字符",
+  "apiKeyInvalid": "API 密钥无效",
+  "apiKeyVerifyFailed": "无法验证 - 请检查网络连接",
   "apiKeyLabel": "API 密钥",
   "introDbKeyTitle": "TheIntroDB API 密钥（可选）",
   "introDbKeyDesc": "跳过片头/回顾/片尾时间戳通过 theintrodb.org 可无密钥使用；密钥仅提高请求频率限制。",

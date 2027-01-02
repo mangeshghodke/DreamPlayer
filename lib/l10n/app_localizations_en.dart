@@ -1941,6 +1941,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tmdbKeyInvalid => 'Key must be 32 characters';
 
   @override
+  String get apiKeyInvalid => 'Invalid API key';
+
+  @override
+  String get apiKeyVerifyFailed => 'Couldn\'t verify - check your connection';
+
+  @override
   String get apiKeyLabel => 'API key';
 
   @override

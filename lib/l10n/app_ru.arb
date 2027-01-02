@@ -2384,6 +2384,8 @@
   "tmdbKeyHelp": "Получите бесплатный ключ на themoviedb.org/settings/api",
   "tmdbKeyHint": "шестнадцатеричная строка из 32 символов",
   "tmdbKeyInvalid": "Ключ должен состоять из 32 символов",
+  "apiKeyInvalid": "Неверный ключ API",
+  "apiKeyVerifyFailed": "Не удалось проверить - проверьте подключение",
   "apiKeyLabel": "API-ключ",
   "introDbKeyTitle": "API-ключ TheIntroDB (необязательно)",
   "introDbKeyDesc": "Метки пропуска интро/рекапа/титров работают без ключа через theintrodb.org; ключ лишь повышает лимит запросов.",
