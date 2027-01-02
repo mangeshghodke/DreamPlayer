@@ -17,6 +17,7 @@ import 'services/language_service.dart';
 import 'services/open_intent.dart';
 import 'services/mouse_pointer_store.dart';
 import 'theme/app_theme.dart';
+import 'utils/tv_helper.dart';
 import 'widgets/tv_mouse_pointer.dart';
 
 /// Used by the "Open with" intent handler to navigate without a BuildContext.
@@ -226,7 +227,12 @@ class _RootShellState extends State<RootShell> {
       home.exitSelection();
       return;
     }
-    unawaited(_confirmExit());
+    // Exit confirmation is TV-only: on phones/tablets back exits directly.
+    if (isTvMode(context)) {
+      unawaited(_confirmExit());
+    } else {
+      SystemNavigator.pop();
+    }
   }
 
   @override
