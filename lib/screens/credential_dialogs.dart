@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../services/introdb_client.dart';
 import '../services/opensubtitles_client.dart';
+import '../services/the_tvdb_client.dart';
 import '../services/tmdb_client.dart';
 import '../widgets/api_key_status_icon.dart';
 import '../widgets/tv_text_field.dart';
@@ -276,4 +277,201 @@ Future<bool?> showIntroDbApiKeyDialog(BuildContext context, String currentKey) a
   await Future<void>.delayed(const Duration(milliseconds: 400));
   ctrl.dispose();
   return ok;
+}
+
+/// TheTVDB credentials (API key + PIN) editor.
+///
+/// On Save the credentials are verified with TheTVDB in the background (the
+/// same `login(persist: false)` call the "Test connection" button makes,
+/// which checks key AND PIN): a spinner shows in the key field suffix while
+/// checking, a green check on success (credentials saved, dialog closes
+/// shortly after); an invalid key/PIN shows a red error line and keeps the
+/// dialog open without saving. An empty key clears the stored credentials
+/// and closes without a login call.
+///
+/// Returns `true` when the stored credentials changed, `false` on cancel.
+Future<bool?> showTheTvdbCredentialsDialog(
+  BuildContext context, {
+  required String currentKey,
+  required String currentPin,
+  TheTvdbClient Function()? clientFactory,
+}) async {
+  final keyController = TextEditingController(text: currentKey);
+  final pinController = TextEditingController(text: currentPin);
+  var testing = false;
+  String? testError;
+  var status = ApiKeyStatus.none;
+  final changed = await showDialog<bool>(
+    context: context,
+    // `dialogContext` is the dialog's own context. It must be used for
+    // anything looked up from inside the dialog - calling
+    // `AppLocalizations.of(context)` with the SCREEN's context here builds a
+    // widget in the dialog subtree that depends on an InheritedElement
+    // outside it, which trips `assert(_dependents.isEmpty)` in
+    // `InheritedElement.debugDeactivated` when the dialog is dismissed
+    // (red screen on saving a TheTVDB key).
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (ctx, setDialog) {
+        final busy = testing || status == ApiKeyStatus.verified;
+        return AlertDialog(
+          title: const Text('TheTVDB'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AppLocalizations.of(dialogContext).settingsTvdbDialogDesc,
+                ),
+                const SizedBox(height: 12),
+                TvTextField(
+                  controller: keyController,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(dialogContext).apiKeyLabel,
+                    suffixIcon: ApiKeyStatusIcon(status),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TvTextField(
+                  controller: pinController,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText:
+                        AppLocalizations.of(dialogContext).settingsTvdbPinLabel,
+                  ),
+                ),
+                if (testing && status != ApiKeyStatus.verified)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
+                if (testError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      testError!,
+                      style:
+                          const TextStyle(color: Colors.redAccent, fontSize: 12),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setDialog(() {
+                        testing = true;
+                        testError = null;
+                      });
+                      final client = TheTvdbClient();
+                      try {
+                        await client.login(
+                          apiKey: keyController.text.trim(),
+                          pin: pinController.text.trim(),
+                          persist: false,
+                        );
+                        if (ctx.mounted) {
+                          setDialog(() {
+                            testing = false;
+                            testError = null;
+                          });
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                AppLocalizations.of(dialogContext)
+                                    .settingsTvdbConnected,
+                              ),
+                            ),
+                          );
+                        }
+                      } catch (error) {
+                        if (ctx.mounted) {
+                          setDialog(() {
+                            testing = false;
+                            testError = error.toString();
+                          });
+                        }
+                      } finally {
+                        client.dispose();
+                      }
+                    },
+              child: Text(
+                AppLocalizations.of(dialogContext).settingsTvdbTestConnection,
+              ),
+            ),
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final key = keyController.text.trim();
+                      final pin = pinController.text.trim();
+                      if (key.isEmpty) {
+                        try {
+                          await TheTvdbClient.defaultCredentialStore
+                              .save(apiKey: key, pin: pin);
+                          TmdService.instance.refreshTheTvdbCredentials();
+                          if (ctx.mounted) Navigator.pop(ctx, true);
+                        } catch (_) {
+                          if (ctx.mounted) {
+                            setDialog(() => testError =
+                                AppLocalizations.of(ctx).settingsTvdbSaveError);
+                          }
+                        }
+                        return;
+                      }
+                      setDialog(() {
+                        testing = true;
+                        testError = null;
+                        status = ApiKeyStatus.loading;
+                      });
+                      final client =
+                          (clientFactory ?? () => TheTvdbClient())();
+                      try {
+                        await client.login(
+                          apiKey: key,
+                          pin: pin,
+                          persist: false,
+                        );
+                        if (!ctx.mounted) return;
+                        setDialog(() => status = ApiKeyStatus.verified);
+                        await TheTvdbClient.defaultCredentialStore
+                            .save(apiKey: key, pin: pin);
+                        TmdService.instance.refreshTheTvdbCredentials();
+                        await Future<void>.delayed(
+                            const Duration(milliseconds: 700));
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (error) {
+                        if (ctx.mounted) {
+                          setDialog(() {
+                            testing = false;
+                            status = ApiKeyStatus.none;
+                            testError = error.toString();
+                          });
+                        }
+                      } finally {
+                        client.dispose();
+                      }
+                    },
+              child: Text(AppLocalizations.of(dialogContext).commonSave),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  // `showDialog`'s future completes when the route is POPPED - i.e. at the
+  // START of the exit animation, not when it has finished. The dialog's
+  // subtree (and its EditableText) therefore keeps rebuilding for a few more
+  // frames. Disposing the controllers immediately made that rebuild hit
+  // "A TextEditingController was used after being disposed", which corrupts
+  // the element tree and makes the subsequent teardown assert
+  // `_dependency.isEmpty` in InheritedElement.debugDeactivated - the red
+  // screen this dialog used to show on saving a key.
+  // Regression test: test/tvdb_dialog_save_test.dart
+  await Future<void>.delayed(const Duration(milliseconds: 400));
+  keyController.dispose();
+  pinController.dispose();
+  return changed;
 }
