@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dream_player/services/tmdb_client.dart';
+import 'package:dream_player/widgets/api_key_status_icon.dart';
 
 void main() {
   group('TmdApi.validateKey', () {
@@ -41,6 +43,29 @@ void main() {
         transport: (uri) async => throw Exception('offline'),
       );
       await expectLater(api.validateKey('any'), throwsException);
+    });
+  });
+
+  group('ApiKeyStatusIcon', () {
+    testWidgets('none renders nothing, loading a spinner, verified a green check',
+        (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: ApiKeyStatusIcon(ApiKeyStatus.none)),
+      ));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(Icon), findsNothing);
+
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: ApiKeyStatusIcon(ApiKeyStatus.loading)),
+      ));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: ApiKeyStatusIcon(ApiKeyStatus.verified)),
+      ));
+      final icon = tester.widget<Icon>(find.byType(Icon));
+      expect(icon.icon, Icons.check_circle);
+      expect(icon.color, Colors.greenAccent);
     });
   });
 }
