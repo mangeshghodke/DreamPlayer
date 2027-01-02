@@ -1,0 +1,5 @@
+- Previous / Next episode buttons in the player for multi-video folders, dimming on the first and last episode
+- Offline episode titles: series titles are prefetched and cached in the background
+- Google TV: D-pad Select works in Settings, TV-aware text fields and localized General strings
+- Bottom tabs removed; Settings gear on Home and an Exit confirmation on Back
+- Brightness HUD no longer jumps sides while fading out
