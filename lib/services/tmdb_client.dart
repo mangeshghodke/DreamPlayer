@@ -1829,6 +1829,21 @@ class TmdApi {
     return tmdbDefaultApiKey;
   }
 
+  /// Validates [key] with one lightweight authenticated TMDB request
+  /// (`GET /configuration`). Returns true on HTTP 200, false on HTTP 401
+  /// (TMDB's invalid-key answer). Anything else (rate limit, server error,
+  /// network down) throws - the caller shows a connection error, not
+  /// "invalid key".
+  Future<bool> validateKey(String key) async {
+    try {
+      await _get('/configuration?api_key=$key');
+      return true;
+    } on TmdException catch (e) {
+      if (e.message == _friendlyStatus(401)) return false;
+      rethrow;
+    }
+  }
+
   Future<List<TmdMovie>> search(
     String query, {
     int? year,
